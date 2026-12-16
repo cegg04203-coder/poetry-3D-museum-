@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08090c" />
+  <title>古诗文 3D 数字博物馆 · 交互式文学空间典藏</title>
+  <style>
+    :root {
+      --bg-void: #07080b;
+      --bg-obsidian: #0c0e13;
+      --bg-lacquer: rgba(16, 18, 24, 0.84);
+      --bg-lacquer-hover: rgba(22, 24, 32, 0.94);
+      --ink-mist: rgba(24, 30, 42, 0.55);
+
+      --gold-bright: #f2dcab;
+      --gold-main: #d6b26e;
+      --gold-muted: #9c7c44;
+      --gold-dim: rgba(214, 178, 110, 0.22);
+      --gold-hairline: rgba(214, 178, 110, 0.16);
+      --gold-glow: rgba(214, 178, 110, 0.28);
+
+      --cinnabar: #b93d30;
+      --cinnabar-soft: rgba(185, 61, 48, 0.18);
+      --jade-accent: #5fa096;
+
+      --text-primary: #f1ece1;
+      --text-secondary: #b8b0a0;
+      --text-tertiary: #7d7669;
+
+      --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "FangSong", Georgia, "Times New Roman", serif;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+      --radius-card: 16px;
+      --radius-pill: 999px;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(242, 220, 171, 0.08);
+      --shadow-card-hover: 0 28px 64px rgba(0, 0, 0, 0.72), 0 0 36px rgba(214, 178, 110, 0.12), inset 0 1px 0 rgba(242, 220, 171, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(ellipse 85% 55% at 50% -10%, rgba(168, 128, 66, 0.15) 0%, rgba(168, 128, 66, 0.03) 45%, transparent 72%),
+        radial-gradient(circle at 12% 28%, rgba(44, 62, 82, 0.22) 0%, transparent 44%),
+        radial-gradient(circle at 88% 76%, rgba(114, 78, 42, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 50% 100%, rgba(28, 36, 48, 0.4) 0%, transparent 55%),
+        linear-gradient(180deg, #07080b 0%, #0b0d12 48%, #07080b 100%);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      position: relative;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 细微宣纸水墨暗纹层（纯 CSS 零外部图片） */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.32;
+      background-image:
+        radial-gradient(rgba(242, 220, 171, 0.07) 0.7px, transparent 0.7px),
+        radial-gradient(rgba(160, 175, 195, 0.05) 0.7px, transparent 0.7px);
+      background-size: 32px 32px, 48px 48px;
+      background-position: 0 0, 16px 24px;
+    }
+
+    /* 水墨流金微粒画布 */
+    #ink-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.92;
+    }
+
+    /* 顶部鎏金装饰细线 */
+    .top-gilded-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 40;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(156, 124, 68, 0.35) 15%,
+        rgba(242, 220, 171, 0.85) 50%,
+        rgba(156, 124, 68, 0.35) 85%,
+        transparent 100%
+      );
+      box-shadow: 0 0 18px rgba(214, 178, 110, 0.45);
+    }
+
+    /* 主容器 */
+    .museum-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: clamp(28px, 4.5vw, 56px) clamp(16px, 3.2vw, 40px) clamp(48px, 6vw, 84px);
+    }
+
+    /* 顶部馆牌 Hero 区 */
+    .hero-header {
+      text-align: center;
+      position: relative;
+      padding: clamp(14px, 2.6vw, 30px) 0 clamp(26px, 3.8vw, 42px);
+    }
+
+    .hero-emblem-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      opacity: 0.95;
+    }
+
+    .hero-line {
+      width: clamp(32px, 6vw, 72px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(214, 178, 110, 0.65));
+    }
+
+    .hero-line.right {
+      background: linear-gradient(90deg, rgba(214, 178, 110, 0.65), transparent);
+    }
+
+    .imperial-seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 9px;
+      font-family: var(--font-serif);
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-indent: 0.24em;
+      color: #f6e7dc;
+      background: linear-gradient(145deg, #c64436 0%, #8e281e 100%);
+      border: 1px solid rgba(255, 200, 178, 0.42);
+      border-radius: 3px;
+      box-shadow: 0 4px 16px rgba(185, 61, 48, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+      user-select: none;
+    }
+
+    .museum-title {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(1.9rem, 4.6vw, 3.35rem);
+      line-height: 1.24;
+      letter-spacing: 0.14em;
+      text-indent: 0.14em;
+      background: linear-gradient(
+        180deg,
+        #fff9ea 0%,
+        #f1d8a3 42%,
+        #c89e57 78%,
+        #f2dca9 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 26px rgba(214, 178, 110, 0.22));
+      margin-bottom: 12px;
+    }
+
+    .museum-subtitle {
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.8vw, 1.22rem);
+      letter-spacing: 0.34em;
+      text-indent: 0.34em;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    /* 馆藏徽章 */
+    .collection-badge-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+
+    .collection-badge {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 12px;
+      padding: 9px 22px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, rgba(24, 22, 19, 0.88), rgba(14, 16, 22, 0.92));
+      border: 1px solid rgba(214, 178, 110, 0.32);
+      box-shadow:
+        0 8px 28px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(242, 220, 171, 0.16);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      box-shadow: 0 0 10px var(--gold-main), 0 0 18px rgba(214, 178, 110, 0.7);
+      animation: badgePulse 3.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .badge-sep {
+      color: rgba(214, 178, 110, 0.45);
+      user-select: none;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { opacity: 0.65; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    /* 朝代/题材筛选栏 */
+    .filter-nav-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .filter-bar {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 7px;
+      border-radius: 14px;
+      background: rgba(13, 15, 21, 0.78);
+      border: 1px solid var(--gold-hairline);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(242, 220, 171, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      letter-spacing: 0.1em;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .filter-btn:hover {
+      color: var(--gold-bright);
+      background: rgba(214, 178, 110, 0.07);
+    }
+
+    .filter-btn:focus-visible {
+      outline: 2px solid var(--gold-main);
+      outline-offset: 2px;
+    }
+
+    .filter-btn.is-active {
+      color: #14110b;
+      font-weight: 600;
+      background: linear-gradient(135deg, #f3ddb0 0%, #d4ac65 60%, #b98f46 100%);
+      border-color: rgba(255, 241, 208, 0.5);
+      box-shadow: 0 6px 20px rgba(214, 178, 110, 0.28);
+    }
+
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-tertiary);
+      letter-spacing: 0;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .filter-btn.is-active .filter-count {
+      background: rgba(20, 17, 11, 0.2);
+      color: #1c1509;
+    }
+
+    /* 展厅区域标头 */
+    .gallery-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: clamp(18px, 3vw, 30px) 0 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(214, 178, 110, 0.12);
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .gallery-meta-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-serif);
+      letter-spacing: 0.14em;
+      color: var(--text-secondary);
+    }
+
+    .meta-diamond {
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      border: 1px solid var(--gold-main);
+      background: rgba(214, 178, 110, 0.28);
+      flex-shrink: 0;
+    }
+
+    .gallery-meta-right {
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+    }
+
+    /* 展厅网格 */
+    .exhibition-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(18px, 2.2vw, 28px);
+      align-items: stretch;
+    }
+
+    /* 展厅卡片 */
+    .exhibit-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-card);
+      background: linear-gradient(168deg, rgba(20, 22, 29, 0.88) 0%, rgba(11, 13, 18, 0.96) 100%);
+      border: 1px solid var(--gold-hairline);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      isolation: isolate;
+      transition:
+        transform 0.42s var(--ease-out-expo),
+        border-color 0.35s ease,
+        box-shadow 0.42s var(--ease-out-expo),
+        background 0.35s ease;
+      animation: cardReveal 0.55s var(--ease-out-expo) both;
+      animation-delay: calc(var(--stagger, 0) * 55ms);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes cardReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* 悬停鎏金流光 */
+    .exhibit-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        118deg,
+        transparent 22%,
+        rgba(242, 220, 171, 0.06) 46%,
+        rgba(242, 220, 171, 0.12) 50%,
+        rgba(242, 220, 171, 0.04) 54%,
+        transparent 76%
+      );
+      transform: translateX(-110%);
+      transition: transform 0.85s var(--ease-out-expo);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* 悬停四角回纹金线 */
+    .exhibit-card::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: calc(var(--radius-card) - 5px);
+      border: 1px solid rgba(214, 178, 110, 0);
+      pointer-events: none;
+      transition: border-color 0.38s ease;
+      z-index: 2;
+    }
+
+    .exhibit-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(214, 178, 110, 0.52);
+      box-shadow: var(--shadow-card-hover);
+      background: linear-gradient(168deg, rgba(25, 27, 36, 0.94) 0%, rgba(13, 15, 21, 0.98) 100%);
+    }
+
+    .exhibit-card:hover::before {
+      transform: translateX(115%);
+    }
+
+    .exhibit-card:hover::after {
+      border-color: rgba(214, 178, 110, 0.16);
+    }
+
+    .exhibit-card:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 3px;
+    }
+
+    .exhibit-card:active {
+      transform: translateY(-2px) scale(0.992);
+    }
+
+    /* 预留/布展中卡片状态 */
+    .exhibit-card.is-upcoming {
+      border-style: dashed;
+      border-color: rgba(214, 178, 110, 0.24);
+      background: linear-gradient(168deg, rgba(16, 18, 24, 0.72) 0%, rgba(10, 11, 16, 0.86) 100%);
+    }
+
+    .exhibit-card.is-upcoming .card-visual {
+      filter: saturate(0.45) brightness(0.75);
+    }
+
+    /* 卡片顶部意境画幅（纯内联 SVG 场景） */
+    .card-visual {
+      position: relative;
+      height: 176px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(214, 178, 110, 0.14);
+      background: #0a0c10;
+    }
+
+    .card-visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.85s var(--ease-out-expo), filter 0.5s ease;
+    }
+
+    .exhibit-card:hover .card-visual svg {
+      transform: scale(1.055);
+      filter: brightness(1.09);
+    }
+
+    .visual-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(7, 8, 11, 0.28) 0%, transparent 35%, rgba(11, 13, 18, 0.88) 100%),
+        radial-gradient(circle at 50% 40%, transparent 45%, rgba(7, 8, 11, 0.45) 100%);
+      pointer-events: none;
+    }
+
+    /* 左上展厅序号 + 右上分类徽签 */
+    .visual-top-bar {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hall-number {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(8, 9, 13, 0.74);
+      border: 1px solid rgba(214, 178, 110, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-family: var(--font-serif);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--gold-bright);
+    }
+
+    .category-tag {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(12, 14, 20, 0.72);
+      border: 1px solid rgba(242, 220, 171, 0.18);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: #dfd5c2;
+    }
+
+    .category-tag.upcoming-tag {
+      background: rgba(185, 61, 48, 0.26);
+      border-color: rgba(235, 118, 102, 0.45);
+      color: #f6c9c1;
+    }
+
+    /* 画幅底部浮动诗眼 */
+    .visual-verse-overlay {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 11px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .verse-quote {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      letter-spacing: 0.16em;
+      color: rgba(245, 232, 204, 0.94);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .seal-stamp {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-size: 12px;
+      line-height: 1;
+      color: #f8e5de;
+      background: linear-gradient(150deg, #bf3e31, #842219);
+      border: 1px solid rgba(255, 208, 188, 0.45);
+      border-radius: 3px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 卡片正文区 */
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      transition: color 0.25s ease;
+    }
+
+    .exhibit-card:hover .card-title {
+      color: var(--gold-bright);
+    }
+
+    .card-author {
+      flex-shrink: 0;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--gold-main);
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: rgba(214, 178, 110, 0.09);
+      border: 1px solid rgba(214, 178, 110, 0.18);
+    }
+
+    .card-desc {
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      flex: 1;
+    }
+
+    .card-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .highlight-chip {
+      font-size: 11.5px;
+      color: #bdb39f;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(214, 178, 110, 0.12);
+      letter-spacing: 0.04em;
+    }
+
+    /* 卡片底部交互区 */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(214, 178, 110, 0.12);
+    }
+
+    .enter-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      letter-spacing: 0.12em;
+      color: var(--gold-bright);
+      transition: gap 0.28s var(--ease-out-expo), color 0.25s ease;
+    }
+
+    .exhibit-card:hover .enter-cta {
+      gap: 10px;
+      color: #fff2d1;
+    }
+
+    .enter-arrow {
+      width: 15px;
+      height: 15px;
+      transition: transform 0.28s var(--ease-out-expo);
+    }
+
+    .exhibit-card:hover .enter-arrow {
+      transform: translateX(2px);
+    }
+
+    /* 右下角“复制直达链接”按钮 */
+    .copy-link-btn {
+      appearance: none;
+      position: relative;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(214, 178, 110, 0.26);
+      background: rgba(214, 178, 110, 0.07);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .copy-link-btn:hover {
+      background: rgba(214, 178, 110, 0.18);
+      border-color: rgba(242, 220, 171, 0.52);
+      color: var(--gold-bright);
+    }
+
+    .copy-link-btn:active {
+      transform: scale(0.95);
+    }
+
+    .copy-link-btn:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    .copy-link-btn.is-copied {
+      background: rgba(95, 160, 150, 0.2);
+      border-color: rgba(126, 204, 192, 0.56);
+      color: #bcece4;
+    }
+
+    .copy-link-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* 续展预告区（点击触发“展厅布展中，敬请期待”弹窗） */
+    .upcoming-shelf {
+      margin-top: clamp(36px, 5vw, 56px);
+      padding: clamp(18px, 2.5vw, 24px) clamp(18px, 2.8vw, 28px);
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(16, 18, 24, 0.72), rgba(11, 13, 18, 0.86));
+      border: 1px solid rgba(214, 178, 110, 0.15);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .upcoming-shelf-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .upcoming-shelf-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      letter-spacing: 0.16em;
+      color: var(--gold-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upcoming-shelf-sub {
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.04em;
+    }
+
+    .upcoming-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .upcoming-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px dashed rgba(214, 178, 110, 0.3);
+      background: rgba(214, 178, 110, 0.04);
+      color: var(--text-secondary);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+    }
+
+    .upcoming-pill:hover {
+      border-color: rgba(242, 220, 171, 0.56);
+      background: rgba(214, 178, 110, 0.11);
+      color: var(--gold-bright);
+      transform: translateY(-2px);
+    }
+
+    .upcoming-pill-tag {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(214, 178, 110, 0.12);
+      color: var(--gold-main);
+    }
+
+    /* 页脚 */
+    .museum-footer {
+      margin-top: clamp(32px, 4.5vw, 52px);
+      padding-top: 22px;
+      border-top: 1px solid rgba(214, 178, 110, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.06em;
+    }
+
+    .footer-brand {
+      font-family: var(--font-serif);
+      color: var(--text-secondary);
+      letter-spacing: 0.14em;
+    }
+
+    /* 优雅的“展厅布展中，敬请期待”模态框 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 5, 8, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-dialog {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      padding: 30px 28px 24px;
+      border-radius: 18px;
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, rgba(214, 178, 110, 0.12) 0%, transparent 70%),
+        linear-gradient(170deg, #161820 0%, #0d0f15 100%);
+      border: 1px solid rgba(214, 178, 110, 0.36);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(242, 220, 171, 0.2);
+      text-align: center;
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.34s var(--ease-out-expo);
+    }
+
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(214, 178, 110, 0.18), rgba(214, 178, 110, 0.05));
+      border: 1px solid rgba(214, 178, 110, 0.42);
+      color: var(--gold-bright);
+      font-family: var(--font-serif);
+      font-size: 20px;
+      box-shadow: 0 0 24px rgba(214, 178, 110, 0.16);
+    }
+
+    .modal-status-label {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      letter-spacing: 0.16em;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+    }
+
+    .modal-work-name {
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      color: var(--text-primary);
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+
+    .modal-close-btn {
+      appearance: none;
+      width: 100%;
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 220, 171, 0.45);
+      background: linear-gradient(135deg, rgba(214, 178, 110, 0.24), rgba(156, 124, 68, 0.14));
+      color: var(--gold-bright);
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      transition: background 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
+    }
+
+    .modal-close-btn:hover {
+      background: linear-gradient(135deg, rgba(214, 178, 110, 0.34), rgba(156, 124, 68, 0.22));
+      box-shadow: 0 8px 24px rgba(214, 178, 110, 0.2);
+    }
+
+    .modal-close-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* 平滑入境转场幕布 */
+    .portal-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 45%, #141720 0%, #07080b 72%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .portal-transition.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .transition-kicker {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      letter-spacing: 0.34em;
+      text-indent: 0.34em;
+      color: var(--gold-main);
+    }
+
+    .transition-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      letter-spacing: 0.18em;
+      text-indent: 0.18em;
+      color: var(--gold-bright);
+    }
+
+    .transition-verse {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+    }
+
+    .transition-bar {
+      width: 140px;
+      height: 2px;
+      border-radius: 99px;
+      background: rgba(214, 178, 110, 0.16);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .transition-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--gold-bright), var(--gold-main));
+      transform: translateX(-100%);
+    }
+
+    .portal-transition.is-active .transition-bar-fill {
+      animation: goldSweep 0.45s var(--ease-out-expo) forwards;
+    }
+
+    @keyframes goldSweep {
+      to { transform: translateX(0%); }
+    }
+
+    /* Toast 轻提示 */
+    .toast-region {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 110;
+      max-width: min(92vw, 440px);
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: rgba(16, 19, 26, 0.94);
+      border: 1px solid rgba(214, 178, 110, 0.44);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold-bright);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.3s var(--ease-out-expo), visibility 0.25s ease;
+    }
+
+    .toast-region.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-icon {
+      width: 16px;
+      height: 16px;
+      color: #8ee0d1;
+      flex-shrink: 0;
+    }
+
+    .toast-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      border-radius: var(--radius-card);
+      border: 1px dashed rgba(214, 178, 110, 0.24);
+      background: rgba(14, 16, 22, 0.6);
+      font-family: var(--font-serif);
+      color: var(--text-secondary);
+      letter-spacing: 0.14em;
+    }
+
+    /* 响应式断点 */
+    @media (max-width: 1120px) {
+      .exhibition-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .museum-shell {
+        padding-top: 24px;
+      }
+
+      .museum-title {
+        letter-spacing: 0.09em;
+        text-indent: 0.09em;
+      }
+
+      .museum-subtitle {
+        letter-spacing: 0.2em;
+        text-indent: 0.2em;
+        margin-bottom: 18px;
+      }
+
+      .collection-badge {
+        padding: 8px 15px;
+        font-size: 12px;
+        gap: 6px 8px;
+      }
+
+      .filter-nav-wrap {
+        justify-content: stretch;
+      }
+
+      .filter-bar {
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px;
+      }
+
+      .filter-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .filter-btn {
+        flex-shrink: 0;
+        font-size: 13.5px;
+        padding: 7px 13px;
+      }
+
+      .gallery-meta-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .exhibition-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .card-visual {
+        height: 164px;
+      }
+
+      .card-body {
+        padding: 16px 16px 14px;
+      }
+
+      .card-title {
+        font-size: 1.24rem;
+      }
+
+      .upcoming-shelf {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .museum-footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* 减弱动态偏好适配 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      #ink-canvas {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-gilded-bar" aria-hidden="true"></div>
+  <canvas id="ink-canvas" aria-hidden="true"></canvas>
+
+  <div class="museum-shell">
+    <!-- 顶部展馆门额 -->
+    <header class="hero-header">
+      <div class="hero-emblem-row" aria-hidden="true">
+        <span class="hero-line"></span>
+        <span class="imperial-seal">典藏</span>
+        <span class="hero-line right"></span>
+      </div>
+
+      <h1 class="museum-title">古诗文 3D 数字博物馆</h1>
+      <p class="museum-subtitle">交互式文学空间典藏</p>
+
+      <div class="collection-badge-wrap">
+        <div class="collection-badge" id="collection-badge" role="status">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span id="badge-count-text">已收录 8 境</span>
+          <span class="badge-sep" aria-hidden="true">·</span>
+          <span>WebGL 实时渲染</span>
+          <span class="badge-sep" aria-hidden="true">·</span>
+          <span>支持手机直开</span>
+        </div>
+      </div>
+
+      <!-- 朝代 / 题材筛选栏 -->
+      <nav class="filter-nav-wrap" aria-label="按朝代与题材筛选展厅">
+        <div class="filter-bar" id="filter-bar" role="tablist"></div>
+      </nav>
+    </header>
+
+    <!-- 展厅陈列主体 -->
+    <main>
+      <div class="gallery-meta-bar">
+        <div class="gallery-meta-left">
+          <span class="meta-diamond" aria-hidden="true"></span>
+          <span id="current-gallery-label">常设总展厅 · 全部典藏</span>
+        </div>
+        <div class="gallery-meta-right" id="gallery-hint">点击任意展厅卡片即刻步入 3D 交互诗境</div>
+      </div>
+
+      <section class="exhibition-grid" id="exhibition-grid" aria-live="polite"></section>
+
+      <!-- 续展预告区：展示后续规划展厅，点击触发“展厅布展中，敬请期待”提示框 -->
+      <section class="upcoming-shelf" aria-label="续展预告">
+        <div class="upcoming-shelf-info">
+          <div class="upcoming-shelf-title">
+            <span class="meta-diamond" aria-hidden="true"></span>
+            <span>续展筹备 · 未来文学空间</span>
+          </div>
+          <p class="upcoming-shelf-sub">后续新篇入馆后将直接收录至总展厅阵列，点击可预览筹备席位</p>
+        </div>
+        <div class="upcoming-pills" id="upcoming-pills"></div>
+      </section>
+    </main>
+
+    <footer class="museum-footer">
+      <div class="footer-brand">中华古诗文 3D 数字博物馆 · 玄黑鎏金 · 水墨雅集</div>
+      <div>纯静态单文件 WebGL 展陈架构 · 电脑宽屏与手机竖屏自适应</div>
+    </footer>
+  </div>
+
+  <!-- 展厅布展中提示框 -->
+  <div class="modal-backdrop" id="upcoming-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-seal" aria-hidden="true">筹</div>
+      <h2 class="modal-status-label" id="modal-heading">展厅布展中，敬请期待</h2>
+      <p class="modal-work-name" id="modal-work-name"></p>
+      <p class="modal-desc" id="modal-work-desc"></p>
+      <button type="button" class="modal-close-btn" id="modal-close-btn">知道了 · 返回总展馆</button>
+    </div>
+  </div>
+
+  <!-- 平滑入境转场幕布 -->
+  <div class="portal-transition" id="portal-transition" aria-hidden="true">
+    <div class="transition-kicker">正在开启交互式 3D 文学空间</div>
+    <div class="transition-title" id="transition-title"></div>
+    <div class="transition-verse" id="transition-verse"></div>
+    <div class="transition-bar"><div class="transition-bar-fill"></div></div>
+  </div>
+
+  <!-- 复制直达链接轻提示 -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite">
+    <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6L9 17l-5-5"></path>
+    </svg>
+    <span class="toast-text" id="toast-text">已复制直达链接</span>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+       * 朝代 / 题材筛选分类配置
+       * ===================================================================== */
+      var CATEGORIES = [
+        { id: "全部", label: "全部" },
+        { id: "汉赋史诗", label: "汉赋史诗" },
+        { id: "魏晋归隐", label: "魏晋归隐" },
+        { id: "盛唐气象", label: "盛唐气象" },
+        { id: "中唐悲歌", label: "中唐悲歌" },
+        { id: "宋代哲思", label: "宋代哲思" }
+      ];
+
+      /* =====================================================================
+       * 总展馆核心配置数组（严格对应 works/ 目录下现有 7 个单文件 3D 作品）
+       * 提示：若后续新增预留展厅（如《望岳》等尚未放入文件），只需向此数组追加对象并设置
+       *       ready: false 或 href: ""，点击时将自动弹出“展厅布展中，敬请期待”提示框。
+       * 示例：
+       * {
+       *   id: "wang_yue",
+       *   hallNo: "第捌境",
+       *   seal: "岳",
+       *   title: "望岳",
+       *   author: "杜甫",
+       *   dynasty: "唐",
+       *   category: "盛唐气象",
+       *   verse: "会当凌绝顶，一览众山小",
+       *   desc: "岱宗青未了 · 泰山云海日出与凌绝顶千峰苍茫",
+       *   tags: ["云海日出", "千峰意象", "筹备中"],
+       *   href: "",
+       *   ready: false,
+       *   artwork: "shudao"
+       * }
+       * ===================================================================== */
+      var EXHIBITIONS = [
+        {
+          id: "epang_gong",
+          hallNo: "第壹境",
+          seal: "宫",
+          title: "阿房宫赋",
+          author: "杜牧",
+          dynasty: "唐",
+          category: "中唐悲歌",
+          verse: "六王毕，四海一",
+          desc: "六王毕四海一 · 建筑巨构与楚人一炬三态毁灭",
+          tags: ["建筑巨构", "楚人一炬", "三态毁灭"],
+          href: "works/epang_gong.html",
+          ready: true,
+          artwork: "epang"
+        },
+        {
+          id: "guo_qin_lun",
+          hallNo: "第贰境",
+          seal: "秦",
+          title: "过秦论",
+          author: "贾谊",
+          dynasty: "汉",
+          category: "汉赋史诗",
+          verse: "据崤函之固，拥雍州之地",
+          desc: "据崤函之固 · 函谷雄关、金人十二与星火燎原",
+          tags: ["函谷雄关", "金人十二", "星火燎原"],
+          href: "works/guo_qin_lun.html",
+          ready: true,
+          artwork: "guoqin"
+        },
+        {
+          id: "mengyou_tianmu",
+          hallNo: "第叁境",
+          seal: "仙",
+          title: "梦游天姥吟留别",
+          author: "李白",
+          dynasty: "唐",
+          category: "盛唐气象",
+          verse: "天台四万八千丈",
+          desc: "天台四万八千丈 · 洞天石扉雷电裂山与金银仙阙",
+          tags: ["洞天石扉", "雷电裂山", "金银仙阙"],
+          href: "works/mengyou_tianmu.html",
+          ready: true,
+          artwork: "tianmu"
+        },
+        {
+          id: "chunjiang",
+          hallNo: "第肆境",
+          seal: "月",
+          title: "春江花月夜",
+          author: "张若虚",
+          dynasty: "唐",
+          category: "盛唐气象",
+          verse: "海上明月共潮生",
+          desc: "海上明月共潮生 · 潮汐水波与江天一色镜面星河",
+          tags: ["潮汐水波", "江天一色", "镜面星河"],
+          href: "works/chunjiang.html",
+          ready: true,
+          artwork: "chunjiang"
+        },
+        {
+          id: "shudao_nan",
+          hallNo: "第伍境",
+          seal: "蜀",
+          title: "蜀道难",
+          author: "李白",
+          dynasty: "唐",
+          category: "盛唐气象",
+          verse: "蜀道之难，难于上青天",
+          desc: "难于上青天 · 栈道悬崖与全篇八景垂直史诗",
+          tags: ["栈道悬崖", "全篇八景", "垂直史诗"],
+          href: "works/shudao_nan.html",
+          ready: true,
+          artwork: "shudao"
+        },
+        {
+          id: "pipa_xing",
+          hallNo: "第陆境",
+          seal: "弦",
+          title: "琵琶行",
+          author: "白居易",
+          dynasty: "唐",
+          category: "中唐悲歌",
+          verse: "浔阳江头夜送客",
+          desc: "浔阳江头夜送客 · 秋江枫荻与银瓶乍破水浆迸",
+          tags: ["秋江枫荻", "声景意象", "银瓶乍破"],
+          href: "works/pipa_xing.html",
+          ready: true,
+          artwork: "pipa"
+        },
+        {
+          id: "chibi_fu",
+          hallNo: "第柒境",
+          seal: "壁",
+          title: "赤壁赋",
+          author: "苏轼",
+          dynasty: "宋",
+          category: "宋代哲思",
+          verse: "惟江上之清风，与山间之明月",
+          desc: "清风明月 · 寒江孤鹤与一叶扁舟三态哲思",
+          tags: ["寒江孤鹤", "一叶扁舟", "三态哲思"],
+          href: "works/chibi_fu.html",
+          ready: true,
+          artwork: "chibi"
+        },
+        {
+          id: "guiqulai",
+          hallNo: "第捌境",
+          seal: "归",
+          title: "归去来兮辞",
+          author: "陶渊明",
+          dynasty: "东晋",
+          category: "魏晋归隐",
+          verse: "归去来兮，田园将芜胡不归",
+          desc: "轻舟归途 · 三径松菊与临清流而赋诗",
+          tags: ["轻舟归途", "三径松菊", "临清流而赋诗"],
+          href: "works/guiqulai.html",
+          ready: true,
+          artwork: "guiqulai"
+        }
+      ];
+
+      /* 续展筹备预览清单（点击即触发“展厅布展中，敬请期待”提示框） */
+      var UPCOMING_PREVIEWS = [
+        {
+          title: "望岳",
+          author: "杜甫",
+          dynasty: "唐",
+          desc: "《望岳》3D 泰山云海与“会当凌绝顶，一览众山小”立体空间正在精心雕琢，待布展完成后开放游览。"
+        },
+        {
+          title: "滕王阁序",
+          author: "王勃",
+          dynasty: "唐",
+          desc: "《滕王阁序》“落霞与孤鹜齐飞，秋水共长天一色”数字楼阁与赣江暮色光影正在筹备布展中。"
+        },
+        {
+          title: "岳阳楼记",
+          author: "范仲淹",
+          dynasty: "宋",
+          desc: "《岳阳楼记》洞庭湖霪雨霏霏与春和景明双态气象空间正在规划建模中，敬请期待。"
+        }
+      ];
+
+      /* =====================================================================
+       * 每部作品专属纯 SVG 意境画幅（零外部图片依赖）
+       * ===================================================================== */
+      function buildArtworkSVG(kind, uid) {
+        switch (kind) {
+          case "epang":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#1d1012"/>' +
+                    '<stop offset="55%" stop-color="#3c1b18"/>' +
+                    '<stop offset="100%" stop-color="#120c0e"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="52%" cy="62%" r="48%">' +
+                    '<stop offset="0%" stop-color="#f59a4a" stop-opacity="0.58"/>' +
+                    '<stop offset="48%" stop-color="#b93c28" stop-opacity="0.25"/>' +
+                    '<stop offset="100%" stop-color="#120c0e" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 远山墨影 */
+                '<path d="M0 164 Q80 120 170 148 T340 132 T480 156 L480 220 L0 220 Z" fill="#170d10" opacity="0.72"/>' +
+                /* 阿房宫层叠飞檐建筑巨构 */
+                '<path d="M126 112 Q240 82 354 112 L338 122 L142 122 Z" fill="#1b1111" stroke="#e4b76e" stroke-opacity="0.65" stroke-width="1.2"/>' +
+                '<path d="M84 138 Q240 104 396 138 L378 148 L102 148 Z" fill="#140c0d" stroke="#d8a35c" stroke-opacity="0.55" stroke-width="1.2"/>' +
+                '<rect x="156" y="122" width="168" height="20" fill="#1f1212" opacity="0.9"/>' +
+                '<g stroke="#f0c57e" stroke-opacity="0.45" stroke-width="1.4">' +
+                  '<line x1="176" y1="122" x2="176" y2="146"/><line x1="202" y1="122" x2="202" y2="146"/>' +
+                  '<line x1="228" y1="122" x2="228" y2="146"/><line x1="252" y1="122" x2="252" y2="146"/>' +
+                  '<line x1="278" y1="122" x2="278" y2="146"/><line x1="304" y1="122" x2="304" y2="146"/>' +
+                "</g>" +
+                '<path d="M46 172 L434 172 L456 220 L24 220 Z" fill="#0d090b" stroke="#c8924f" stroke-opacity="0.35" stroke-width="1"/>' +
+                /* 楚人一炬火星微粒 */
+                '<g fill="#ffd089">' +
+                  '<circle cx="152" cy="86" r="1.8" opacity="0.85"/><circle cx="212" cy="64" r="2.2" opacity="0.9"/>' +
+                  '<circle cx="246" cy="48" r="1.5" opacity="0.75"/><circle cx="292" cy="72" r="2" opacity="0.85"/>' +
+                  '<circle cx="332" cy="92" r="1.4" opacity="0.7"/><circle cx="192" cy="96" r="1.3" opacity="0.8"/>' +
+                  '<circle cx="268" cy="84" r="1.7" opacity="0.9"/><circle cx="122" cy="108" r="1.2" opacity="0.6"/>' +
+                "</g>" +
+                '<path d="M188 172 Q226 116 248 58 Q266 112 302 172" fill="none" stroke="#f5a65b" stroke-opacity="0.32" stroke-width="1.2"/>' +
+              "</svg>"
+            );
+
+          case "guoqin":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#171411"/>' +
+                    '<stop offset="50%" stop-color="#2c2218"/>' +
+                    '<stop offset="100%" stop-color="#0d0c0e"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="50%" cy="46%" r="44%">' +
+                    '<stop offset="0%" stop-color="#e5b462" stop-opacity="0.44"/>' +
+                    '<stop offset="65%" stop-color="#9e5a2b" stop-opacity="0.14"/>' +
+                    '<stop offset="100%" stop-color="#0d0c0e" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 崤函险峻绝壁峡谷 */
+                '<path d="M0 44 L148 92 L182 186 L0 220 Z" fill="#13100e" stroke="#b9904e" stroke-opacity="0.32" stroke-width="1"/>' +
+                '<path d="M480 36 L332 88 L296 186 L480 220 Z" fill="#13100e" stroke="#b9904e" stroke-opacity="0.32" stroke-width="1"/>' +
+                /* 函谷雄关城楼与关门 */
+                '<path d="M168 122 L312 122 L322 182 L158 182 Z" fill="#1b1612" stroke="#d8b068" stroke-opacity="0.55" stroke-width="1.2"/>' +
+                '<path d="M180 108 L200 108 L200 122 M214 108 L234 108 L234 122 M248 108 L268 108 L268 122 M282 108 L302 108 L302 122" stroke="#d8b068" stroke-opacity="0.55" stroke-width="1.4" fill="none"/>' +
+                '<path d="M222 182 L222 148 A18 18 0 0 1 258 148 L258 182 Z" fill="#090809" stroke="#f0cc85" stroke-opacity="0.55" stroke-width="1"/>' +
+                /* 十二金人抽象立柱微光 */
+                '<g stroke="#e6bf77" stroke-opacity="0.46" stroke-width="2">' +
+                  '<line x1="112" y1="162" x2="112" y2="188"/><line x1="128" y1="158" x2="128" y2="188"/>' +
+                  '<line x1="144" y1="162" x2="144" y2="188"/><line x1="336" y1="162" x2="336" y2="188"/>' +
+                  '<line x1="352" y1="158" x2="352" y2="188"/><line x1="368" y1="162" x2="368" y2="188"/>' +
+                "</g>" +
+                /* 星火燎原 */
+                '<g fill="#ffcf7d">' +
+                  '<circle cx="240" cy="76" r="2.2" opacity="0.9"/><circle cx="210" cy="64" r="1.4" opacity="0.7"/>' +
+                  '<circle cx="272" cy="58" r="1.6" opacity="0.8"/><circle cx="256" cy="88" r="1.3" opacity="0.8"/>' +
+                  '<circle cx="192" cy="82" r="1.2" opacity="0.65"/><circle cx="294" cy="76" r="1.5" opacity="0.75"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "tianmu":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0d1122"/>' +
+                    '<stop offset="52%" stop-color="#1b203a"/>' +
+                    '<stop offset="100%" stop-color="#0a0c14"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="50%" cy="32%" r="45%">' +
+                    '<stop offset="0%" stop-color="#f2d692" stop-opacity="0.52"/>' +
+                    '<stop offset="50%" stop-color="#6c82c9" stop-opacity="0.2"/>' +
+                    '<stop offset="100%" stop-color="#0a0c14" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 云海仙山金银台 */
+                '<path d="M188 76 Q240 52 292 76 L278 86 L202 86 Z" fill="#212642" stroke="#f2dcab" stroke-opacity="0.78" stroke-width="1.2"/>' +
+                '<rect x="214" y="86" width="52" height="16" fill="#181d34" stroke="#d8b572" stroke-opacity="0.5" stroke-width="1"/>' +
+                /* 裂山洞天石扉 */
+                '<path d="M0 198 L120 96 L216 142 L202 220 L0 220 Z" fill="#101321" stroke="#8ea0d4" stroke-opacity="0.34" stroke-width="1"/>' +
+                '<path d="M480 198 L360 92 L264 142 L278 220 L480 220 Z" fill="#101321" stroke="#8ea0d4" stroke-opacity="0.34" stroke-width="1"/>' +
+                /* 雷电裂山金芒 */
+                '<polyline points="246,16 232,56 254,70 226,122 248,136 234,186" fill="none" stroke="#ffebae" stroke-width="2" stroke-opacity="0.88"/>' +
+                '<polyline points="246,16 232,56 254,70 226,122 248,136 234,186" fill="none" stroke="#a6c4ff" stroke-width="5" stroke-opacity="0.22"/>' +
+                /* 缭绕云岚 */
+                '<path d="M24 156 Q92 136 160 156 T316 154 T456 158" fill="none" stroke="#dbe5ff" stroke-opacity="0.28" stroke-width="2.2"/>' +
+                '<path d="M58 176 Q140 160 228 176 T412 174" fill="none" stroke="#f0d8a2" stroke-opacity="0.24" stroke-width="1.5"/>' +
+              "</svg>"
+            );
+
+          case "chunjiang":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0a1324"/>' +
+                    '<stop offset="56%" stop-color="#132640"/>' +
+                    '<stop offset="100%" stop-color="#08101c"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="50%" cy="38%" r="36%">' +
+                    '<stop offset="0%" stop-color="#fff8e0" stop-opacity="0.9"/>' +
+                    '<stop offset="28%" stop-color="#e9d29a" stop-opacity="0.35"/>' +
+                    '<stop offset="100%" stop-color="#102038" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                /* 海上明月 */
+                '<circle cx="240" cy="80" r="30" fill="#fbf0cf" opacity="0.94"/>' +
+                '<circle cx="240" cy="80" r="38" fill="none" stroke="#f3dfb0" stroke-opacity="0.28" stroke-width="1"/>' +
+                /* 远岸春林剪影 */
+                '<path d="M0 132 Q84 114 166 130 L166 142 L0 142 Z" fill="#091220" opacity="0.88"/>' +
+                '<path d="M318 130 Q398 112 480 128 L480 142 L318 142 Z" fill="#091220" opacity="0.88"/>' +
+                /* 潮汐镜面水波与月影 */
+                '<line x1="0" y1="140" x2="480" y2="140" stroke="#9ec4e6" stroke-opacity="0.28" stroke-width="1"/>' +
+                '<g stroke="#f4dfb1" stroke-linecap="round">' +
+                  '<line x1="202" y1="150" x2="278" y2="150" stroke-opacity="0.65" stroke-width="1.8"/>' +
+                  '<line x1="186" y1="160" x2="294" y2="160" stroke-opacity="0.48" stroke-width="1.5"/>' +
+                  '<line x1="196" y1="170" x2="284" y2="170" stroke-opacity="0.38" stroke-width="1.3"/>' +
+                  '<line x1="214" y1="180" x2="266" y2="180" stroke-opacity="0.3" stroke-width="1.2"/>' +
+                "</g>" +
+                '<path d="M18 164 Q120 152 240 166 T462 162" fill="none" stroke="#7fb2db" stroke-opacity="0.26" stroke-width="1.4"/>' +
+                /* 镜面星河与飘落花瓣 */
+                '<g fill="#f6e5bc">' +
+                  '<circle cx="84" cy="42" r="1.2" opacity="0.8"/><circle cx="132" cy="66" r="1" opacity="0.7"/>' +
+                  '<circle cx="356" cy="48" r="1.3" opacity="0.85"/><circle cx="408" cy="72" r="1" opacity="0.7"/>' +
+                  '<circle cx="114" cy="176" r="1.1" opacity="0.55"/><circle cx="372" cy="184" r="1.2" opacity="0.5"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "shudao":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#10171d"/>' +
+                    '<stop offset="55%" stop-color="#1e2d33"/>' +
+                    '<stop offset="100%" stop-color="#0a0e12"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="52%" cy="28%" r="48%">' +
+                    '<stop offset="0%" stop-color="#dfca96" stop-opacity="0.36"/>' +
+                    '<stop offset="60%" stop-color="#5d8b8c" stop-opacity="0.16"/>' +
+                    '<stop offset="100%" stop-color="#0a0e12" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 垂直险峰千仞绝壁 */
+                '<path d="M0 220 L58 70 L118 112 L166 26 L216 146 L248 220 Z" fill="#0f1519" stroke="#7da3a1" stroke-opacity="0.34" stroke-width="1"/>' +
+                '<path d="M236 220 L294 64 L336 106 L388 34 L452 126 L480 220 Z" fill="#0d1317" stroke="#c8ad74" stroke-opacity="0.34" stroke-width="1"/>' +
+                /* 盘旋天梯石栈金线 */
+                '<path d="M84 188 Q162 154 148 122 T232 96 T334 74" fill="none" stroke="#f0d394" stroke-width="1.8" stroke-dasharray="5 3" stroke-opacity="0.82"/>' +
+                '<path d="M84 193 Q162 159 148 127 T232 101 T334 79" fill="none" stroke="#b9904c" stroke-width="1" stroke-opacity="0.4"/>' +
+                /* 栈道山涧云雾 */
+                '<path d="M32 146 Q140 128 242 148 T448 142" fill="none" stroke="#d9ecea" stroke-opacity="0.26" stroke-width="3"/>' +
+                /* 飞鹤难渡剪影 */
+                '<path d="M238 44 Q246 38 254 44 Q262 38 270 44" fill="none" stroke="#f2dcab" stroke-width="1.6" stroke-opacity="0.85"/>' +
+              "</svg>"
+            );
+
+          case "pipa":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#190e14"/>' +
+                    '<stop offset="50%" stop-color="#2c171e"/>' +
+                    '<stop offset="100%" stop-color="#0d0b12"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="64%" cy="38%" r="44%">' +
+                    '<stop offset="0%" stop-color="#f0c888" stop-opacity="0.45"/>' +
+                    '<stop offset="50%" stop-color="#b84a3d" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#0d0b12" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 秋江寒月与弦波涟漪 */
+                '<circle cx="312" cy="76" r="24" fill="#f7e4b8" opacity="0.86"/>' +
+                '<circle cx="312" cy="76" r="44" fill="none" stroke="#f0cc8c" stroke-opacity="0.26" stroke-width="1"/>' +
+                '<circle cx="312" cy="76" r="68" fill="none" stroke="#e28d6a" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4 5"/>' +
+                /* 琵琶流转弦线（大珠小珠落玉盘） */
+                '<path d="M24 118 Q132 76 236 118 T456 106" fill="none" stroke="#f2d59a" stroke-opacity="0.62" stroke-width="1.3"/>' +
+                '<path d="M24 128 Q132 92 236 128 T456 118" fill="none" stroke="#e49b76" stroke-opacity="0.42" stroke-width="1"/>' +
+                '<g fill="#ffe4b5">' +
+                  '<circle cx="142" cy="98" r="2.6" opacity="0.88"/><circle cx="168" cy="104" r="1.7" opacity="0.75"/>' +
+                  '<circle cx="204" cy="112" r="2.2" opacity="0.82"/><circle cx="246" cy="118" r="3" opacity="0.92"/>' +
+                  '<circle cx="282" cy="126" r="1.8" opacity="0.75"/><circle cx="348" cy="124" r="2.3" opacity="0.85"/>' +
+                "</g>" +
+                /* 浔阳江岸秋枫荻花 */
+                '<path d="M0 166 Q128 150 264 166 T480 158 L480 220 L0 220 Z" fill="#100a0f" opacity="0.88"/>' +
+                '<g stroke="#c65343" stroke-opacity="0.65" stroke-width="1.3" fill="none">' +
+                  '<path d="M64 198 Q72 156 88 134"/><path d="M84 202 Q90 162 106 142"/>' +
+                  '<path d="M104 204 Q108 168 122 150"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "guiqulai":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0d1412"/>' +
+                    '<stop offset="56%" stop-color="#192a24"/>' +
+                    '<stop offset="100%" stop-color="#0a100e"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="38%" cy="34%" r="44%">' +
+                    '<stop offset="0%" stop-color="#f2dfb0" stop-opacity="0.46"/>' +
+                    '<stop offset="52%" stop-color="#6b947f" stop-opacity="0.18"/>' +
+                    '<stop offset="100%" stop-color="#0a100e" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 远岫云岚 */
+                '<path d="M0 128 Q96 86 196 116 T392 98 T480 122 L480 156 L0 156 Z" fill="#101b17" opacity="0.86"/>' +
+                /* 三径孤松剪影 */
+                '<path d="M352 152 L352 86 M352 104 Q326 94 310 104 M352 94 Q376 82 396 92" fill="none" stroke="#c8b37d" stroke-opacity="0.58" stroke-width="1.8" stroke-linecap="round"/>' +
+                '<ellipse cx="328" cy="96" rx="28" ry="10" fill="#14241e" stroke="#8fb39c" stroke-opacity="0.35" stroke-width="1"/>' +
+                '<ellipse cx="372" cy="88" rx="30" ry="11" fill="#14241e" stroke="#8fb39c" stroke-opacity="0.35" stroke-width="1"/>' +
+                /* 清流曲水与归途轻舟 */
+                '<line x1="0" y1="152" x2="480" y2="152" stroke="#9ec4b0" stroke-opacity="0.25" stroke-width="1"/>' +
+                '<path d="M136 164 Q178 176 222 164 L208 172 Q178 178 148 172 Z" fill="#0b110f" stroke="#e4c687" stroke-opacity="0.76" stroke-width="1.2"/>' +
+                '<path d="M44 182 Q154 170 264 184 T452 178" fill="none" stroke="#d8c392" stroke-opacity="0.34" stroke-width="1.2"/>' +
+                /* 三径秋菊金点 */
+                '<g fill="#f3d68a">' +
+                  '<circle cx="96" cy="144" r="2.2" opacity="0.82"/><circle cx="110" cy="148" r="1.8" opacity="0.72"/>' +
+                  '<circle cx="122" cy="143" r="2" opacity="0.78"/><circle cx="332" cy="146" r="2" opacity="0.75"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "chibi":
+          default:
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#091119"/>' +
+                    '<stop offset="56%" stop-color="#142534"/>' +
+                    '<stop offset="100%" stop-color="#080d14"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="34%" cy="34%" r="42%">' +
+                    '<stop offset="0%" stop-color="#eef2e4" stop-opacity="0.56"/>' +
+                    '<stop offset="48%" stop-color="#6b9db0" stop-opacity="0.18"/>' +
+                    '<stop offset="100%" stop-color="#080d14" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 山间明月 */
+                '<circle cx="164" cy="70" r="22" fill="#f6f3e4" opacity="0.92"/>' +
+                /* 赤壁峭岸剪影 */
+                '<path d="M312 154 L362 72 L408 86 L444 48 L480 92 L480 164 L312 164 Z" fill="#0d151d" stroke="#a6c0c8" stroke-opacity="0.32" stroke-width="1"/>' +
+                /* 横江孤鹤 */
+                '<path d="M226 62 Q242 50 256 60 Q272 50 286 58" fill="none" stroke="#f5ebcf" stroke-width="1.8" stroke-linecap="round"/>' +
+                /* 寒江水光与一叶扁舟 */
+                '<line x1="0" y1="154" x2="480" y2="154" stroke="#9ec4d4" stroke-opacity="0.24" stroke-width="1"/>' +
+                '<path d="M126 164 Q168 176 212 164 L198 172 Q168 178 138 172 Z" fill="#0b1016" stroke="#e4c687" stroke-opacity="0.72" stroke-width="1.2"/>' +
+                '<line x1="164" y1="165" x2="164" y2="150" stroke="#e4c687" stroke-opacity="0.7" stroke-width="1.4"/>' +
+                '<path d="M46 184 Q158 174 268 186 T454 180" fill="none" stroke="#d8c392" stroke-opacity="0.34" stroke-width="1.2"/>' +
+                '<path d="M120 196 Q172 192 224 196" fill="none" stroke="#f2e4bd" stroke-opacity="0.3" stroke-width="1.1"/>' +
+              "</svg>"
+            );
+        }
+      }
+
+      /* =====================================================================
+       * DOM 引用与状态
+       * ===================================================================== */
+      var activeCategory = "全部";
+      var filterBarEl = document.getElementById("filter-bar");
+      var gridEl = document.getElementById("exhibition-grid");
+      var badgeCountEl = document.getElementById("badge-count-text");
+      var currentLabelEl = document.getElementById("current-gallery-label");
+      var upcomingPillsEl = document.getElementById("upcoming-pills");
+
+      var modalEl = document.getElementById("upcoming-modal");
+      var modalWorkNameEl = document.getElementById("modal-work-name");
+      var modalWorkDescEl = document.getElementById("modal-work-desc");
+      var modalCloseBtn = document.getElementById("modal-close-btn");
+
+      var transitionEl = document.getElementById("portal-transition");
+      var transitionTitleEl = document.getElementById("transition-title");
+      var transitionVerseEl = document.getElementById("transition-verse");
+
+      var toastEl = document.getElementById("toast-region");
+      var toastTextEl = document.getElementById("toast-text");
+      var toastTimer = null;
+      var lastFocusedBeforeModal = null;
+
+      function isWorkReady(item) {
+        return Boolean(item && item.ready !== false && typeof item.href === "string" && item.href.trim() !== "");
+      }
+
+      function resolveDirectUrl(relativeHref) {
+        try {
+          return new URL(relativeHref, window.location.href).href;
+        } catch (err) {
+          return relativeHref;
+        }
+      }
+
+      /* =====================================================================
+       * 复制直达链接（支持 HTTPS Clipboard API 及 file:// 协议降级方案）
+       * ===================================================================== */
+      function copyTextReliable(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.top = "-9999px";
+        textarea.style.left = "-9999px";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        if (!ok) {
+          throw new Error("Copy failed");
+        }
+      }
+
+      function showToast(message) {
+        toastTextEl.textContent = message;
+        toastEl.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("is-visible");
+        }, 2600);
+      }
+
+      /* =====================================================================
+       * “展厅布展中，敬请期待”提示框控制
+       * ===================================================================== */
+      function openUpcomingModal(item) {
+        lastFocusedBeforeModal = document.activeElement;
+        var titleText = "《" + item.title + "》" + (item.author ? " · " + item.author + "（" + item.dynasty + "）" : "");
+        modalWorkNameEl.textContent = titleText;
+        modalWorkDescEl.textContent =
+          item.desc ||
+          "该交互式 3D 文学空间正在布展筹备中，后续将收录至总展馆并支持电脑与手机流畅游览。";
+        modalEl.classList.add("is-open");
+        modalEl.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        modalCloseBtn.focus();
+      }
+
+      function closeUpcomingModal() {
+        modalEl.classList.remove("is-open");
+        modalEl.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+          lastFocusedBeforeModal.focus();
+        }
+      }
+
+      modalCloseBtn.addEventListener("click", closeUpcomingModal);
+      modalEl.addEventListener("click", function (event) {
+        if (event.target === modalEl) {
+          closeUpcomingModal();
+        }
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && modalEl.classList.contains("is-open")) {
+          closeUpcomingModal();
+        }
+      });
+
+      /* =====================================================================
+       * 平滑跳转至对应 3D 场景
+       * ===================================================================== */
+      function navigateToExhibit(item) {
+        transitionTitleEl.textContent = "《" + item.title + "》";
+        transitionVerseEl.textContent = item.verse || item.desc;
+        transitionEl.classList.add("is-active");
+        transitionEl.setAttribute("aria-hidden", "false");
+
+        var targetUrl = item.href;
+        setTimeout(function () {
+          window.location.href = targetUrl;
+        }, 320);
+      }
+
+      /* 浏览器后退（bfcache）时恢复页面，避免停留在转场幕布 */
+      window.addEventListener("pageshow", function () {
+        transitionEl.classList.remove("is-active");
+        transitionEl.setAttribute("aria-hidden", "true");
+      });
+
+      /* =====================================================================
+       * 渲染筛选栏
+       * ===================================================================== */
+      function renderFilters() {
+        filterBarEl.innerHTML = "";
+        CATEGORIES.forEach(function (cat) {
+          var count =
+            cat.id === "全部"
+              ? EXHIBITIONS.length
+              : EXHIBITIONS.filter(function (ex) {
+                  return ex.category === cat.id;
+                }).length;
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-btn" + (cat.id === activeCategory ? " is-active" : "");
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", cat.id === activeCategory ? "true" : "false");
+          btn.innerHTML =
+            "<span>" + cat.label + "</span>" +
+            '<span class="filter-count">' + count + "</span>";
+
+          btn.addEventListener("click", function () {
+            if (activeCategory === cat.id) return;
+            activeCategory = cat.id;
+            renderFilters();
+            renderExhibitions();
+          });
+
+          filterBarEl.appendChild(btn);
+        });
+      }
+
+      /* =====================================================================
+       * 渲染展厅卡片网格
+       * ===================================================================== */
+      function renderExhibitions() {
+        var readyCount = EXHIBITIONS.filter(isWorkReady).length;
+        badgeCountEl.textContent = "已收录 " + readyCount + " 境";
+
+        var filtered =
+          activeCategory === "全部"
+            ? EXHIBITIONS
+            : EXHIBITIONS.filter(function (item) {
+                return item.category === activeCategory;
+              });
+
+        currentLabelEl.textContent =
+          activeCategory === "全部"
+            ? "常设总展厅 · 全部典藏（" + filtered.length + " 境）"
+            : activeCategory + " · 专题陈列（" + filtered.length + " 境）";
+
+        gridEl.innerHTML = "";
+
+        if (!filtered.length) {
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "该专题展厅正在筹备策展中，敬请期待。";
+          gridEl.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (item, idx) {
+          var ready = isWorkReady(item);
+          var card = document.createElement("a");
+          card.className = "exhibit-card" + (ready ? "" : " is-upcoming");
+          card.style.setProperty("--stagger", String(idx));
+          card.href = ready ? item.href : "#upcoming";
+          card.setAttribute(
+            "aria-label",
+            "《" + item.title + "》，" + item.author + "，" + item.dynasty + "，" + (ready ? "点击进入3D交互展厅" : "展厅布展中")
+          );
+
+          var tagsHtml = (item.tags || [])
+            .map(function (t) {
+              return '<span class="highlight-chip">' + t + "</span>";
+            })
+            .join("");
+
+          var copySvg =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
+              '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' +
+            "</svg>";
+
+          var checkSvg =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M20 6L9 17l-5-5"/>' +
+            "</svg>";
+
+          var arrowSvg =
+            '<svg class="enter-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>' +
+            "</svg>";
+
+          card.innerHTML =
+            '<div class="card-visual">' +
+              buildArtworkSVG(item.artwork, item.id + "-" + idx) +
+              '<div class="visual-vignette" aria-hidden="true"></div>' +
+              '<div class="visual-top-bar">' +
+                '<span class="hall-number">' + item.hallNo + "</span>" +
+                '<span class="category-tag' + (ready ? "" : " upcoming-tag") + '">' +
+                  (ready ? item.category : "布展筹备中") +
+                "</span>" +
+              "</div>" +
+              '<div class="visual-verse-overlay">' +
+                '<span class="verse-quote">' + item.verse + "</span>" +
+                '<span class="seal-stamp" aria-hidden="true">' + (item.seal || "诗") + "</span>" +
+              "</div>" +
+            "</div>" +
+            '<div class="card-body">' +
+              '<div class="card-title-row">' +
+                '<h2 class="card-title">《' + item.title + "》</h2>" +
+                '<span class="card-author">' + item.author + " · " + item.dynasty + "</span>" +
+              "</div>" +
+              '<p class="card-desc">' + item.desc + "</p>" +
+              '<div class="card-highlights">' + tagsHtml + "</div>" +
+              '<div class="card-footer">' +
+                '<span class="enter-cta">' +
+                  "<span>" + (ready ? "步入此境" : "敬请期待") + "</span>" +
+                  arrowSvg +
+                "</span>" +
+                '<button type="button" class="copy-link-btn" data-copy-id="' + item.id + '" title="复制《' + item.title + '》直达链接">' +
+                  copySvg +
+                  "<span>复制直达链接</span>" +
+                "</button>" +
+              "</div>" +
+            "</div>";
+
+          /* 点击卡片跳转或弹出“布展中”提示 */
+          card.addEventListener("click", function (event) {
+            if (event.target.closest(".copy-link-btn")) {
+              return;
+            }
+            if (!ready) {
+              event.preventDefault();
+              openUpcomingModal(item);
+              return;
+            }
+            /* 保留 Ctrl/Cmd/Shift/中键 新标签页打开行为 */
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+              return;
+            }
+            event.preventDefault();
+            navigateToExhibit(item);
+          });
+
+          /* 右下角“复制直达链接”按钮 */
+          var copyBtn = card.querySelector(".copy-link-btn");
+          copyBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!ready) {
+              openUpcomingModal(item);
+              return;
+            }
+
+            var directUrl = resolveDirectUrl(item.href);
+            copyTextReliable(directUrl)
+              .then(function () {
+                copyBtn.classList.add("is-copied");
+                copyBtn.innerHTML = checkSvg + "<span>已复制链接</span>";
+                showToast("已复制《" + item.title + "》直达链接，可发给好友直开");
+                clearTimeout(copyBtn._resetTimer);
+                copyBtn._resetTimer = setTimeout(function () {
+                  copyBtn.classList.remove("is-copied");
+                  copyBtn.innerHTML = copySvg + "<span>复制直达链接</span>";
+                }, 2000);
+              })
+              .catch(function () {
+                showToast("复制受限，请手动分享：" + directUrl);
+              });
+          });
+
+          gridEl.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+       * 渲染续展预告席位
+       * ===================================================================== */
+      function renderUpcomingShelf() {
+        upcomingPillsEl.innerHTML = "";
+        UPCOMING_PREVIEWS.forEach(function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "upcoming-pill";
+          btn.innerHTML =
+            "<span>《" + item.title + "》· " + item.author + "</span>" +
+            '<span class="upcoming-pill-tag">布展中</span>';
+          btn.addEventListener("click", function () {
+            openUpcomingModal(item);
+          });
+          upcomingPillsEl.appendChild(btn);
+        });
+      }
+
+      /* =====================================================================
+       * 水墨云气与鎏金微粒背景动效（纯 Canvas，低功耗，自动适配高分屏）
+       * ===================================================================== */
+      function initInkParticleCanvas() {
+        var canvas = document.getElementById("ink-canvas");
+        if (!canvas || !canvas.getContext) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          return;
+        }
+
+        var ctx = canvas.getContext("2d");
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var width = 0;
+        var height = 0;
+        var motes = [];
+        var inkBlobs = [];
+        var rafId = null;
+        var running = true;
+
+        function resize() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          var moteCount = width < 680 ? 28 : 54;
+          motes = [];
+          for (var i = 0; i < moteCount; i++) {
+            motes.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              r: 0.7 + Math.random() * 1.9,
+              vx: (Math.random() - 0.5) * 0.22,
+              vy: -0.1 - Math.random() * 0.26,
+              alpha: 0.16 + Math.random() * 0.52,
+              phase: Math.random() * Math.PI * 2,
+              warm: Math.random() > 0.25
+            });
+          }
+
+          inkBlobs = [
+            { x: width * 0.18, y: height * 0.24, r: Math.max(width, height) * 0.28, vx: 0.08, vy: 0.04, hue: "38, 48, 66", a: 0.12 },
+            { x: width * 0.82, y: height * 0.68, r: Math.max(width, height) * 0.3, vx: -0.07, vy: -0.05, hue: "126, 94, 48", a: 0.09 },
+            { x: width * 0.52, y: height * 0.14, r: Math.max(width, height) * 0.24, vx: 0.05, vy: 0.03, hue: "152, 118, 62", a: 0.08 }
+          ];
+        }
+
+        function tick(time) {
+          if (!running) return;
+          ctx.clearRect(0, 0, width, height);
+
+          /* 缓动水墨晕染云气 */
+          for (var b = 0; b < inkBlobs.length; b++) {
+            var blob = inkBlobs[b];
+            blob.x += blob.vx;
+            blob.y += blob.vy;
+            if (blob.x < -blob.r * 0.4 || blob.x > width + blob.r * 0.4) blob.vx *= -1;
+            if (blob.y < -blob.r * 0.4 || blob.y > height + blob.r * 0.4) blob.vy *= -1;
+
+            var grad = ctx.createRadialGradient(blob.x, blob.y, 0, blob.x, blob.y, blob.r);
+            grad.addColorStop(0, "rgba(" + blob.hue + ", " + blob.a + ")");
+            grad.addColorStop(1, "rgba(" + blob.hue + ", 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(blob.x, blob.y, blob.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          /* 鎏金微尘上升飘散 */
+          var t = time * 0.0012;
+          for (var i = 0; i < motes.length; i++) {
+            var m = motes[i];
+            m.x += m.vx + Math.sin(t + m.phase) * 0.12;
+            m.y += m.vy;
+
+            if (m.y < -10) {
+              m.y = height + 10;
+              m.x = Math.random() * width;
+            }
+            if (m.x < -10) m.x = width + 10;
+            if (m.x > width + 10) m.x = -10;
+
+            var twinkle = 0.55 + 0.45 * Math.sin(t * 1.8 + m.phase);
+            var a = (m.alpha * twinkle).toFixed(3);
+            ctx.fillStyle = m.warm
+              ? "rgba(236, 206, 144, " + a + ")"
+              : "rgba(182, 200, 224, " + (a * 0.65).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            running = false;
+            if (rafId) window.cancelAnimationFrame(rafId);
+          } else if (!running) {
+            running = true;
+            rafId = window.requestAnimationFrame(tick);
+          }
+        });
+
+        window.addEventListener("resize", resize);
+        resize();
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      /* 初始化 */
+      renderFilters();
+      renderExhibitions();
+      renderUpcomingShelf();
+      initInkParticleCanvas();
+    })();
+  </script>
+</body>
+</html>
