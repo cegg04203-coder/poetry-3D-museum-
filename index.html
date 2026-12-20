@@ -594,15 +594,16 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
       margin-bottom: 8px;
     }
 
     .card-title {
       font-family: var(--font-serif);
-      font-size: 1.32rem;
+      font-size: clamp(0.98rem, 1.18vw, 1.14rem);
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
       color: var(--text-primary);
       transition: color 0.25s ease;
     }
@@ -614,10 +615,10 @@
     .card-author {
       flex-shrink: 0;
       font-family: var(--font-serif);
-      font-size: 13px;
-      letter-spacing: 0.1em;
+      font-size: 11px;
+      letter-spacing: 0.04em;
       color: var(--gold-main);
-      padding: 2px 8px;
+      padding: 2px 6px;
       border-radius: 5px;
       background: rgba(214, 178, 110, 0.09);
       border: 1px solid rgba(214, 178, 110, 0.18);
@@ -1184,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 13 境</span>
+          <span id="badge-count-text">已收录 14 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1277,7 +1278,7 @@
       ];
 
       /* =====================================================================
-       * 总展馆核心配置数组（严格对应 works/ 目录下现有 13 个单文件 3D 作品）
+       * 总展馆核心配置数组（严格对应 works/ 目录下现有 14 个单文件 3D 作品）
        * 提示：若后续新增预留展厅（如《望岳》等尚未放入文件），只需向此数组追加对象并设置
        *       ready: false 或 href: ""，点击时将自动弹出“展厅布展中，敬请期待”提示框。
        * 示例：
@@ -1492,6 +1493,21 @@
           href: "works/yangzhouman.html",
           ready: true,
           artwork: "yangzhouman"
+        },
+        {
+          id: "wanghaichao",
+          hallNo: "第拾肆境",
+          seal: "潮",
+          title: "望海潮·东南形胜",
+          author: "柳永",
+          dynasty: "北宋 · 慢词",
+          category: "婉约词",
+          verse: "云树绕堤沙，怒涛卷霜雪，天堑无涯",
+          desc: "钱塘都会 · 怒涛卷雪长堤、烟柳画桥与重湖荷花三秋桂子",
+          tags: ["怒涛卷雪", "烟柳画桥", "重湖叠巘", "十里荷花"],
+          href: "works/wanghaichao.html",
+          ready: true,
+          artwork: "wanghaichao"
         }
       ];
 
@@ -2091,6 +2107,54 @@
                 '<line x1="148" y1="150" x2="148" y2="132" stroke="#9ebbd4" stroke-opacity="0.5" stroke-width="1.1"/>' +
                 '<circle cx="148" cy="131" r="2.8" fill="#d89b56" opacity="0.9"/>' +
                 '<circle cx="148" cy="131" r="7" fill="#d89b56" opacity="0.2"/>' +
+              "</svg>"
+            );
+
+          case "wanghaichao":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#193b4f"/>' +
+                    '<stop offset="48%" stop-color="#3c737c"/>' +
+                    '<stop offset="100%" stop-color="#122830"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="haze-' + uid + '" cx="66%" cy="32%" r="46%">' +
+                    '<stop offset="0%" stop-color="#f7e3b6" stop-opacity="0.58"/>' +
+                    '<stop offset="46%" stop-color="#8ec7bd" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#16323c" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#haze-' + uid + ')"/>' +
+                /* 江南平滑青山叠巘与保俶宋塔剪影 */
+                '<path d="M0 112 Q82 72 170 100 T352 84 T480 106 L480 156 L0 156 Z" fill="#214c52" opacity="0.7"/>' +
+                '<path d="M0 128 Q94 94 192 118 T384 102 T480 120 L480 156 L0 156 Z" fill="#173a3d" opacity="0.86"/>' +
+                '<path d="M84 94 L89 60 L94 94 Z" fill="#122b2e" stroke="#e4c98e" stroke-opacity="0.62" stroke-width="0.9"/>' +
+                '<line x1="89" y1="60" x2="89" y2="52" stroke="#e4c98e" stroke-opacity="0.7" stroke-width="1"/>' +
+                /* 钱塘长堤与西湖彩绘石拱画桥 */
+                '<path d="M196 146 Q292 98 388 146 L388 156 L334 156 A42 28 0 0 0 250 156 L196 156 Z" fill="#182a30" stroke="#e2be7d" stroke-opacity="0.58" stroke-width="1.2"/>' +
+                '<path d="M266 112 Q292 96 318 112 L310 118 L274 118 Z" fill="#21353a" stroke="#f0d394" stroke-opacity="0.72" stroke-width="1.1"/>' +
+                '<rect x="274" y="118" width="36" height="8" fill="#8f3629" opacity="0.8"/>' +
+                /* 堤畔烟柳与金桂碎金 */
+                '<g fill="#2e5945" opacity="0.88">' +
+                  '<ellipse cx="146" cy="126" rx="26" ry="12"/>' +
+                  '<ellipse cx="176" cy="130" rx="20" ry="10"/>' +
+                  '<ellipse cx="406" cy="128" rx="28" ry="13"/>' +
+                "</g>" +
+                '<g fill="#f0c869">' +
+                  '<circle cx="136" cy="124" r="1.8" opacity="0.85"/><circle cx="152" cy="121" r="1.6" opacity="0.82"/>' +
+                  '<circle cx="396" cy="125" r="1.9" opacity="0.85"/><circle cx="414" cy="122" r="1.7" opacity="0.8"/>' +
+                "</g>" +
+                /* 钱塘怒涛卷霜雪 */
+                '<rect x="0" y="150" width="480" height="70" fill="#102f3b"/>' +
+                '<path d="M0 162 Q82 146 168 164 T348 160 T480 166" fill="none" stroke="#f2f6f2" stroke-opacity="0.86" stroke-width="3.2" stroke-linecap="round"/>' +
+                '<path d="M0 176 Q104 158 214 178 T446 172 L480 175" fill="none" stroke="#cfe8e4" stroke-opacity="0.62" stroke-width="2.2" stroke-linecap="round"/>' +
+                '<path d="M24 192 Q140 178 260 194 T468 188" fill="none" stroke="#9accc9" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round"/>' +
+                /* 西湖十里荷花点缀 */
+                '<g fill="#eab7c3" opacity="0.85">' +
+                  '<circle cx="212" cy="153" r="3"/><circle cx="228" cy="151" r="2.4"/><circle cx="358" cy="152" r="2.8"/>' +
+                "</g>" +
               "</svg>"
             );
 
