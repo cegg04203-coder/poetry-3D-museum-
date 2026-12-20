@@ -1508,6 +1508,36 @@
           href: "works/wanghaichao.html",
           ready: true,
           artwork: "wanghaichao"
+        },
+        {
+          id: "qiangjinjiu",
+          hallNo: "第拾伍境",
+          seal: "酒",
+          title: "将进酒",
+          author: "李白",
+          dynasty: "盛唐 · 乐府诗",
+          category: "盛唐气象",
+          verse: "黄河之水天上来，奔流到海不复回",
+          desc: "盛唐豪饮 · 黄河奔泻飞瀑、临河飞檐高台与明月酒樽",
+          tags: ["黄河奔泻", "高堂明镜", "举杯邀饮", "万古愁"],
+          href: "works/qiangjinjiu.html",
+          ready: true,
+          artwork: "qiangjinjiu"
+        },
+        {
+          id: "lisao",
+          hallNo: "第拾陆境",
+          seal: "骚",
+          title: "离骚（节选）",
+          author: "屈原",
+          dynasty: "战国 · 楚辞",
+          category: "楚辞浪漫",
+          verse: "路漫漫其修远兮，吾将上下而求索",
+          desc: "楚风瑰奇 · 临水青石高台、高冠屈原、幽兰芙蓉与云海天路",
+          tags: ["高冠佩剑", "香草幽兰", "清潭芰荷", "修远天路"],
+          href: "works/lisao.html",
+          ready: true,
+          artwork: "lisao"
         }
       ];
 
@@ -2154,6 +2184,101 @@
                 /* 西湖十里荷花点缀 */
                 '<g fill="#eab7c3" opacity="0.85">' +
                   '<circle cx="212" cy="153" r="3"/><circle cx="228" cy="151" r="2.4"/><circle cx="358" cy="152" r="2.8"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "qiangjinjiu":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#112536"/>' +
+                    '<stop offset="46%" stop-color="#6b3a3a"/>' +
+                    '<stop offset="82%" stop-color="#c9743a"/>' +
+                    '<stop offset="100%" stop-color="#2b1a12"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="28%" cy="28%" r="36%">' +
+                    '<stop offset="0%" stop-color="#fff4d8" stop-opacity="0.72"/>' +
+                    '<stop offset="42%" stop-color="#f2b86e" stop-opacity="0.28"/>' +
+                    '<stop offset="100%" stop-color="#112536" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="river-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#f0c888" stop-opacity="0.82"/>' +
+                    '<stop offset="45%" stop-color="#b57436" stop-opacity="0.9"/>' +
+                    '<stop offset="100%" stop-color="#4d2c15" stop-opacity="0.95"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                /* 冷月/暮轮清辉 */
+                '<circle cx="134" cy="58" r="20" fill="#f7eed2" opacity="0.92"/>' +
+                '<circle cx="134" cy="58" r="32" fill="#f7dfb0" opacity="0.16"/>' +
+                /* 秦晋黄土峡谷远山 */
+                '<path d="M0 118 Q64 74 128 106 L168 134 L0 156 Z" fill="#2d1e18" opacity="0.82"/>' +
+                '<path d="M480 96 Q418 68 358 104 L286 138 L480 156 Z" fill="#241712" opacity="0.9"/>' +
+                /* 天际飞瀑与奔泻黄河 S 弯 */
+                '<path d="M168 104 Q194 124 148 156 Q96 186 20 220 L184 220 Q236 184 218 148 Q208 122 184 104 Z" fill="url(#river-' + uid + ')"/>' +
+                '<path d="M174 108 Q186 126 154 156 Q118 184 72 216" fill="none" stroke="#fff0c8" stroke-opacity="0.58" stroke-width="2.2" stroke-linecap="round"/>' +
+                '<path d="M182 114 Q198 134 172 166 Q148 192 128 218" fill="none" stroke="#f5d193" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round"/>' +
+                /* 东岸绝壁与盛唐临河飞檐高台 */
+                '<path d="M276 220 L306 142 L480 142 L480 220 Z" fill="#18100c"/>' +
+                '<rect x="308" y="130" width="128" height="14" fill="#261812" stroke="#e4b76e" stroke-opacity="0.48" stroke-width="1"/>' +
+                '<path d="M294 106 Q372 78 450 106 L432 115 L312 115 Z" fill="#1f120e" stroke="#f0c57e" stroke-opacity="0.72" stroke-width="1.2"/>' +
+                '<rect x="328" y="114" width="88" height="18" fill="#2f1812" opacity="0.92"/>' +
+                '<circle cx="348" cy="123" r="3" fill="#ffbf66" opacity="0.95"/>' +
+                '<circle cx="396" cy="123" r="3" fill="#ffbf66" opacity="0.95"/>' +
+                /* 右下角鎏金酒樽剪影与飞鸟 */
+                '<path d="M372 178 C362 178 360 166 368 158 L364 148 L384 148 L380 158 C388 166 386 178 376 178 L379 186 L369 186 Z" fill="#e5b869" opacity="0.88"/>' +
+                '<path d="M222 66 Q234 56 244 64 Q256 56 266 64" fill="none" stroke="#1e1410" stroke-width="1.8" stroke-linecap="round"/>' +
+                '<path d="M254 80 Q262 73 270 78 Q278 73 286 78" fill="none" stroke="#1e1410" stroke-width="1.4" stroke-linecap="round"/>' +
+              "</svg>"
+            );
+
+          case "lisao":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#14243d"/>' +
+                    '<stop offset="44%" stop-color="#6c3f63"/>' +
+                    '<stop offset="78%" stop-color="#e88b5a"/>' +
+                    '<stop offset="100%" stop-color="#22303c"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sun-' + uid + '" cx="64%" cy="54%" r="38%">' +
+                    '<stop offset="0%" stop-color="#ffe5b8" stop-opacity="0.72"/>' +
+                    '<stop offset="45%" stop-color="#f2a06c" stop-opacity="0.28"/>' +
+                    '<stop offset="100%" stop-color="#14243d" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                /* 楚山层峦与云海 */
+                '<path d="M0 132 Q72 82 146 112 T296 98 T480 124 L480 176 L0 176 Z" fill="#463a5c" opacity="0.62"/>' +
+                '<path d="M0 148 Q98 118 192 140 T392 126 T480 144 L480 186 L0 186 Z" fill="#2c2a42" opacity="0.82"/>' +
+                '<path d="M40 144 Q140 128 240 142 T460 136" fill="none" stroke="#f6c79c" stroke-opacity="0.48" stroke-width="14" stroke-linecap="round"/>' +
+                /* 蜿蜒修远天路剪影 */
+                '<path d="M292 156 Q318 128 298 104 T328 56" fill="none" stroke="#ffe1b0" stroke-opacity="0.68" stroke-width="2.2" stroke-dasharray="6 4"/>' +
+                /* 飞凤与玄鸟剪影 */
+                '<path d="M352 62 Q366 50 378 58 Q390 48 404 56" fill="none" stroke="#2a1e2e" stroke-width="2" stroke-linecap="round"/>' +
+                '<path d="M318 76 Q326 68 334 73 Q342 68 350 73" fill="none" stroke="#2a1e2e" stroke-width="1.3" stroke-linecap="round"/>' +
+                /* 清潭水镜 */
+                '<rect x="0" y="162" width="480" height="58" fill="#132b36"/>' +
+                '<path d="M0 176 Q110 166 220 178 T480 174" fill="none" stroke="#f4c290" stroke-opacity="0.34" stroke-width="2"/>' +
+                /* 左侧楚式高台与高冠屈原剪影 */
+                '<path d="M0 168 L112 168 L138 220 L0 220 Z" fill="#1a1822"/>' +
+                '<rect x="44" y="156" width="84" height="12" fill="#2c2430" stroke="#e4b87c" stroke-opacity="0.45" stroke-width="1"/>' +
+                '<path d="M84 156 L84 128 L79 116 L89 116 L84 128" fill="#181620" stroke="#f5cfa0" stroke-opacity="0.52" stroke-width="0.9"/>' +
+                '<rect x="81" y="109" width="6" height="8" rx="1" fill="#181620" stroke="#f5cfa0" stroke-opacity="0.7" stroke-width="0.8"/>' +
+                /* 香草幽兰与清潭芙蓉 */
+                '<g stroke="#68a894" stroke-width="1.6" fill="none" opacity="0.9">' +
+                  '<path d="M168 216 Q164 192 146 184"/><path d="M174 216 Q182 190 198 182"/><path d="M172 216 Q170 186 178 174"/>' +
+                "</g>" +
+                '<g fill="#f0b6c6" opacity="0.92">' +
+                  '<ellipse cx="268" cy="186" rx="10" ry="5"/><ellipse cx="326" cy="192" rx="12" ry="5.5"/><ellipse cx="394" cy="182" rx="9" ry="4.5"/>' +
+                "</g>" +
+                '<g fill="#356e62" opacity="0.85">' +
+                  '<ellipse cx="268" cy="191" rx="15" ry="3.2"/><ellipse cx="326" cy="197" rx="18" ry="3.5"/><ellipse cx="394" cy="187" rx="14" ry="3"/>' +
                 "</g>" +
               "</svg>"
             );
