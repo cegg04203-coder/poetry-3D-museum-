@@ -833,9 +833,393 @@
       background: rgba(96, 74, 46, 0.12);
     }
 
+    /* =====================================================================
+       《屈原列传》右侧全篇研习工作台（浅色宣纸窄栏 · 纯净视图自动隐藏）
+       ===================================================================== */
+    #scholar-host {
+      pointer-events: none;
+    }
+
+    .scholar-drawer {
+      position: fixed;
+      top: max(64px, calc(env(safe-area-inset-top) + 52px));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(112px, calc(env(safe-area-inset-bottom) + 104px));
+      width: 332px;
+      max-width: calc(100vw - 28px);
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      border-radius: 13px;
+      border: 1px solid rgba(154, 112, 62, 0.56);
+      background:
+        radial-gradient(ellipse 95% 65% at 15% 0%, rgba(255, 252, 244, 0.8), transparent 68%),
+        linear-gradient(162deg, rgba(249, 243, 231, 0.94) 0%, rgba(235, 224, 203, 0.91) 100%);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 252, 244, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #241c14;
+      pointer-events: auto;
+      overflow: hidden;
+      transition: transform 0.3s var(--ease-silk), opacity 0.26s ease;
+    }
+
+    .scholar-drawer.is-collapsed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(22px);
+    }
+
+    .scholar-header {
+      flex-shrink: 0;
+      padding: 13px 14px 10px;
+      border-bottom: 1px solid rgba(142, 104, 56, 0.28);
+      background: rgba(246, 239, 224, 0.72);
+    }
+
+    .scholar-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .scholar-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: #1f1710;
+      letter-spacing: 0.1em;
+      line-height: 1.3;
+    }
+
+    .scholar-subtitle {
+      margin-top: 3px;
+      font-size: 11px;
+      font-family: var(--font-sans);
+      color: #6b5842;
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+    }
+
+    .scholar-close-btn {
+      flex-shrink: 0;
+      appearance: none;
+      border: 1px solid rgba(142, 104, 56, 0.42);
+      background: rgba(255, 252, 244, 0.78);
+      color: #3d2e1e;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .scholar-close-btn:hover {
+      background: #9f3324;
+      border-color: #9f3324;
+      color: #fff8ea;
+    }
+
+    .scholar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .legend-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 11px;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      opacity: 0.42;
+      transition: opacity 0.2s ease, background 0.2s ease, transform 0.18s ease;
+      background: rgba(255, 253, 247, 0.62);
+      color: #2b2117;
+    }
+
+    .legend-chip.is-on {
+      opacity: 1;
+    }
+
+    .legend-chip:hover {
+      transform: translateY(-0.5px);
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-chip.cat-shici { border-color: rgba(31, 109, 104, 0.42); }
+    .legend-chip.cat-shici .legend-dot { background: #1f6d68; }
+    .legend-chip.cat-xuci { border-color: rgba(182, 121, 24, 0.46); }
+    .legend-chip.cat-xuci .legend-dot { background: #b67918; }
+    .legend-chip.cat-allusion { border-color: rgba(164, 52, 42, 0.46); }
+    .legend-chip.cat-allusion .legend-dot { background: #a4342a; }
+
+    .scholar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(142, 104, 56, 0.36) transparent;
+    }
+
+    .scholar-para {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(142, 104, 56, 0.24);
+      background: rgba(255, 252, 245, 0.62);
+      cursor: pointer;
+      transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .scholar-para:hover {
+      border-color: rgba(164, 52, 42, 0.45);
+      background: rgba(255, 253, 248, 0.84);
+    }
+
+    .scholar-para.is-active {
+      border-color: rgba(164, 52, 42, 0.68);
+      background: rgba(255, 253, 249, 0.92);
+      box-shadow: 0 4px 14px rgba(112, 48, 28, 0.12);
+    }
+
+    .scholar-para-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed rgba(142, 104, 56, 0.26);
+    }
+
+    .scholar-para-title {
+      font-family: var(--font-serif);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #8b2e20;
+      letter-spacing: 0.08em;
+    }
+
+    .scholar-lens-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .scholar-lens-btn {
+      appearance: none;
+      border: 1px solid rgba(154, 96, 44, 0.36);
+      background: rgba(182, 118, 48, 0.1);
+      color: #6b341c;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .scholar-lens-btn:hover,
+    .scholar-lens-btn.is-active {
+      background: #9f3324;
+      border-color: #9f3324;
+      color: #fff8ea;
+    }
+
+    .scholar-para-text {
+      font-family: var(--font-serif);
+      font-size: 14.2px;
+      line-height: 2.0;
+      color: #241b13;
+      letter-spacing: 0.05em;
+      text-align: justify;
+    }
+
+    .hl-term {
+      appearance: none;
+      display: inline;
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0 2px;
+      margin: 0 0.5px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .hl-term.cat-shici {
+      background: rgba(31, 109, 104, 0.13);
+      border-bottom: 2px solid rgba(31, 109, 104, 0.72);
+      color: #164b48;
+    }
+
+    .hl-term.cat-xuci {
+      background: rgba(196, 138, 34, 0.17);
+      border-bottom: 2px solid rgba(182, 121, 24, 0.78);
+      color: #7c4f08;
+    }
+
+    .hl-term.cat-allusion {
+      background: rgba(164, 52, 42, 0.13);
+      border-bottom: 2px solid rgba(164, 52, 42, 0.76);
+      color: #7e2119;
+    }
+
+    .hl-term:hover,
+    .hl-term.is-selected {
+      filter: brightness(0.95);
+      box-shadow: 0 0 0 2px rgba(159, 51, 36, 0.28);
+    }
+
+    .scholar-drawer.hide-shici .hl-term.cat-shici,
+    .scholar-drawer.hide-xuci .hl-term.cat-xuci,
+    .scholar-drawer.hide-allusion .hl-term.cat-allusion {
+      background: transparent;
+      border-bottom-color: transparent;
+      color: inherit;
+      cursor: inherit;
+      pointer-events: none;
+    }
+
+    .scholar-popover {
+      flex-shrink: 0;
+      margin: 0 11px 11px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(142, 104, 56, 0.48);
+      background: rgba(253, 250, 243, 0.98);
+      box-shadow: 0 8px 24px rgba(34, 22, 12, 0.22);
+      animation: scholarPopUp 0.2s ease;
+    }
+
+    @keyframes scholarPopUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .popover-word-wrap {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .popover-word {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #1f1710;
+    }
+
+    .popover-pinyin {
+      font-size: 12px;
+      font-family: var(--font-sans);
+      color: #6b5842;
+    }
+
+    .popover-close {
+      appearance: none;
+      border: none;
+      background: rgba(142, 104, 56, 0.16);
+      color: #3d2e1e;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .popover-close:hover {
+      background: #9f3324;
+      color: #fff8ea;
+    }
+
+    .popover-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+
+    .popover-badge {
+      font-size: 10.5px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      color: #fffaf0;
+    }
+
+    .popover-badge.cat-shici { background: #1f6d68; }
+    .popover-badge.cat-xuci { background: #b67918; }
+    .popover-badge.cat-allusion { background: #a4342a; }
+
+    .popover-subtag {
+      font-size: 11px;
+      font-family: var(--font-sans);
+      color: #5a4632;
+      background: rgba(142, 104, 56, 0.13);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .popover-note {
+      font-size: 12.2px;
+      line-height: 1.64;
+      font-family: var(--font-sans);
+      color: #2e241b;
+    }
+
+    .popover-note + .popover-note {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(142, 104, 56, 0.24);
+      color: #4a3a2a;
+    }
+
     @media (max-width: 720px) {
       .brand-sub {
         display: none;
+      }
+      .scholar-drawer {
+        top: max(60px, calc(env(safe-area-inset-top) + 48px));
+        left: 12px;
+        right: 12px;
+        bottom: max(132px, calc(env(safe-area-inset-bottom) + 120px));
+        width: auto;
+        max-width: none;
+        z-index: 30;
       }
       .brand-pill {
         padding: 5px 12px 5px 7px;
@@ -921,6 +1305,13 @@
       </div>
 
       <div class="top-actions">
+        <button type="button" class="top-btn" id="btn-scholar-toggle" title="展开或收起《屈原列传》全篇研习工作台" aria-expanded="true" aria-controls="scholar-drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>全篇研习</span>
+        </button>
         <button type="button" class="top-btn" id="btn-audio" title="切换汨罗江畔声景（M）" aria-pressed="false">
           <svg id="icon-audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -969,6 +1360,9 @@
         <button type="button" class="study-dismiss-btn" id="study-card-dismiss">一键关闭</button>
       </div>
     </article>
+
+    <!-- 《屈原列传》右侧全篇研习工作台（纯净视图下自动隐藏） -->
+    <div id="scholar-host"></div>
 
     <div class="bottom-stage">
       <div class="verse-banner" id="verse-banner">“屈原至于江滨，被发行吟泽畔。颜色憔悴，形容枯槁。”</div>
@@ -1196,10 +1590,10 @@
         fogDensity: 0.0050,
         exposure: 1.08,
         envIntensity: 0.70,
-        waterShallow: new THREE.Color(0x1d4a46),   // 深沉幽青墨绿浅滩
-        waterDeep: new THREE.Color(0x081a1f),      // 沉郁墨绿江心
-        waterSkyRefl: new THREE.Color(0x886472),
-        waterZenithRefl: new THREE.Color(0x1e2038),
+        waterShallow: new THREE.Color(0x1a4b45),   // 深沉幽青墨绿浅滩
+        waterDeep: new THREE.Color(0x061b1e),      // 沉郁墨绿江心
+        waterSkyRefl: new THREE.Color(0x616d72),
+        waterZenithRefl: new THREE.Color(0x162432),
         waterSpec: new THREE.Color(0xffac62),
         waterSpecStrength: 1.15,
         waterWaveAmp: 0.95,
@@ -1222,7 +1616,7 @@
         skyHorizon: new THREE.Color(0x2c4a64),     // 寒雾银青江际
         skyGlow: new THREE.Color(0xc2e2ff),        // 清冷银蓝满月辉光
         skyCloudTint: new THREE.Color(0x6d93b8),
-        lightDir: new THREE.Vector3(-0.16, 0.31, -0.937).normalize(), // 银蓝满月高悬江面
+        lightDir: new THREE.Vector3(0.74, 0.178, -0.648).normalize(), // 银蓝满月高悬宽阔江天右上方，江面铺开清冷碎银月路
         sunColor: new THREE.Color(0xb2d8ff),
         sunIntensity: 2.25,
         hemiSky: new THREE.Color(0x4c6e96),
@@ -2271,12 +2665,12 @@
 
             // 2. 「冷月沉江」清冷银蓝满月高悬与微星点缀
             if (uMoonMix > 0.01) {
-              float moonHalo = pow(sunDot, 10.0) * 0.34 + pow(sunDot, 85.0) * 0.72;
-              float moonDisk = smoothstep(0.9986, 0.99935, sunDot);
+              float moonHalo = pow(sunDot, 10.0) * 0.36 + pow(sunDot, 72.0) * 0.78;
+              float moonDisk = smoothstep(0.9980, 0.9990, sunDot);
               // 月面微妙桂影纹理
               float maria = 0.86 + 0.14 * noise2D(dir.xy * 42.0 + vec2(2.1, 4.5));
               col += vec3(0.76, 0.89, 1.0) * moonHalo * uMoonMix;
-              col = mix(col, vec3(1.18, 1.28, 1.40) * maria, moonDisk * uMoonMix);
+              col = mix(col, vec3(1.22, 1.32, 1.44) * maria, moonDisk * uMoonMix);
 
               // 高空稀疏寒星
               if (dir.y > 0.14) {
@@ -2659,12 +3053,13 @@
               color += uLanternColor * min(lampShimmer * lampAtten, 1.48);
             }
 
-            // 岸边浅滩柔和浪沫 + 疾风浊世涌浪波峰白沫
-            float shoreFoam = (1.0 - smoothstep(0.02, 0.44, vDepth)) *
-              smoothstep(0.45, 0.76, hFine + sin(t * 2.2 + xz.x * 0.65) * 0.12);
-            float crestFoam = smoothstep(0.32, 0.82, vCrest + (hFine - 0.45) * 0.45) * uStormMix * 0.58;
-            vec3 foamCol = mix(vec3(0.68, 0.76, 0.74), uSkyReflectColor * 1.25, 0.35);
-            color = mix(color, foamCol, clamp(shoreFoam * 0.42 + crestFoam, 0.0, 0.72));
+            // 岸边浅滩柔和浪沫 + 疾风浊世细碎蕾丝浪花飞沫
+            float sprayLace = vnoise(xz * 5.2 + vec2(t * 2.1, -t * 1.4)) * vnoise(xz * 9.8 - vec2(t * 1.7, t * 2.3));
+            float shoreFoam = (1.0 - smoothstep(0.02, 0.42, vDepth)) *
+              smoothstep(0.46, 0.78, hFine + sin(t * 2.2 + xz.x * 0.65) * 0.12);
+            float crestFoam = smoothstep(0.36, 0.78, vCrest + (hFine - 0.5) * 0.32) * smoothstep(0.14, 0.52, sprayLace) * uStormMix * 0.52;
+            vec3 foamCol = mix(vec3(0.62, 0.73, 0.72), uSkyReflectColor * 1.18, 0.32);
+            color = mix(color, foamCol, clamp(shoreFoam * 0.38 + crestFoam, 0.0, 0.58));
 
             // 指数平方雾效无缝融隐
             float camDist = length(cameraPosition - vWorldPos);
@@ -4572,11 +4967,25 @@
       const rand = createPRNG(1777);
       const dummy = new THREE.Object3D();
 
-      // 1. 急促斜飞雨丝（绕当前视野中心动态循环，兼顾高密度与低开销）
+      // 1. 急促斜飞细密雨丝（两端柔渐隐贴图，纤细自然不生硬）
+      const rainCanvas = document.createElement('canvas');
+      rainCanvas.width = 16;
+      rainCanvas.height = 128;
+      const rCtx = rainCanvas.getContext('2d');
+      const rGrad = rCtx.createLinearGradient(0, 0, 0, 128);
+      rGrad.addColorStop(0.0, 'rgba(205,226,234,0.0)');
+      rGrad.addColorStop(0.28, 'rgba(205,226,234,0.75)');
+      rGrad.addColorStop(0.72, 'rgba(218,236,242,0.92)');
+      rGrad.addColorStop(1.0, 'rgba(205,226,234,0.0)');
+      rCtx.fillStyle = rGrad;
+      rCtx.fillRect(5, 0, 6, 128);
+      const rainTex = new THREE.CanvasTexture(rainCanvas);
+
       const rainCount = IS_MOBILE ? 360 : 720;
-      const rainGeo = new THREE.PlaneGeometry(0.022, 1.35);
+      const rainGeo = new THREE.PlaneGeometry(0.015, 1.55);
       const rainMat = new THREE.MeshBasicMaterial({
-        color: 0xc2d8e0,
+        map: rainTex,
+        color: 0xc8dee6,
         transparent: true,
         opacity: 0.0,
         depthWrite: false,
@@ -4640,13 +5049,13 @@
 
       return {
         group,
-        update(dt, elapsed, stormMix, focusCenter) {
+        update(dt, elapsed, stormMix, focusCenter, camPos) {
           if (stormMix < 0.02) {
             group.visible = false;
             return;
           }
           group.visible = true;
-          rainMat.opacity = stormMix * 0.36;
+          rainMat.opacity = stormMix * 0.30;
           leafMat.opacity = clamp(stormMix * 0.92, 0, 0.94);
 
           const cx = focusCenter.x;
@@ -4662,9 +5071,14 @@
               r.ox = ((r.ox + 22.0) % 44.0 + 44.0) % 44.0 - 22.0;
             }
             if (r.ox > 22.0) r.ox -= 44.0;
-            dummy.position.set(cx + r.ox, r.oy, cz + r.oz);
+            const wx = cx + r.ox;
+            const wz = cz + r.oz;
+            // 距镜头极近的雨丝缩隐，避免贴镜粗杆感
+            const nearCam = camPos ? Math.hypot(wx - camPos.x, r.oy - camPos.y, wz - camPos.z) : 9.0;
+            const nearScale = smoothstep(2.6, 5.2, nearCam);
+            dummy.position.set(wx, r.oy, wz);
             dummy.rotation.set(0.08, r.yaw, 0.39);
-            dummy.scale.set(1, r.scaleY * (0.85 + stormMix * 0.4), 1);
+            dummy.scale.set(nearScale, r.scaleY * (0.85 + stormMix * 0.4) * nearScale, 1);
             dummy.updateMatrix();
             rainInst.setMatrixAt(i, dummy.matrix);
           }
@@ -5046,6 +5460,480 @@
     }
 
     /* =======================================================================
+       13.5 《屈原列传》右侧全篇研习工作台（三色词条释义 + 3D 运镜联动）
+       ======================================================================= */
+    const SCHOLAR_CATEGORY_META = Object.freeze({
+      shici: {
+        key: 'shici',
+        label: '考纲实词',
+        badgeClass: 'cat-shici',
+      },
+      xuci: {
+        key: 'xuci',
+        label: '考纲虚词',
+        badgeClass: 'cat-xuci',
+      },
+      allusion: {
+        key: 'allusion',
+        label: '活用·异义·句式·典故',
+        badgeClass: 'cat-allusion',
+      },
+    });
+
+    const SCHOLAR_ANNOTATIONS = Object.freeze({
+      yu_qy: {
+        word: '于',
+        pinyin: 'yú',
+        cat: 'xuci',
+        tag: '虚词 · 介词「到」',
+        meaning: '【释义与用法】介词，引出动作到达的处所，译为「到」。「至于江滨」即来到汨罗江畔。',
+        appreciation: '【高考考点】「于」作介词可表处所、时间、对象、被动等，此处表处所。',
+      },
+      pifa: {
+        word: '被发',
+        pinyin: 'pī fà',
+        cat: 'shici',
+        tag: '实词 · 通假「披」',
+        meaning: '【释义与用法】「被」通「披」，披散着头发。古时男子束发戴冠，披发示哀痛与放逐之苦。',
+        appreciation: '【高考考点】必考通假字与字音 pī（勿读 bèi），刻画屈原遭放逐后的落魄孤愤形象。',
+      },
+      xingyin: {
+        word: '行吟',
+        pinyin: 'xíng yín',
+        cat: 'shici',
+        tag: '实词 · 边走边吟咏',
+        meaning: '【释义与用法】一面行走，一面吟咏诗赋。「行吟泽畔」成为千古文人悲歌怀沙的经典画面。',
+        appreciation: '【鉴赏要点】以动态白描托出屈原内心的焦灼忧思与不息诗魂。',
+      },
+      yanse: {
+        word: '颜色',
+        pinyin: 'yán sè',
+        cat: 'allusion',
+        tag: '古今异义 · 脸色、面容',
+        meaning: '【释义与用法】古义指「脸色、面容」（今义指色彩）。「颜色憔悴」即面色忧伤瘦损。',
+        appreciation: '【高考考点】高中课标必考古今异义词，常与「形容」并列考查。',
+      },
+      xingrong: {
+        word: '形容',
+        pinyin: 'xíng róng',
+        cat: 'shici',
+        tag: '实词 · 古今异义（形体容貌）',
+        meaning: '【释义与用法】古义为名词，「形体与容貌」（今义为动词，描述）。',
+        appreciation: '【高考考点】与「枯槁」连用，极写屈原外貌之清癯，反衬其精神之高洁。',
+      },
+      kugao: {
+        word: '枯槁',
+        pinyin: 'kū gǎo',
+        cat: 'shici',
+        tag: '实词 · 干枯瘦弱',
+        meaning: '【释义与用法】本指草木干枯，此喻人面容瘦削、毫无生气的样子。',
+        appreciation: '【鉴赏要点】寥寥八字「颜色憔悴，形容枯槁」，写尽逐臣忧国伤时的形神悲剧。',
+      },
+      er_shuncheng: {
+        word: '而',
+        pinyin: 'ér',
+        cat: 'xuci',
+        tag: '虚词 · 顺承连词',
+        meaning: '【释义与用法】连词，表顺承关系，译为「就、接着」。「见而问之」即看见他就问道。',
+        appreciation: '【高考考点】注意与下文「而我独清」中表转折的「而」对比辨析。',
+      },
+      jushihunzhuo: {
+        word: '举世混浊而我独清',
+        pinyin: 'jǔ shì hùn zhuó ér wǒ dú qīng',
+        cat: 'allusion',
+        tag: '千古名句 · 实词「举」 · 转折「而」',
+        meaning: '【释义与用法】「举」全、整个；「而」表转折，却。全天下都污浊不堪，唯独我清白高洁。',
+        appreciation: '【鉴赏要点】以「清/浊」「醒/醉」强烈对举，铸就屈原宁折不弯的孤高人格丰碑。',
+      },
+      shiyijianfang: {
+        word: '是以见放',
+        pinyin: 'shì yǐ jiàn fàng',
+        cat: 'allusion',
+        tag: '宾语前置 · 被动句「见」',
+        meaning: '【释义与用法】「是以」即「以是」（因此），介宾倒装；「见放」即被放逐（「见」表被动）。',
+        appreciation: '【高考考点】一句两考：固定宾语前置「是以」+ 常见被动标志「见」（同「信而见疑」）。',
+      },
+      shengren: {
+        word: '圣人不凝滞于物',
+        pinyin: 'shèng rén bù níng zhì yú wù',
+        cat: 'allusion',
+        tag: '被动/状语后置 · 处世哲理',
+        meaning: '【释义与用法】「凝滞」拘泥、执着；「于」介词，引出对象或表被动。圣人不被外物所拘束。',
+        appreciation: '【鉴赏要点】渔父代表道家随物宛转的避世哲学，与屈原儒家式的家国担当形成深刻张力。',
+      },
+      yi_tuiyi: {
+        word: '移',
+        pinyin: 'yí',
+        cat: 'shici',
+        tag: '实词 · 变化、变通',
+        meaning: '【释义与用法】「推移」即随世俗变化而变通。「移」意为移动、改变、随势转易。',
+        appreciation: '【高考考点】实词「移」语境义辨析，展现渔父劝屈原顺时自保的隐士立场。',
+      },
+      ju_shi: {
+        word: '举',
+        pinyin: 'jǔ',
+        cat: 'shici',
+        tag: '实词 · 全、整个',
+        meaning: '【释义与用法】形容词，全、整个，如「举世混浊」。另常考「举起、推举、攻克」等义。',
+        appreciation: '【高考考点】高频多义实词「举」的典型例证，与《阿房宫赋》「举世」用法一致。',
+      },
+      suiliuyangbo: {
+        word: '随其流而扬其波',
+        pinyin: 'suí qí liú ér yáng qí bō',
+        cat: 'shici',
+        tag: '实词成语 · 随流扬波',
+        meaning: '【释义与用法】顺着水流的方向推波助澜，即成语「随波逐流 / 随流扬波」，喻顺应世俗。',
+        appreciation: '【鉴赏要点】与「餔其糟而啜其醨」对偶，以渔家水岸意象生动阐发随俗保身之道。',
+      },
+      qi_qy: {
+        word: '其',
+        pinyin: 'qí',
+        cat: 'xuci',
+        tag: '虚词 · 指示代词「那、它的」',
+        meaning: '【释义与用法】代词，代指混浊世俗的「那、它的」，如「餔其糟而啜其醨」。',
+        appreciation: '【高考考点】代词「其」与表反问/祈使的语气副词「其」须结合语境区分。',
+      },
+      jian_beidong: {
+        word: '见放',
+        pinyin: 'jiàn fàng',
+        cat: 'xuci',
+        tag: '虚词「见」 · 被动用法',
+        meaning: '【释义与用法】「见」置于动词「放」前表被动，意为「被放逐」；句末「为」表反问语气。',
+        appreciation: '【高考考点】「何故……为」固定反问句式 + 「见」表被动双重考点。',
+      },
+      yi_qy: {
+        word: '以',
+        pinyin: 'yǐ',
+        cat: 'xuci',
+        tag: '虚词 · 介词「用、拿」',
+        meaning: '【释义与用法】介词，意为「用、拿、凭着」。「以身之察察」即用自己清白洁净的身躯。',
+        appreciation: '【高考考点】「身之察察」「物之汶汶」均为定语后置，与介词「以」共同增强反问气势。',
+      },
+      ningfuchangliu: {
+        word: '宁赴常流',
+        pinyin: 'nìng fù cháng liú',
+        cat: 'allusion',
+        tag: '典故句式 · 抉择明志',
+        meaning: '【释义与用法】「宁」宁可；「常流」长流之水，指奔流不息的江水（湘江、汨罗江）。',
+        appreciation: '【鉴赏要点】「宁……又安能……」以决绝反问宣告以身殉道之志，直指后文怀石沉江。',
+      },
+      er_qy: {
+        word: '而',
+        pinyin: 'ér',
+        cat: 'xuci',
+        tag: '虚词 · 顺承/转折连词',
+        meaning: '【释义与用法】「葬乎江鱼腹中」前「而」表顺承；「而蒙世俗之温蠖乎」中「而」表转折（却）。',
+        appreciation: '【高考考点】同句群中「而」字连用，强化排比反问的悲壮节奏。',
+      },
+      yi_si: {
+        word: '以',
+        pinyin: 'yǐ',
+        cat: 'xuci',
+        tag: '虚词 · 连词表结果/修饰',
+        meaning: '【释义与用法】连词，连接「自投汨罗」与「死」，表顺承结果，译为「而」。',
+        appreciation: '【鉴赏要点】「于是怀石，遂自投汨罗以死」十字极简收束，悲怆千古、余韵无穷。',
+      },
+    });
+
+    const SCHOLAR_PARAGRAPHS = Object.freeze([
+      {
+        id: 'p1',
+        heading: '【第一段】行吟泽畔 · 形容枯槁',
+        primaryPresetKey: 'wander',
+        lensLinks: [
+          { presetKey: 'wander', label: '镜1 行吟泽畔' },
+        ],
+        tokens: [
+          '屈原至', { k: 'yu_qy' }, '江滨，', { k: 'pifa' }, { k: 'xingyin' }, '泽畔。',
+          { k: 'yanse' }, '憔悴，', { k: 'xingrong' }, { k: 'kugao' }, '。',
+        ],
+      },
+      {
+        id: 'p2',
+        heading: '【第二段】渔父问对 · 独清独醒',
+        primaryPresetKey: 'fisherman',
+        lensLinks: [
+          { presetKey: 'fisherman', label: '镜2 渔父问对' },
+          { presetKey: 'turbid', label: '镜3 举世皆浊' },
+        ],
+        tokens: [
+          '渔父见', { k: 'er_shuncheng' }, '问之曰：“子非三闾大夫欤？何故而至此？”屈原曰：“',
+          { k: 'jushihunzhuo' }, '，众人皆醉而我独醒，', { k: 'shiyijianfang' }, '。”',
+        ],
+      },
+      {
+        id: 'p3',
+        heading: '【第三段】举世皆浊 · 随流扬波',
+        primaryPresetKey: 'turbid',
+        lensLinks: [
+          { presetKey: 'turbid', label: '镜3 举世皆浊' },
+          { presetKey: 'fisherman', label: '镜2 渔父问对' },
+        ],
+        tokens: [
+          '渔父曰：“夫', { k: 'shengren' }, '，而能与世推', { k: 'yi_tuiyi' }, '。',
+          { k: 'ju_shi' }, '世混浊，何不', { k: 'suiliuyangbo' }, '？众人皆醉，何不餔',
+          { k: 'qi_qy' }, '糟而啜其醨？何故怀瑾握瑜，而自令', { k: 'jian_beidong' }, '为？”',
+        ],
+      },
+      {
+        id: 'p4',
+        heading: '【第四段】怀沙沉江 · 宁赴常流',
+        primaryPresetKey: 'miluo',
+        lensLinks: [
+          { presetKey: 'miluo', label: '镜4 怀沙沉江' },
+        ],
+        tokens: [
+          '屈原曰：“吾闻之，新沐者必弹冠，新浴者必振衣。人又谁能', { k: 'yi_qy' }, '身之察察，受物之汶汶者乎！',
+          { k: 'ningfuchangliu' }, { k: 'er_qy' }, '葬乎江鱼腹中耳，又安能以皓皓之白，而蒙世俗之温蠖乎！”乃作《怀沙》之赋。于是怀石，遂自投汨罗',
+          { k: 'yi_si' }, '死。',
+        ],
+      },
+    ]);
+
+    function initQuyuanScholarUI({ container, toggleBtn, onSelectLens, onOpenTerm }) {
+      if (!container) return null;
+
+      let isOpen = window.innerWidth > 768;
+      const activeFilters = { shici: true, xuci: true, allusion: true };
+      let activeParagraphId = 'p1';
+      let activePresetKey = 'wander';
+      let activeAnnoKey = null;
+
+      container.innerHTML = `
+        <section
+          id="scholar-drawer"
+          class="scholar-drawer ${isOpen ? 'is-open' : 'is-collapsed'}"
+          aria-label="屈原列传全篇研习工作台"
+        >
+          <header class="scholar-header">
+            <div class="scholar-title-row">
+              <div>
+                <h2 class="scholar-title">《屈原列传》全篇研习</h2>
+                <p class="scholar-subtitle">点击段落联动 3D 运镜 · 点击高亮词条查看释义与考点</p>
+              </div>
+              <button
+                id="btn-scholar-close"
+                class="scholar-close-btn"
+                type="button"
+                aria-label="收起全篇研习面板"
+                title="收起全篇研习面板"
+              >收起</button>
+            </div>
+
+            <div class="scholar-legend" role="group" aria-label="三色词条高亮筛选">
+              <button type="button" class="legend-chip cat-shici is-on" data-filter="shici">
+                <span class="legend-dot"></span>考纲实词
+              </button>
+              <button type="button" class="legend-chip cat-xuci is-on" data-filter="xuci">
+                <span class="legend-dot"></span>考纲虚词
+              </button>
+              <button type="button" class="legend-chip cat-allusion is-on" data-filter="allusion">
+                <span class="legend-dot"></span>活用·异义·句式·典故
+              </button>
+            </div>
+          </header>
+
+          <div id="scholar-scroll-body" class="scholar-body"></div>
+
+          <div id="scholar-popover" class="scholar-popover" role="dialog" aria-live="polite" hidden>
+            <div class="popover-head">
+              <div class="popover-word-wrap">
+                <span id="pop-word" class="popover-word"></span>
+                <span id="pop-pinyin" class="popover-pinyin"></span>
+              </div>
+              <button id="btn-pop-close" type="button" class="popover-close" aria-label="关闭释义卡片">✕</button>
+            </div>
+            <div class="popover-badges">
+              <span id="pop-cat" class="popover-badge"></span>
+              <span id="pop-tag" class="popover-subtag"></span>
+            </div>
+            <p id="pop-meaning" class="popover-note"></p>
+            <p id="pop-appreciation" class="popover-note"></p>
+          </div>
+        </section>
+      `;
+
+      const drawer = container.querySelector('#scholar-drawer');
+      const closeBtn = container.querySelector('#btn-scholar-close');
+      const scrollBody = container.querySelector('#scholar-scroll-body');
+      const popover = container.querySelector('#scholar-popover');
+      const popWord = container.querySelector('#pop-word');
+      const popPinyin = container.querySelector('#pop-pinyin');
+      const popCat = container.querySelector('#pop-cat');
+      const popTag = container.querySelector('#pop-tag');
+      const popMeaning = container.querySelector('#pop-meaning');
+      const popAppreciation = container.querySelector('#pop-appreciation');
+      const popCloseBtn = container.querySelector('#btn-pop-close');
+
+      function syncToggleVisual() {
+        if (!toggleBtn) return;
+        toggleBtn.classList.toggle('is-active', isOpen);
+        toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      }
+
+      function hidePopover() {
+        activeAnnoKey = null;
+        popover.hidden = true;
+        scrollBody.querySelectorAll('.hl-term.is-selected').forEach((el) => el.classList.remove('is-selected'));
+      }
+
+      function setOpen(next) {
+        isOpen = Boolean(next);
+        drawer.classList.toggle('is-open', isOpen);
+        drawer.classList.toggle('is-collapsed', !isOpen);
+        syncToggleVisual();
+        if (!isOpen) hidePopover();
+      }
+
+      function setActiveParagraph(paragraphId) {
+        activeParagraphId = paragraphId;
+        scrollBody.querySelectorAll('.scholar-para').forEach((el) => {
+          el.classList.toggle('is-active', el.dataset.paraId === paragraphId);
+        });
+      }
+
+      function setActiveLensButton(presetKey) {
+        activePresetKey = presetKey;
+        scrollBody.querySelectorAll('.scholar-lens-btn').forEach((el) => {
+          el.classList.toggle('is-active', el.dataset.lensPreset === presetKey);
+        });
+      }
+
+      function showAnnotation(key, triggerEl) {
+        const item = SCHOLAR_ANNOTATIONS[key];
+        if (!item || !activeFilters[item.cat]) return;
+
+        activeAnnoKey = key;
+        scrollBody.querySelectorAll('.hl-term.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        triggerEl?.classList.add('is-selected');
+
+        const meta = SCHOLAR_CATEGORY_META[item.cat];
+        popWord.textContent = item.word;
+        popPinyin.textContent = item.pinyin;
+        popCat.textContent = meta.label;
+        popCat.className = `popover-badge ${meta.badgeClass}`;
+        popTag.textContent = item.tag;
+        popMeaning.textContent = item.meaning;
+        popAppreciation.textContent = item.appreciation;
+        popover.hidden = false;
+        onOpenTerm?.();
+      }
+
+      function applyHighlightFilters() {
+        drawer.classList.toggle('hide-shici', !activeFilters.shici);
+        drawer.classList.toggle('hide-xuci', !activeFilters.xuci);
+        drawer.classList.toggle('hide-allusion', !activeFilters.allusion);
+        if (activeAnnoKey && SCHOLAR_ANNOTATIONS[activeAnnoKey] && !activeFilters[SCHOLAR_ANNOTATIONS[activeAnnoKey].cat]) {
+          hidePopover();
+        }
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const para of SCHOLAR_PARAGRAPHS) {
+        const article = document.createElement('article');
+        article.className = `scholar-para ${para.id === activeParagraphId ? 'is-active' : ''}`;
+        article.dataset.paraId = para.id;
+
+        const head = document.createElement('div');
+        head.className = 'scholar-para-head';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'scholar-para-title';
+        titleSpan.textContent = para.heading;
+        head.appendChild(titleSpan);
+
+        const lensWrap = document.createElement('div');
+        lensWrap.className = 'scholar-lens-wrap';
+        for (const link of para.lensLinks) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `scholar-lens-btn ${link.presetKey === activePresetKey ? 'is-active' : ''}`;
+          chip.dataset.lensPreset = link.presetKey;
+          chip.textContent = link.label;
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setActiveParagraph(para.id);
+            setActiveLensButton(link.presetKey);
+            onSelectLens?.(link.presetKey);
+          });
+          lensWrap.appendChild(chip);
+        }
+        head.appendChild(lensWrap);
+
+        const pEl = document.createElement('p');
+        pEl.className = 'scholar-para-text';
+        for (const tok of para.tokens) {
+          if (typeof tok === 'string') {
+            pEl.appendChild(document.createTextNode(tok));
+          } else {
+            const anno = SCHOLAR_ANNOTATIONS[tok.k];
+            if (!anno) continue;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `hl-term cat-${anno.cat}`;
+            btn.dataset.annoKey = tok.k;
+            btn.dataset.cat = anno.cat;
+            btn.textContent = anno.word;
+            btn.title = `${anno.word}（${anno.pinyin}）· 点击查看释义与考点`;
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              setActiveParagraph(para.id);
+              showAnnotation(tok.k, btn);
+            });
+            pEl.appendChild(btn);
+          }
+        }
+
+        article.addEventListener('click', () => {
+          setActiveParagraph(para.id);
+          setActiveLensButton(para.primaryPresetKey);
+          onSelectLens?.(para.primaryPresetKey);
+        });
+
+        article.append(head, pEl);
+        frag.appendChild(article);
+      }
+      scrollBody.appendChild(frag);
+
+      syncToggleVisual();
+      toggleBtn?.addEventListener('click', () => setOpen(!isOpen));
+      closeBtn.addEventListener('click', () => setOpen(false));
+      popCloseBtn.addEventListener('click', hidePopover);
+
+      container.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.filter;
+          activeFilters[cat] = !activeFilters[cat];
+          btn.classList.toggle('is-on', activeFilters[cat]);
+          applyHighlightFilters();
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !popover.hidden) {
+          hidePopover();
+        }
+      });
+
+      function syncByPresetKey(presetKey) {
+        setActiveLensButton(presetKey);
+        const matched = SCHOLAR_PARAGRAPHS.find(
+          (p) => p.primaryPresetKey === presetKey || p.lensLinks.some((l) => l.presetKey === presetKey)
+        );
+        if (matched) setActiveParagraph(matched.id);
+      }
+
+      return {
+        setOpen,
+        isOpen: () => isOpen,
+        hidePopover,
+        syncByPresetKey,
+        showAnnotation,
+        getAnnotationCount: () => Object.keys(SCHOLAR_ANNOTATIONS).length,
+      };
+    }
+
+    /* =======================================================================
        14. 主场景初始化、灯光、后处理、镜头过渡与交互事件
        ======================================================================= */
     const dom = {
@@ -5057,6 +5945,8 @@
       audioLabel: document.getElementById('audio-label'),
       iconAudioOff: document.getElementById('icon-audio-off'),
       iconAudioOn: document.getElementById('icon-audio-on'),
+      btnScholarToggle: document.getElementById('btn-scholar-toggle'),
+      scholarHost: document.getElementById('scholar-host'),
       btnPure: document.getElementById('btn-pure'),
       btnRestoreHud: document.getElementById('btn-restore-hud'),
       verseBanner: document.getElementById('verse-banner'),
@@ -5381,6 +6271,7 @@
 
       const clock = new THREE.Clock();
       const audioEngine = createChuAudioEngine();
+      let scholarUI = null;
 
       function applyWeatherMode(key, silent = false) {
         const mode = WEATHER_MODES[key];
@@ -5418,8 +6309,16 @@
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         dom.verseBanner.textContent = preset.verse;
+        scholarUI?.syncByPresetKey(key);
         if (!silent) showToast(`切换镜头 · ${preset.name}`);
       }
+
+      scholarUI = initQuyuanScholarUI({
+        container: dom.scholarHost,
+        toggleBtn: dom.btnScholarToggle,
+        onSelectLens: (presetKey) => applyPreset(presetKey),
+        onOpenTerm: () => closeStudyCard(),
+      });
 
       controls.addEventListener('start', () => {
         camAnim.active = false;
@@ -5433,7 +6332,10 @@
       function setPureView(next) {
         document.body.classList.toggle('pure-view', next);
         dom.btnPure.setAttribute('aria-pressed', next ? 'true' : 'false');
-        if (next) closeStudyCard();
+        if (next) {
+          closeStudyCard();
+          scholarUI?.hidePopover();
+        }
         if (!next) showToast('已恢复界面');
       }
       dom.btnPure.addEventListener('click', () => setPureView(true));
@@ -5456,11 +6358,11 @@
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         const k = e.key.toLowerCase();
-        if (k === 'h') {
+        if (k === 'h' || e.code === 'KeyH') {
           setPureView(!document.body.classList.contains('pure-view'));
         } else if (k === 'escape' && activeStudyCardId) {
           closeStudyCard();
-        } else if (k === 'm') {
+        } else if (k === 'm' || e.code === 'KeyM') {
           toggleAudio();
         } else if (k === '1') {
           applyPreset('wander');
@@ -5626,7 +6528,7 @@
         boat.update(elapsed, water.uniforms, liveWeather.stormMix, liveWeather.lanternScale);
         yingduRuins.update(elapsed, liveWeather.moonMix, liveWeather.duskMix);
         mistAndMotes.update(elapsed, liveWeather.stormMix, liveWeather.moonMix);
-        stormParticles.update(dt, elapsed, liveWeather.stormMix, controls.target);
+        stormParticles.update(dt, elapsed, liveWeather.stormMix, controls.target, camera.position);
         birds.update(elapsed);
         audioEngine.tick(liveWeather.stormMix);
 
