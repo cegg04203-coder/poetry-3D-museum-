@@ -1185,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 14 境</span>
+          <span id="badge-count-text">已收录 17 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1539,6 +1539,21 @@
           href: "works/lisao.html",
           ready: true,
           artwork: "lisao"
+        },
+        {
+          id: "dengtaishanji",
+          hallNo: "第拾柒境",
+          seal: "岱",
+          title: "登泰山记",
+          author: "姚鼐",
+          dynasty: "清代 · 游记散文",
+          category: "明清散文",
+          verse: "苍山负雪，明烛天南",
+          desc: "泰岱观日 · 苍山负雪绝壁、日观古亭雪松与云海五采正赤如丹",
+          tags: ["苍山负雪", "日观待日", "五采初破", "正赤如丹"],
+          href: "works/dengtaishanji.html",
+          ready: true,
+          artwork: "dengtaishanji"
         }
       ];
 
@@ -2280,6 +2295,64 @@
                 "</g>" +
                 '<g fill="#356e62" opacity="0.85">' +
                   '<ellipse cx="268" cy="191" rx="15" ry="3.2"/><ellipse cx="326" cy="197" rx="18" ry="3.5"/><ellipse cx="394" cy="187" rx="14" ry="3"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "dengtaishanji":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0a1636"/>' +
+                    '<stop offset="36%" stop-color="#2c336e"/>' +
+                    '<stop offset="64%" stop-color="#b8505a"/>' +
+                    '<stop offset="86%" stop-color="#f09252"/>' +
+                    '<stop offset="100%" stop-color="#1b1c30"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sunGlow-' + uid + '" cx="72%" cy="54%" r="40%">' +
+                    '<stop offset="0%" stop-color="#ff6e36" stop-opacity="0.88"/>' +
+                    '<stop offset="42%" stop-color="#e84024" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#0a1636" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sunGlow-' + uid + ')"/>' +
+                /* 极天一线五采与正赤如丹日轮 */
+                '<line x1="210" y1="120" x2="478" y2="120" stroke="#ffd28a" stroke-opacity="0.55" stroke-width="2"/>' +
+                '<circle cx="346" cy="112" r="22" fill="#e6351c" opacity="0.96"/>' +
+                '<circle cx="346" cy="112" r="14" fill="#ff7436" opacity="0.72"/>' +
+                '<ellipse cx="346" cy="134" rx="58" ry="10" fill="#ff4d24" opacity="0.36"/>' +
+                /* 远峰雪脊与翻涌云海 */
+                '<path d="M0 144 L66 106 L124 128 L194 96 L256 132 L320 118 L480 140 L480 220 L0 220 Z" fill="#1b2238" opacity="0.82"/>' +
+                '<path d="M18 134 L66 106 L88 118 L64 114 Z M156 116 L194 96 L220 112 L192 106 Z" fill="#dce6f4" opacity="0.72"/>' +
+                '<path d="M150 150 Q235 134 320 148 T480 144 L480 220 L140 220 Z" fill="#3a3454" opacity="0.72"/>' +
+                '<path d="M180 162 Q272 146 364 162 T480 156" fill="none" stroke="#ffba82" stroke-opacity="0.62" stroke-width="6" stroke-linecap="round"/>' +
+                '<path d="M220 178 Q312 166 404 178 T480 174" fill="none" stroke="#ff6c3c" stroke-opacity="0.45" stroke-width="4.5" stroke-linecap="round"/>' +
+                /* 左侧日观峰苍岩负雪绝壁与石阶 */
+                '<path d="M0 132 L148 132 L192 172 L226 220 L0 220 Z" fill="#121622"/>' +
+                '<path d="M0 132 L148 132 L162 144 L0 144 Z" fill="#d8e3f0" opacity="0.82"/>' +
+                '<g stroke="#9fb0c6" stroke-opacity="0.45" stroke-width="1.4">' +
+                  '<line x1="16" y1="158" x2="54" y2="158"/><line x1="28" y1="168" x2="68" y2="168"/>' +
+                  '<line x1="40" y1="178" x2="82" y2="178"/><line x1="54" y1="188" x2="96" y2="188"/>' +
+                "</g>" +
+                /* 日观亭歇山飞檐、雪顶与姚鼐剪影 */
+                '<rect x="78" y="124" width="62" height="9" fill="#2b313e" stroke="#aebccf" stroke-opacity="0.4" stroke-width="0.8"/>' +
+                '<line x1="88" y1="124" x2="88" y2="96" stroke="#8c96a6" stroke-width="2.2"/>' +
+                '<line x1="130" y1="124" x2="130" y2="96" stroke="#8c96a6" stroke-width="2.2"/>' +
+                '<path d="M68 97 Q109 74 150 97 L136 101 L82 101 Z" fill="#181c28" stroke="#f0c890" stroke-opacity="0.72" stroke-width="1.1"/>' +
+                '<path d="M74 94 Q109 74 144 94" fill="none" stroke="#e2eaf5" stroke-opacity="0.78" stroke-width="2.2" stroke-linecap="round"/>' +
+                '<g fill="#0e1018" stroke="#ffb874" stroke-opacity="0.65" stroke-width="0.9">' +
+                  '<circle cx="116" cy="107" r="3.2"/>' +
+                  '<path d="M111 124 L113 111 L119 111 L122 124 Z"/>' +
+                "</g>" +
+                /* 崖畔苍劲雪松 */
+                '<path d="M40 136 Q34 114 48 102 M44 116 L24 110 M46 108 L64 104" stroke="#221916" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+                '<g fill="#264034" opacity="0.92">' +
+                  '<ellipse cx="26" cy="108" rx="14" ry="4.5"/><ellipse cx="52" cy="101" rx="16" ry="5"/><ellipse cx="64" cy="106" rx="11" ry="3.8"/>' +
+                "</g>" +
+                '<g fill="#dde7f2" opacity="0.82">' +
+                  '<ellipse cx="26" cy="105" rx="10" ry="2"/><ellipse cx="52" cy="98" rx="12" ry="2.2"/>' +
                 "</g>" +
               "</svg>"
             );
