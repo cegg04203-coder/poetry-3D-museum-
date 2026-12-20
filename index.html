@@ -1184,7 +1184,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 10 境</span>
+          <span id="badge-count-text">已收录 11 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1265,6 +1265,7 @@
        * ===================================================================== */
       var CATEGORIES = [
         { id: "全部", label: "全部" },
+        { id: "诸子散文", label: "诸子散文" },
         { id: "汉赋史诗", label: "汉赋史诗" },
         { id: "史传文学", label: "史传文学" },
         { id: "魏晋归隐", label: "魏晋归隐" },
@@ -1445,6 +1446,21 @@
           href: "works/quyuan.html",
           ready: true,
           artwork: "quyuan"
+        },
+        {
+          id: "quanxue",
+          hallNo: "第拾壹境",
+          seal: "学",
+          title: "劝学",
+          author: "荀子",
+          dynasty: "战国",
+          category: "诸子散文",
+          verse: "登高而招，臂非加长也，而见者远",
+          desc: "四层登高 · 青桐染靛、古道车舟、积水成渊与金石可镂",
+          tags: ["青出于蓝", "善假于物", "积水成渊", "金石可镂"],
+          href: "works/quanxue.html",
+          ready: true,
+          artwork: "quanxue"
         }
       ];
 
@@ -1835,6 +1851,69 @@
                   '<circle cx="48" cy="154" r="2.2" opacity="0.88"/><circle cx="62" cy="156" r="1.8" opacity="0.82"/>' +
                   '<circle cx="436" cy="154" r="2" opacity="0.78"/>' +
                 "</g>" +
+              "</svg>"
+            );
+
+          case "quanxue":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#15324a"/>' +
+                    '<stop offset="48%" stop-color="#2e6478"/>' +
+                    '<stop offset="100%" stop-color="#0d1e28"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="70%" cy="28%" r="46%">' +
+                    '<stop offset="0%" stop-color="#ffe7ad" stop-opacity="0.62"/>' +
+                    '<stop offset="42%" stop-color="#8ec8c6" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#0d1e28" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="peak-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#3c7a7c"/>' +
+                    '<stop offset="100%" stop-color="#12272f"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="water-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#245a73"/>' +
+                    '<stop offset="100%" stop-color="#0c1c26"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 晨曦金阳与流云 */
+                '<circle cx="338" cy="58" r="21" fill="#ffdf96" opacity="0.82"/>' +
+                '<circle cx="338" cy="58" r="34" fill="none" stroke="#f6dfa8" stroke-opacity="0.24" stroke-width="1"/>' +
+                '<path d="M52 72 Q96 60 144 68 Q186 75 224 64" fill="none" stroke="#d9ece8" stroke-opacity="0.22" stroke-width="3" stroke-linecap="round"/>' +
+                '<path d="M276 92 Q328 82 378 88 Q418 93 456 84" fill="none" stroke="#f5e3be" stroke-opacity="0.24" stroke-width="2.6" stroke-linecap="round"/>' +
+                /* 远景青绿重峦 */
+                '<path d="M0 146 L72 98 L138 122 L212 72 L278 112 L344 86 L418 118 L480 96 L480 220 L0 220 Z" fill="#1b4252" opacity="0.72"/>' +
+                /* 登高主峰与四层石阶古道 */
+                '<path d="M0 220 L0 162 L96 144 L166 108 L212 88 L266 94 L322 128 L398 156 L480 168 L480 220 Z" fill="url(#peak-' + uid + ')" stroke="#8ec8be" stroke-opacity="0.28" stroke-width="1"/>' +
+                '<path d="M126 172 Q178 150 202 132 T236 92" fill="none" stroke="#e8cfa0" stroke-opacity="0.58" stroke-width="2.2" stroke-dasharray="4 3"/>' +
+                /* 山巅先秦高台与飞檐剪影 */
+                '<rect x="206" y="76" width="62" height="12" fill="#16232c" stroke="#d8b87a" stroke-opacity="0.52" stroke-width="0.9"/>' +
+                '<path d="M200 76 Q237 56 274 76 L264 80 L210 80 Z" fill="#1c2a34" stroke="#f0d394" stroke-opacity="0.6" stroke-width="1.1"/>' +
+                '<line x1="220" y1="68" x2="220" y2="76" stroke="#d8b87a" stroke-opacity="0.5" stroke-width="1.2"/>' +
+                '<line x1="254" y1="68" x2="254" y2="76" stroke="#d8b87a" stroke-opacity="0.5" stroke-width="1.2"/>' +
+                /* 半山积水渊与靛青染布架 */
+                '<ellipse cx="326" cy="144" rx="44" ry="12" fill="#1a5c6c" stroke="#8ad2d4" stroke-opacity="0.52" stroke-width="1"/>' +
+                '<path d="M312 143 Q326 138 340 144" fill="none" stroke="#c8f2f0" stroke-opacity="0.45" stroke-width="1"/>' +
+                '<g stroke="#e0c38b" stroke-opacity="0.65" stroke-width="1.2">' +
+                  '<line x1="386" y1="126" x2="386" y2="152"/>' +
+                  '<line x1="426" y1="126" x2="426" y2="152"/>' +
+                  '<line x1="382" y1="128" x2="430" y2="128"/>' +
+                "</g>" +
+                '<path d="M390 128 L390 148 Q396 146 402 149 L402 128 Z" fill="#2d6ea3" opacity="0.9"/>' +
+                '<path d="M408 128 L408 147 Q415 145 422 148 L422 128 Z" fill="#1b4d7c" opacity="0.92"/>' +
+                /* 底层大江与先秦古舟 */
+                '<rect x="0" y="176" width="480" height="44" fill="url(#water-' + uid + ')"/>' +
+                '<line x1="0" y1="176" x2="480" y2="176" stroke="#8fc7d0" stroke-opacity="0.32" stroke-width="1"/>' +
+                '<g stroke="#efd094" stroke-linecap="round">' +
+                  '<line x1="292" y1="186" x2="366" y2="186" stroke-opacity="0.48" stroke-width="1.4"/>' +
+                  '<line x1="310" y1="196" x2="352" y2="196" stroke-opacity="0.34" stroke-width="1.2"/>' +
+                "</g>" +
+                '<path d="M108 188 Q144 198 182 188 L170 195 Q144 200 120 195 Z" fill="#0f1b24" stroke="#e4c284" stroke-opacity="0.72" stroke-width="1.2"/>' +
+                '<line x1="146" y1="188" x2="146" y2="172" stroke="#e4c284" stroke-opacity="0.58" stroke-width="1"/>' +
+                '<path d="M146 173 L158 184 L146 184 Z" fill="#e8ddc4" opacity="0.78"/>' +
               "</svg>"
             );
 
