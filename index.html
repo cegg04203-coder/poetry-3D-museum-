@@ -1185,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 17 境</span>
+          <span id="badge-count-text">已收录 18 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1554,6 +1554,21 @@
           href: "works/dengtaishanji.html",
           ready: true,
           artwork: "dengtaishanji"
+        },
+        {
+          id: "shizhongshanji",
+          hallNo: "第拾捌境",
+          seal: "钟",
+          title: "石钟山记",
+          author: "苏轼",
+          dynasty: "北宋 · 游记散文",
+          category: "宋代哲思",
+          verse: "大石侧立千尺，如猛兽奇鬼",
+          desc: "莫夜探幽 · 冷月绝壁石穴、中流多孔钟石与孤舟油灯父子夜游",
+          tags: ["绝壁奇鬼", "石穴吞吐", "窾坎镗鞳", "孤舟探幽"],
+          href: "works/shizhongshanji.html",
+          ready: true,
+          artwork: "shizhongshanji"
         }
       ];
 
@@ -2354,6 +2369,55 @@
                 '<g fill="#dde7f2" opacity="0.82">' +
                   '<ellipse cx="26" cy="105" rx="10" ry="2"/><ellipse cx="52" cy="98" rx="12" ry="2.2"/>' +
                 "</g>" +
+              "</svg>"
+            );
+
+          case "shizhongshanji":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#040a18"/>' +
+                    '<stop offset="52%" stop-color="#14243e"/>' +
+                    '<stop offset="100%" stop-color="#050b14"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="moonGlow-' + uid + '" cx="24%" cy="26%" r="36%">' +
+                    '<stop offset="0%" stop-color="#dceaff" stop-opacity="0.72"/>' +
+                    '<stop offset="45%" stop-color="#6c94cc" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#040a18" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<radialGradient id="lampGlow-' + uid + '" cx="50%" cy="50%" r="50%">' +
+                    '<stop offset="0%" stop-color="#ffd28a" stop-opacity="0.92"/>' +
+                    '<stop offset="48%" stop-color="#ff9a44" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#ff9a44" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moonGlow-' + uid + ')"/>' +
+                /* 冷月与月晕 */
+                '<circle cx="116" cy="56" r="19" fill="#e6f0ff" opacity="0.94"/>' +
+                '<circle cx="116" cy="56" r="32" fill="#9fc0eb" opacity="0.14"/>' +
+                /* 绝壁千尺与水下石穴剪影 */
+                '<path d="M210 154 L236 62 L272 78 L302 32 L348 54 L388 22 L434 48 L480 26 L480 162 L210 162 Z" fill="#0d1422" stroke="#8aaad4" stroke-opacity="0.32" stroke-width="1"/>' +
+                '<path d="M254 162 Q272 126 294 162 Z M326 162 Q346 122 368 162 Z M404 162 Q420 132 438 162 Z" fill="#03060d"/>' +
+                /* 崖畔古松与栖鹘惊飞 */
+                '<path d="M286 74 Q270 64 256 68 M374 48 Q358 40 344 44" stroke="#182230" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+                '<path d="M174 52 Q186 42 198 50 Q210 42 222 48" fill="none" stroke="#c2d6f0" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round"/>' +
+                '<path d="M206 70 Q214 63 222 68 Q230 63 238 68" fill="none" stroke="#c2d6f0" stroke-opacity="0.52" stroke-width="1.2" stroke-linecap="round"/>' +
+                /* 中流多孔大石 */
+                '<path d="M358 176 Q378 142 414 146 Q438 152 448 176 Z" fill="#131c2b" stroke="#9bb8de" stroke-opacity="0.36" stroke-width="1"/>' +
+                '<circle cx="392" cy="162" r="4.2" fill="#040812"/><circle cx="412" cy="160" r="3.4" fill="#040812"/><circle cx="426" cy="166" r="2.6" fill="#040812"/>' +
+                /* 寒江波光与拍岸银沫 */
+                '<line x1="0" y1="154" x2="480" y2="154" stroke="#9abae0" stroke-opacity="0.22" stroke-width="1"/>' +
+                '<path d="M62 174 Q120 168 178 174 M94 188 Q126 184 158 188 M236 164 Q306 160 364 166" fill="none" stroke="#b9d4f5" stroke-opacity="0.36" stroke-width="1.3" stroke-linecap="round"/>' +
+                /* 乌篷小舟、苏轼父子剪影与船头孤灯 */
+                '<circle cx="190" cy="158" r="26" fill="url(#lampGlow-' + uid + ')"/>' +
+                '<path d="M104 172 Q150 184 198 170 L186 180 Q150 188 114 180 Z" fill="#0c1118" stroke="#c9b492" stroke-opacity="0.65" stroke-width="1.1"/>' +
+                '<path d="M122 172 Q142 154 162 172 Z" fill="#1a1612" stroke="#b59e7d" stroke-opacity="0.5" stroke-width="1"/>' +
+                '<circle cx="171" cy="161" r="2.6" fill="#0c1018"/><path d="M167 173 L169 164 L173 164 L175 173 Z" fill="#0c1018"/>' +
+                '<line x1="186" y1="171" x2="191" y2="154" stroke="#8a7456" stroke-width="1.2"/>' +
+                '<circle cx="190" cy="158" r="3.2" fill="#ffe2a8"/>' +
+                '<ellipse cx="190" cy="186" rx="22" ry="3.2" fill="#ffad58" opacity="0.34"/>' +
               "</svg>"
             );
 
