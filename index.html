@@ -1185,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 19 境</span>
+          <span id="badge-count-text">已收录 21 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1599,6 +1599,21 @@
           href: "works/chenqingbiao.html",
           ready: true,
           artwork: "chenqingbiao"
+        },
+        {
+          id: "lingguanzhuanxu",
+          hallNo: "第贰拾壹境",
+          seal: "矢",
+          title: "五代史伶官传序",
+          author: "欧阳修",
+          dynasty: "北宋 · 史论散文",
+          category: "宋代哲思",
+          verse: "忧劳可以兴国，逸豫可以亡身",
+          desc: "盛衰一念 · 太庙祭坛锦囊三箭、兴国旌旗火盆与荒台伶戏对照之境",
+          tags: ["太庙全景", "锦囊三箭", "兴国旌旗", "荒台伶戏"],
+          href: "works/lingguanzhuanxu.html",
+          ready: true,
+          artwork: "lingguanzhuanxu"
         }
       ];
 
@@ -2561,6 +2576,73 @@
                 '<circle cx="128" cy="60" r="2.6" fill="#10151f"/>' +
                 '<path d="M130 60 L134 59 L131 62 Z" fill="#2c3648"/>' +
                 '<path d="M294 56 Q306 46 318 54 Q330 46 342 52" fill="none" stroke="#b6cde8" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round"/>' +
+              "</svg>"
+            );
+
+          case "lingguanzhuanxu":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  /* 左暖右冷“盛衰一帧分裂”天色底图 */
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="1" y2="0.4">' +
+                    '<stop offset="0%" stop-color="#3a1e18"/>' +
+                    '<stop offset="46%" stop-color="#222738"/>' +
+                    '<stop offset="100%" stop-color="#111d2e"/>' +
+                  "</linearGradient>" +
+                  /* 左侧斜阳金红暖晖（兴） */
+                  '<radialGradient id="sun-' + uid + '" cx="22%" cy="46%" r="44%">' +
+                    '<stop offset="0%" stop-color="#f79f4e" stop-opacity="0.62"/>' +
+                    '<stop offset="52%" stop-color="#b8462c" stop-opacity="0.24"/>' +
+                    '<stop offset="100%" stop-color="#161b28" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  /* 右侧荒台清冷雾光（衰） */
+                  '<radialGradient id="mist-' + uid + '" cx="82%" cy="68%" r="36%">' +
+                    '<stop offset="0%" stop-color="#8bb4dc" stop-opacity="0.30"/>' +
+                    '<stop offset="100%" stop-color="#0f1826" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#mist-' + uid + ')"/>' +
+                /* 洛阳远山墨影与高空盘旋孤鸟 */
+                '<path d="M0 144 Q92 106 186 128 T372 116 T480 138 L480 220 L0 220 Z" fill="#131924" opacity="0.72"/>' +
+                '<path d="M108 48 Q116 42 124 47 Q132 42 140 46" fill="none" stroke="#f0cca0" stroke-opacity="0.68" stroke-width="1.3" stroke-linecap="round"/>' +
+                '<path d="M312 40 Q320 34 328 39 Q336 34 344 38" fill="none" stroke="#9ec0e2" stroke-opacity="0.64" stroke-width="1.3" stroke-linecap="round"/>' +
+                /* 中央后唐重檐太庙剪影与微启朱门暖光 */
+                '<path d="M168 80 Q240 60 312 80 L298 89 L182 89 Z" fill="#17141a" stroke="#e4bc78" stroke-opacity="0.72" stroke-width="1.2"/>' +
+                '<path d="M136 106 Q240 82 344 106 L328 116 L152 116 Z" fill="#131218" stroke="#d8a862" stroke-opacity="0.62" stroke-width="1.2"/>' +
+                '<rect x="168" y="116" width="144" height="34" fill="#1c1518" stroke="#c89456" stroke-opacity="0.34" stroke-width="1"/>' +
+                '<rect x="229" y="122" width="22" height="28" fill="#ffb154" fill-opacity="0.52" stroke="#f5cf8a" stroke-opacity="0.75" stroke-width="0.9"/>' +
+                /* 太庙双层青石祭坛与居中锦囊三箭剪影 */
+                '<path d="M126 150 L354 150 L368 172 L112 172 Z" fill="#161b26" stroke="#c8b38a" stroke-opacity="0.36" stroke-width="1"/>' +
+                '<path d="M74 172 L406 172 L434 220 L46 220 Z" fill="#111620" stroke="#9eaec4" stroke-opacity="0.22" stroke-width="1"/>' +
+                /* 祭坛正中锦囊与三支雕翎箭（鎏金提亮） */
+                '<ellipse cx="236" cy="162" rx="20" ry="9" transform="rotate(-10 236 162)" fill="#9c2c26" stroke="#efc67c" stroke-width="1.2"/>' +
+                '<g stroke="#f4d898" stroke-width="1.4" stroke-linecap="round">' +
+                  '<line x1="214" y1="166" x2="274" y2="150"/>' +
+                  '<line x1="216" y1="169" x2="278" y2="156"/>' +
+                  '<line x1="212" y1="173" x2="274" y2="164"/>' +
+                "</g>" +
+                '<polygon points="208,174 216,170 215,176" fill="#e6eef8"/>' +
+                /* 左侧兴国旌旗与燃火青铜盆（盛） */
+                '<g stroke="#e4b76e" stroke-width="1.3">' +
+                  '<line x1="68" y1="176" x2="68" y2="108"/><line x1="94" y1="176" x2="94" y2="100"/>' +
+                "</g>" +
+                '<path d="M68 112 L84 115 L81 142 L68 139 Z" fill="#7c2522" stroke="#e4b76e" stroke-opacity="0.65" stroke-width="0.9"/>' +
+                '<path d="M94 104 L111 108 L108 138 L94 134 Z" fill="#2a3140" stroke="#e4b76e" stroke-opacity="0.65" stroke-width="0.9"/>' +
+                '<path d="M108 176 L126 176 L122 184 L112 184 Z" fill="#463a2e" stroke="#d8a25a" stroke-width="0.9"/>' +
+                '<circle cx="117" cy="171" r="7" fill="#ff9638" opacity="0.72"/>' +
+                '<g fill="#ffd086">' +
+                  '<circle cx="113" cy="156" r="1.4" opacity="0.88"/><circle cx="121" cy="148" r="1.2" opacity="0.8"/>' +
+                  '<circle cx="116" cy="138" r="1.1" opacity="0.72"/>' +
+                "</g>" +
+                /* 右侧荒台残垣、断柱斜梁与冷雾（衰） */
+                '<path d="M366 168 L452 168 L452 192 L366 192 Z" fill="#141c28" stroke="#7c96b2" stroke-opacity="0.34" stroke-width="1"/>' +
+                '<path d="M418 168 L418 132 L434 140 L446 124 L452 168 Z" fill="#17202e" stroke="#7d98b6" stroke-opacity="0.30" stroke-width="0.9"/>' +
+                '<line x1="376" y1="168" x2="376" y2="124" stroke="#6c7d92" stroke-width="2.2"/>' +
+                '<line x1="372" y1="126" x2="416" y2="146" stroke="#6c7d92" stroke-width="2"/>' +
+                '<ellipse cx="388" cy="184" rx="8" ry="4" fill="#a87c56" opacity="0.78"/>' +
+                '<path d="M332 178 Q386 166 446 178 T480 174" fill="none" stroke="#9ec0e4" stroke-opacity="0.28" stroke-width="2.4"/>' +
               "</svg>"
             );
 
