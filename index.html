@@ -1584,6 +1584,21 @@
           href: "works/guotuotuo.html",
           ready: true,
           artwork: "guotuotuo"
+        },
+        {
+          id: "chenqingbiao",
+          hallNo: "第贰拾境",
+          seal: "情",
+          title: "陈情表",
+          author: "李密",
+          dynasty: "西晋 · 奏表",
+          category: "魏晋归隐",
+          verse: "乌鸟私情，愿乞终养",
+          desc: "孤院寒灯 · 西晋青砖小院、祖母病榻奉养、门外急诏与乌鸟寒枝",
+          tags: ["孤院全景", "形影相吊", "病榻奉养", "门外急诏"],
+          href: "works/chenqingbiao.html",
+          ready: true,
+          artwork: "chenqingbiao"
         }
       ];
 
@@ -2494,6 +2509,58 @@
                   '<circle cx="408" cy="146" r="5" fill="#a88c48" opacity="0.65"/>' +
                   '<circle cx="434" cy="141" r="4.5" fill="#9a7e40" opacity="0.6"/>' +
                 "</g>" +
+              "</svg>"
+            );
+
+          case "chenqingbiao":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#111d30"/>' +
+                    '<stop offset="56%" stop-color="#22354f"/>' +
+                    '<stop offset="100%" stop-color="#0d1522"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="lamp-' + uid + '" cx="52%" cy="66%" r="32%">' +
+                    '<stop offset="0%" stop-color="#ffcf82" stop-opacity="0.72"/>' +
+                    '<stop offset="48%" stop-color="#e59342" stop-opacity="0.26"/>' +
+                    '<stop offset="100%" stop-color="#111d30" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="26%" cy="24%" r="30%">' +
+                    '<stop offset="0%" stop-color="#dceaff" stop-opacity="0.48"/>' +
+                    '<stop offset="55%" stop-color="#7ca4d4" stop-opacity="0.14"/>' +
+                    '<stop offset="100%" stop-color="#111d30" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#lamp-' + uid + ')"/>' +
+                /* 巴蜀冷月与连绵远山 */
+                '<circle cx="122" cy="52" r="16" fill="#edf4ff" opacity="0.92"/>' +
+                '<path d="M0 124 Q92 92 184 114 T364 102 T480 118 L480 220 L0 220 Z" fill="#18273b" opacity="0.82"/>' +
+                /* 西晋青砖小院与悬山黛瓦堂屋 */
+                '<path d="M138 118 L248 86 L358 118 L342 126 L154 126 Z" fill="#192330" stroke="#8aa6c8" stroke-opacity="0.42" stroke-width="1.1"/>' +
+                '<rect x="166" y="126" width="164" height="46" fill="#2a3340" stroke="#7d8f9f" stroke-opacity="0.3" stroke-width="1"/>' +
+                /* 敞开木格门与内室病榻暖黄油灯 */
+                '<rect x="228" y="132" width="40" height="40" fill="#ffb862" opacity="0.72"/>' +
+                '<circle cx="248" cy="154" r="4.2" fill="#fff2cc"/>' +
+                '<rect x="184" y="138" width="26" height="18" fill="#f0b66a" opacity="0.45" stroke="#3c2f24" stroke-width="1"/>' +
+                '<rect x="286" y="138" width="26" height="18" fill="#f0b66a" opacity="0.45" stroke="#3c2f24" stroke-width="1"/>' +
+                /* 庭院青砖地坪与李密廊前长影 */
+                '<path d="M40 172 L440 172 L472 220 L8 220 Z" fill="#151f2d" stroke="#7e94ad" stroke-opacity="0.22" stroke-width="1"/>' +
+                '<polygon points="244,172 254,172 292,216 266,216" fill="#090e16" opacity="0.62"/>' +
+                '<circle cx="248" cy="155" r="3" fill="#161b24"/><path d="M244 172 L246 159 L250 159 L252 172 Z" fill="#161b24"/>' +
+                /* 门外驿使冷光风灯一点微芒 */
+                '<circle cx="386" cy="176" r="14" fill="#76c4ff" opacity="0.22"/>' +
+                '<rect x="383" y="170" width="6" height="10" rx="1" fill="#bfe6ff" stroke="#2c3a4a" stroke-width="0.9"/>' +
+                /* 院角苍劲寒枝与停栖乌鸦（乌鸟私情） */
+                '<path d="M58 186 Q64 134 86 96 Q102 74 136 66 M84 102 Q112 96 142 104 M72 128 Q48 110 34 98" fill="none" stroke="#181b22" stroke-width="3.6" stroke-linecap="round"/>' +
+                '<path d="M104 77 Q118 68 134 67" fill="none" stroke="#242934" stroke-width="2" stroke-linecap="round"/>' +
+                /* 枯枝停栖寒鸦与高空盘旋孤鸦 */
+                '<ellipse cx="122" cy="64" rx="6.5" ry="3.8" transform="rotate(-14 122 64)" fill="#10151f"/>' +
+                '<circle cx="128" cy="60" r="2.6" fill="#10151f"/>' +
+                '<path d="M130 60 L134 59 L131 62 Z" fill="#2c3648"/>' +
+                '<path d="M294 56 Q306 46 318 54 Q330 46 342 52" fill="none" stroke="#b6cde8" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round"/>' +
               "</svg>"
             );
 
