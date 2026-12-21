@@ -234,13 +234,13 @@ function makeRockTextures(size){
       h = clamp(h - strata * .22 - crack * .45 + grain * .12, 0, 1);
       const k = (j * size + i) * 4;
       const tone = fbmP(u * .5 + 9, v * .5, P * .5, 2, 77) * .5 + .5;
-      const lum = 70 + h * 120;
-      iC.data[k]     = clamp(lum * (0.92 + tone * .14), 0, 255);
+      const lum = 108 + h * 124;
+      iC.data[k]     = clamp(lum * (0.88 + tone * .12), 0, 255);
       iC.data[k + 1] = clamp(lum * (0.94 + tone * .06), 0, 255);
-      iC.data[k + 2] = clamp(lum * (1.0 - tone * .1), 0, 255);
+      iC.data[k + 2] = clamp(lum * (1.04 - tone * .08), 0, 255);
       iC.data[k + 3] = 255;
       const b = h * 255; iB.data[k] = iB.data[k + 1] = iB.data[k + 2] = b; iB.data[k + 3] = 255;
-      const r = clamp(215 + (1 - h) * 40 - grain * 30, 0, 255); iR.data[k] = iR.data[k + 1] = iR.data[k + 2] = r; iR.data[k + 3] = 255;
+      const r = clamp(195 + (1 - h) * 48 - grain * 32, 165, 240); iR.data[k] = iR.data[k + 1] = iR.data[k + 2] = r; iR.data[k + 3] = 255;
     }
   }
   xC.putImageData(iC, 0, 0); xB.putImageData(iB, 0, 0); xR.putImageData(iR, 0, 0);
@@ -304,15 +304,15 @@ const DPR = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.12;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0e1828, 0.0026);
+scene.fog = new THREE.FogExp2(0x142338, 0.0020);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 9000);
-camera.position.set(40, 25, 150);
+camera.position.set(18, 18, 195);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(-10, 75, -60);
+controls.target.set(6, 38, -55);
 controls.enableDamping = true; controls.dampingFactor = 0.06;
 controls.minDistance = 6; controls.maxDistance = 420;
 controls.maxPolarAngle = Math.PI * 0.53;
@@ -320,14 +320,15 @@ controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.8;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
 const MOON_DIR = new V3(-0.5, 0.52, -0.7).normalize();
+const MOON_KEY_DIR = new V3(-0.62, 0.56, 0.55).normalize();
 const SUN_DIR = new V3(0.88, 0.10, 0.25).normalize();
 
 /* 共享 uniforms（天时过渡同步驱动天空 / 水面 / 雾层） */
 const U = {
   uTime: { value: 0 },
-  uSkyTop: { value: C('#050b1c') }, uSkyHor: { value: C('#1b2b4a') },
-  uFogCol: { value: C('#0e1828') }, uFogDen: { value: 0.0026 },
-  uMoonDir: { value: MOON_DIR }, uMoonCol: { value: C('#b8cdf0') }, uMoonVis: { value: 1 },
+  uSkyTop: { value: C('#071226') }, uSkyHor: { value: C('#213659') },
+  uFogCol: { value: C('#142338') }, uFogDen: { value: 0.0020 },
+  uMoonDir: { value: MOON_DIR }, uMoonCol: { value: C('#cce0ff') }, uMoonVis: { value: 1 },
   uSunDir: { value: SUN_DIR }, uSunCol: { value: C('#ffcf8a') }, uGold: { value: 0 }, uStar: { value: 1 },
 };
 
@@ -344,10 +345,10 @@ const skyMat = new THREE.ShaderMaterial({
     col = mix(col, uFogCol, smoothstep(0.14, -0.02, y));
     float sd = max(dot(d,uSunDir),0.0);
     col += uSunCol*uGold*(pow(sd,4.0)*0.42*(1.0-clamp(y*2.2,0.0,1.0)) + pow(sd,40.0)*0.35);
-    vec3 sc = d*260.0; vec3 cell = floor(sc); float hs = h31(cell);
-    float star = step(0.9965, hs)*smoothstep(0.03,0.25,y)*smoothstep(0.32,0.0,length(fract(sc)-0.5));
-    star *= 0.55 + 0.45*sin(uTime*1.7 + hs*91.0);
-    col += vec3(0.78,0.85,1.0)*star*uStar*1.3;
+    vec3 sc = d*440.0; vec3 cell = floor(sc); float hs = h31(cell);
+    float star = step(0.9986, hs)*smoothstep(0.14,0.38,y)*smoothstep(0.16,0.0,length(fract(sc)-0.5));
+    star *= 0.6 + 0.4*sin(uTime*1.3 + hs*91.0);
+    col += vec3(0.76,0.84,0.98)*star*uStar*0.48;
     float md = dot(d, uMoonDir); float cr = 0.99935;
     float mp = max(md,0.0);
     col += uMoonVis*(vec3(0.62,0.74,0.92)*pow(mp,900.0)*0.55 + vec3(0.40,0.52,0.70)*pow(mp,90.0)*0.20 + vec3(0.25,0.33,0.48)*pow(mp,10.0)*0.08);
@@ -363,19 +364,20 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 24), skyMat);
 sky.renderOrder = -10; scene.add(sky);
 
 /* ============================== 灯光 ============================== */
-const moonLight = new THREE.DirectionalLight(0xb8cdf0, 1.4); moonLight.position.copy(MOON_DIR).multiplyScalar(600); scene.add(moonLight);
+const moonLight = new THREE.DirectionalLight(0xcce0ff, 2.35); moonLight.position.copy(MOON_KEY_DIR).multiplyScalar(600); scene.add(moonLight);
 const sunLight = new THREE.DirectionalLight(0xffcf8a, 0); sunLight.position.copy(SUN_DIR).multiplyScalar(600); scene.add(sunLight);
-const fillLight = new THREE.DirectionalLight(0x6f86b0, 0.35); fillLight.position.set(120, 160, 420); scene.add(fillLight);
-const hemi = new THREE.HemisphereLight(0x3c5280, 0x0a0d14, 0.9); scene.add(hemi);
+const fillLight = new THREE.DirectionalLight(0x4d76a3, 0.78); fillLight.position.set(220, 95, 320); scene.add(fillLight);
+const hemi = new THREE.HemisphereLight(0x6b92cc, 0x244a5e, 1.75); scene.add(hemi);
+const ambLight = new THREE.AmbientLight(0x1f3654, 0.42); scene.add(ambLight);
 const RIM = { value: C('#9fb8e0').multiplyScalar(0.55) };
 
 /* ============================== 石钟山绝壁（domain-warped FBM 雕刻） ============================== */
 const CAVES = [
-  { x: -142, y: 3, w: 15, h: 12, d: 26 },
-  { x: -62, y: 4, w: 20, h: 15, d: 34 },
-  { x: -6, y: 2.5, w: 13, h: 11, d: 28 },
-  { x: 64, y: 3.5, w: 17, h: 13, d: 30 },
-  { x: 150, y: 3, w: 14, h: 11, d: 24 },
+  { x: -142, y: 3.5, w: 16, h: 13, d: 28 },
+  { x: -62, y: 4.5, w: 22, h: 16, d: 38 },
+  { x: -6, y: 3.5, w: 16, h: 13, d: 34 },
+  { x: 64, y: 4.0, w: 19, h: 14, d: 34 },
+  { x: 150, y: 3.5, w: 15, h: 12, d: 26 },
 ];
 function yTop(x){
   const end = sstep(330, 230, Math.abs(x));
@@ -405,7 +407,19 @@ function cliffZ(x, y, yt){
 
 const rockTex = makeRockTextures(1024);
 function rockMaterial(rep){
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: rockTex.map, bumpMap: rockTex.bump, roughnessMap: rockTex.rough, roughness: 1, metalness: 0, bumpScale: 2.2 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: rockTex.map, bumpMap: rockTex.bump, roughnessMap: rockTex.rough, roughness: 0.86, metalness: 0.04, bumpScale: 3.6 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vRockWorldY;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRockWorldY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vRockWorldY;')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float wetBand = 1.0 - smoothstep(1.5, 14.5, vRockWorldY);
+        float dryRough = clamp(roughnessFactor, 0.78, 0.88);
+        float wetRough = clamp(roughnessFactor * 0.62, 0.45, 0.60);
+        roughnessFactor = mix(dryRough, wetRough, wetBand);`);
+  };
   return m;
 }
 function buildCliff(){
@@ -431,10 +445,15 @@ function buildCliff(){
       pos[k * 3] = x + fbm3(x * .03, y * .03, 6.1, 2) * 3; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
       uv[k * 2] = x / 55; uv[k * 2 + 1] = v * 4.2;
       caveArr[k] = cave;
-      let ao = (1 - 0.94 * sstep(0, 18, cave)) * (0.5 + 0.5 * sstep(-14, 10, d));
-      if (y < 2.6) ao *= 0.5 + 0.5 * sstep(-2, 2.6, y);
-      const r = 0.36 + tone * 0.05, g = 0.355 + tone * 0.02, b = 0.35 - tone * 0.03;
-      col[k * 3] = r * ao; col[k * 3 + 1] = g * ao; col[k * 3 + 2] = b * ao;
+      const caveDark = 1 - 0.90 * sstep(1.5, 18, cave);
+      const caveRim = sstep(0.2, 3.2, cave) * (1 - sstep(3.2, 9.0, cave)) * 0.14;
+      let ao = caveDark * (0.68 + 0.32 * sstep(-14, 10, d)) + caveRim;
+      const waterStain = 1 - sstep(-1.5, 9.5, y);
+      ao *= (1 - waterStain * 0.22);
+      const r = 0.58 + tone * 0.07 - waterStain * 0.08;
+      const g = 0.64 + tone * 0.05 - waterStain * 0.04;
+      const b = 0.71 - tone * 0.03 + waterStain * 0.03;
+      col[k * 3] = clamp(r * ao, 0.04, 1); col[k * 3 + 1] = clamp(g * ao, 0.06, 1); col[k * 3 + 2] = clamp(b * ao, 0.09, 1);
     }
   }
   const idx = [];
@@ -450,8 +469,8 @@ function buildCliff(){
   const nrm = g.attributes.normal;
   for (let k = 0; k < nrm.count; k++){
     const ny = nrm.getY(k), y = pos[k * 3 + 1];
-    const m = sstep(0.4, 0.85, ny) * sstep(6, 20, y) * 0.65 * (1 - sstep(2, 10, caveArr[k]));
-    col[k * 3] = lerp(col[k * 3], 0.15, m); col[k * 3 + 1] = lerp(col[k * 3 + 1], 0.2, m); col[k * 3 + 2] = lerp(col[k * 3 + 2], 0.12, m);
+    const m = sstep(0.4, 0.85, ny) * sstep(6, 20, y) * 0.55 * (1 - sstep(2, 10, caveArr[k]));
+    col[k * 3] = lerp(col[k * 3], 0.24, m); col[k * 3 + 1] = lerp(col[k * 3 + 1], 0.37, m); col[k * 3 + 2] = lerp(col[k * 3 + 2], 0.27, m);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mesh = new THREE.Mesh(g, rockMaterial());
@@ -493,10 +512,11 @@ function buildRock(R, det, seed, nBig, nSmall, sink){
     py -= sink;
     pos.setXYZ(i, px, py, pz);
     uv[i * 2] = Math.atan2(z, x) / (Math.PI * 2) * 4 + .5; uv[i * 2 + 1] = Math.acos(clamp(y, -1, 1)) / Math.PI * 2.5;
-    let ao = (1 - 0.95 * sstep(0.04, 0.4, pit));
-    if (py < 1.2) ao *= 0.55 + 0.45 * sstep(-1.5, 1.2, py);
-    const t = fbm3(x * 2 + seed, y * 2, z * 2, 2) * .04;
-    col[i * 3] = (0.36 + t) * ao; col[i * 3 + 1] = (0.35 + t * .5) * ao; col[i * 3 + 2] = (0.34 - t) * ao;
+    let ao = (1 - 0.86 * sstep(0.04, 0.4, pit));
+    const wetRock = 1 - sstep(-1.5, 4.0, py);
+    ao *= (1 - wetRock * 0.20);
+    const t = fbm3(x * 2 + seed, y * 2, z * 2, 2) * .05;
+    col[i * 3] = clamp((0.60 + t) * ao, 0.06, 1); col[i * 3 + 1] = clamp((0.66 + t * .5) * ao, 0.08, 1); col[i * 3 + 2] = clamp((0.72 - t) * ao, 0.11, 1);
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -575,22 +595,22 @@ const waterMat = new THREE.ShaderMaterial({
     vec3 refl = sky*occ;
     vec3 base = uDeep*(0.55 + 0.45*max(dot(N,uMoonDir),0.0));
     vec3 col = mix(base, refl, fr);
-    float glint = smoothstep(0.66, 0.8, vn2(xz*2.4 + vec2(t*0.7,-t*0.45)));
-    col += uMoonCol*uMoonVis*(pow(md,1600.0)*36.0 + pow(md,110.0)*glint*2.4)*occ;
+    float glint = smoothstep(0.68, 0.82, vn2(xz*2.4 + vec2(t*0.7,-t*0.45)));
+    col += uMoonCol*uMoonVis*(pow(md,1600.0)*14.0 + pow(md,110.0)*glint*1.8)*occ;
     vec3 Lv = uLampPos - vW; float dl = length(Lv); vec3 L = Lv/dl; vec3 H = normalize(L+V);
-    float att = uLampI/(1.0 + 0.025*dl*dl);
-    col += uLampCol*att*(pow(max(dot(N,H),0.0),60.0)*2.6 + 0.06*glint + 0.05);
-    float fS = smoothstep(6.5, 0.0, dS)*step(-8.0, dS);
-    float fR = smoothstep(5.5, 0.0, dr);
+    float att = uLampI/(1.0 + 0.0065*dl*dl);
+    col += uLampCol*att*(pow(max(dot(N,H),0.0),38.0)*2.8 + 0.14*glint + 0.12);
+    float fS = smoothstep(9.5, -1.5, dS)*step(-14.0, dS);
+    float fR = smoothstep(6.2, 0.0, dr);
     float fSt = 0.0; float dSt = 99.0;
-    for(int i=0;i<8;i++){ float ds = length(xz - uStones[i].xy) - uStones[i].z; dSt = min(dSt, ds); fSt = max(fSt, smoothstep(3.0, 0.0, ds)); }
+    for(int i=0;i<8;i++){ float ds = length(xz - uStones[i].xy) - uStones[i].z; dSt = min(dSt, ds); fSt = max(fSt, smoothstep(3.4, 0.0, ds)); }
     float fm = max(max(fS, fR), fSt);
     float rd = min(min(max(dS,0.0), max(dr,0.0)), max(dSt,0.0));
     float n = vn2(xz*0.9 + vec2(t*0.3, t*0.2))*0.6 + vn2(xz*3.1 - vec2(t*0.5, 0.0))*0.4;
     float roll = 0.5 + 0.5*sin(rd*1.5 - t*1.9 + n*2.0);
-    float foam = smoothstep(0.42, 0.85, fm*(0.5 + 0.6*n) + fm*roll*0.3);
-    foam *= 0.6 + 0.4*smoothstep(0.3, 0.6, vn2(xz*6.0 + t*0.6));
-    col = mix(col, uFoamCol + uLampCol*att*0.25, foam*0.88);
+    float foam = smoothstep(0.38, 0.82, fm*(0.54 + 0.6*n) + fm*roll*0.34);
+    foam *= 0.65 + 0.35*smoothstep(0.28, 0.6, vn2(xz*6.0 + t*0.6));
+    col = mix(col, uFoamCol + uLampCol*att*0.45, foam*0.90);
     float ff = 1.0 - exp(-uFogDen*uFogDen*dist*dist);
     col = mix(col, uFogCol, ff);
     gl_FragColor = vec4(col, 1.0);
@@ -718,7 +738,7 @@ const boatPoleMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness:
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 12), capM); cap.position.y = -0.05; lantern.add(cap);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: 0xffb060, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
   glow.scale.set(3.2, 3.2, 1); glow.position.y = -0.3; lantern.add(glow);
-  const lamp = new THREE.PointLight(0xffa850, 90, 140, 1.5); lamp.position.y = -0.3; lantern.add(lamp);
+  const lamp = new THREE.PointLight(0xffa848, 320, 230, 1.12); lamp.position.y = -0.3; lantern.add(lamp);
   boat.userData = { lantern, lamp, glow, lampCore };
 
   const robeM = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.95, metalness: 0 });
@@ -775,10 +795,10 @@ for (let i = 0; i < 6; i++){
 
 /* ============================== 天时调色板 ============================== */
 const PAL = [
-  { top: '#050b1c', hor: '#1b2b4a', fog: '#0e1828', den: 0.0026, moon: '#b8cdf0', moonI: 1.4, moonVis: 1, sunI: 0, hemiS: '#3c5280', hemiG: '#0a0d14', hemiI: 0.9, fill: 0.35,
-    deep: '#02060d', foam: [0.45, 0.5, 0.58], lamp: 90, lampW: 1.0, fogCol: [0.32, 0.41, 0.55], fogOp: 0.3, hill: '#0a1324', exp: 1.0, rim: 0.55, gold: 0, star: 1 },
-  { top: '#2b3a52', hor: '#7f8d9c', fog: '#5f6e7d', den: 0.0034, moon: '#c8d3e2', moonI: 0.55, moonVis: 0.45, sunI: 1.1, hemiS: '#8ea2b8', hemiG: '#24292e', hemiI: 1.25, fill: 0.5,
-    deep: '#0f1a24', foam: [0.72, 0.76, 0.8], lamp: 28, lampW: 0.35, fogCol: [0.66, 0.72, 0.78], fogOp: 0.55, hill: '#36424f', exp: 1.05, rim: 0.3, gold: 1, star: 0 },
+  { top: '#071226', hor: '#213659', fog: '#142338', den: 0.0020, moon: '#cce0ff', moonI: 2.35, moonVis: 1, sunI: 0, hemiS: '#6b92cc', hemiG: '#244a5e', hemiI: 1.75, fill: 0.78, amb: 0.42,
+    deep: '#071626', foam: [0.62, 0.70, 0.80], lamp: 320, lampW: 1.85, fogCol: [0.34, 0.45, 0.60], fogOp: 0.24, hill: '#13233b', exp: 1.12, rim: 0.62, gold: 0, star: 1 },
+  { top: '#2b3a52', hor: '#7f8d9c', fog: '#5f6e7d', den: 0.0030, moon: '#c8d3e2', moonI: 0.75, moonVis: 0.45, sunI: 1.25, hemiS: '#8ea2b8', hemiG: '#2b3a44', hemiI: 1.45, fill: 0.6, amb: 0.35,
+    deep: '#0f1e2b', foam: [0.75, 0.79, 0.84], lamp: 65, lampW: 0.55, fogCol: [0.66, 0.72, 0.78], fogOp: 0.48, hill: '#36424f', exp: 1.08, rim: 0.32, gold: 1, star: 0 },
 ].map(p => ({ ...p, top: C(p.top), hor: C(p.hor), fog: C(p.fog), moon: C(p.moon), hemiS: C(p.hemiS), hemiG: C(p.hemiG), deep: C(p.deep), hill: C(p.hill), foam: new THREE.Color(...p.foam), fogCol: new THREE.Color(...p.fogCol) }));
 const tmpC = new THREE.Color();
 function applyMode(m){
@@ -787,7 +807,7 @@ function applyMode(m){
   U.uFogDen.value = L('den'); U.uMoonVis.value = L('moonVis'); U.uGold.value = L('gold'); U.uStar.value = L('star');
   scene.fog.color.copy(U.uFogCol.value); scene.fog.density = U.uFogDen.value;
   moonLight.color.copy(U.uMoonCol.value); moonLight.intensity = L('moonI'); sunLight.intensity = L('sunI');
-  LC(hemi.color, 'hemiS'); LC(hemi.groundColor, 'hemiG'); hemi.intensity = L('hemiI'); fillLight.intensity = L('fill');
+  LC(hemi.color, 'hemiS'); LC(hemi.groundColor, 'hemiG'); hemi.intensity = L('hemiI'); fillLight.intensity = L('fill'); ambLight.intensity = L('amb');
   LC(WU.uDeep.value, 'deep'); LC(WU.uFoamCol.value, 'foam');
   boat.userData.baseLamp = L('lamp'); WU.uLampI.value = L('lampW');
   fogLayers.forEach(f => { LC(f.uniforms.uCol.value, 'fogCol'); f.uniforms.uOp.value = L('fogOp'); });
@@ -808,8 +828,8 @@ composer.addPass(new OutputPass());
 
 /* ============================== Nano Banana 无缝 PBR 贴图加载（失败自动保留原 Canvas 贴图） ============================== */
 const EXT_TEX_SPECS = {
-  cliff:     { url: './textures/shizhongshanji/cliff_albedo.png',     repeat: [1.35, 1.35], bumpScale: 2.0,  roughMin: 0.78, roughMax: 0.92, roughness: 0.88 },
-  bellstone: { url: './textures/shizhongshanji/bellstone_albedo.png', repeat: [1.5, 1.5],   bumpScale: 1.8,  roughMin: 0.78, roughMax: 0.90, roughness: 0.85 },
+  cliff:     { url: './textures/shizhongshanji/cliff_albedo.png',     repeat: [1.35, 1.35], bumpScale: 3.4,  roughMin: 0.76, roughMax: 0.88, roughness: 0.84 },
+  bellstone: { url: './textures/shizhongshanji/bellstone_albedo.png', repeat: [1.5, 1.5],   bumpScale: 3.0,  roughMin: 0.74, roughMax: 0.88, roughness: 0.82 },
   wood:      { url: './textures/shizhongshanji/wood_albedo.png',      repeat: [3, 1.2],     bumpScale: 0.22, roughMin: 0.80, roughMax: 0.92, roughness: 0.86 }
 };
 window.__SHIZHONGSHANJI_TEXTURES__ = { cliff: 'canvas', bellstone: 'canvas', wood: 'canvas' };
@@ -830,7 +850,7 @@ function deriveBumpAndRoughnessFromImg(img, spec){
     const k = i * 4;
     const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
     const bVal = clamp(Math.round(lum * 255), 0, 255);
-    const rVal = clamp(Math.round(lerp(spec.roughMax, spec.roughMin, clamp(lum * 1.15, 0, 1)) * 255), 198, 240);
+    const rVal = clamp(Math.round(lerp(spec.roughMax, spec.roughMin, clamp(lum * 1.15, 0, 1)) * 255), 175, 232);
     bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bVal; bImg.data[k + 3] = 255;
     rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rVal; rImg.data[k + 3] = 255;
   }
@@ -874,7 +894,7 @@ function applyExternalPBRTextures(){
       if (key === 'cliff'){
         const m = cliffMesh.material;
         m.map = albedo;
-        m.color.setRGB(1.38, 1.42, 1.46);
+        m.color.setRGB(1.18, 1.24, 1.30);
         m.roughness = spec.roughness;
         if (derived){ m.bumpMap = derived.bumpMap; m.bumpScale = spec.bumpScale; m.roughnessMap = derived.roughnessMap; }
         m.needsUpdate = true;
@@ -882,7 +902,7 @@ function applyExternalPBRTextures(){
         [bigRock, ...shoreStoneMeshes].forEach((mesh) => {
           const m = mesh.material;
           m.map = albedo;
-          m.color.setRGB(1.32, 1.35, 1.38);
+          m.color.setRGB(1.16, 1.21, 1.26);
           m.roughness = spec.roughness;
           if (derived){ m.bumpMap = derived.bumpMap; m.bumpScale = spec.bumpScale; m.roughnessMap = derived.roughnessMap; }
           m.needsUpdate = true;
@@ -904,7 +924,7 @@ applyExternalPBRTextures();
 
 /* ============================== 镜头预设与 HUD ============================== */
 const SHOTS = {
-  cliff: { p: [40, 25, 150], t: [-10, 75, -60], q: '大石侧立千尺，如猛兽奇鬼，森然欲搏人' },
+  cliff: { p: [18, 18, 195], t: [6, 38, -55], q: '大石侧立千尺，如猛兽奇鬼，森然欲搏人' },
   cave: { p: [16, 7, -24], t: [-8, 5, -82], q: '山下皆石穴罅，不知其浅深，微波入焉，涵澹澎湃而为此也' },
   rock: { p: [88, 22, 62], t: [36, 5, 8], q: '有大石当中流，可坐百人，空中而多窍，与风水相吞吐' },
   boat: { p: [-30, 6.5, -14], t: [-47, 2.6, -40], q: '至莫夜月明，独与迈乘小舟至绝壁下' },
@@ -1243,7 +1263,7 @@ function tick(){
   boat.rotateZ(-Math.atan(wdx) * 0.8 + Math.sin(t * 0.55 + 1) * 0.02);
   const ud = boat.userData;
   const flick = 0.9 + 0.06 * Math.sin(t * 13.1) + 0.04 * Math.sin(t * 7.3 + 1.3);
-  ud.lamp.intensity = (ud.baseLamp ?? 90) * flick; ud.glow.material.opacity = 0.75 * flick;
+  ud.lamp.intensity = (ud.baseLamp ?? 320) * flick; ud.glow.material.opacity = 0.78 * flick;
   ud.lampCore.getWorldPosition(lampWorld); WU.uLampPos.value.copy(lampWorld);
   // 飞鸟盘旋
   for (const b of birds){
