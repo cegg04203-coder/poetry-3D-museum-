@@ -1185,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 18 境</span>
+          <span id="badge-count-text">已收录 19 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1569,6 +1569,21 @@
           href: "works/shizhongshanji.html",
           ready: true,
           artwork: "shizhongshanji"
+        },
+        {
+          id: "guotuotuo",
+          hallNo: "第拾玖境",
+          seal: "驼",
+          title: "种树郭橐驼传",
+          author: "柳宗元",
+          dynasty: "唐代 · 寓言传记",
+          category: "中唐悲歌",
+          verse: "能顺木之天，以致其性焉尔",
+          desc: "丰乐田园 · 唐代茅舍竹篱、古树苗圃培土与他植者对比之境",
+          tags: ["丰乐全景", "顺天育苗", "驼者培土", "他植对比"],
+          href: "works/guotuotuo.html",
+          ready: true,
+          artwork: "guotuotuo"
         }
       ];
 
@@ -2418,6 +2433,67 @@
                 '<line x1="186" y1="171" x2="191" y2="154" stroke="#8a7456" stroke-width="1.2"/>' +
                 '<circle cx="190" cy="158" r="3.2" fill="#ffe2a8"/>' +
                 '<ellipse cx="190" cy="186" rx="22" ry="3.2" fill="#ffad58" opacity="0.34"/>' +
+              "</svg>"
+            );
+
+          case "guotuotuo":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#223542"/>' +
+                    '<stop offset="48%" stop-color="#5d796c"/>' +
+                    '<stop offset="100%" stop-color="#2c3926"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sunGlow-' + uid + '" cx="76%" cy="22%" r="44%">' +
+                    '<stop offset="0%" stop-color="#fff0c8" stop-opacity="0.72"/>' +
+                    '<stop offset="45%" stop-color="#d8b97c" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#223542" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="stream-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#9cc0ba" stop-opacity="0.65"/>' +
+                    '<stop offset="100%" stop-color="#486b64" stop-opacity="0.75"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sunGlow-' + uid + ')"/>' +
+                /* 关中远山叠影与晨光斜柱 */
+                '<path d="M0 128 Q84 92 174 118 T356 106 T480 122 L480 220 L0 220 Z" fill="#3b5046" opacity="0.62"/>' +
+                '<path d="M0 148 Q128 124 252 142 T480 138 L480 220 L0 220 Z" fill="#35482e"/>' +
+                '<polygon points="366,0 416,0 264,220 202,220" fill="#ffeec2" opacity="0.09"/>' +
+                /* 丰乐小渠水带 */
+                '<path d="M210 154 Q172 174 148 220 L198 220 Q212 182 234 156 Z" fill="url(#stream-' + uid + ')"/>' +
+                /* 唐代茅舍与夯土墙 */
+                '<g>' +
+                  '<rect x="64" y="122" width="76" height="36" fill="#9d8562" stroke="#5b4932" stroke-width="1"/>' +
+                  '<polygon points="54,124 102,94 150,124" fill="#6f5a38" stroke="#c8ab74" stroke-opacity="0.45" stroke-width="1"/>' +
+                  '<rect x="78" y="136" width="14" height="22" fill="#473623"/>' +
+                  '<rect x="108" y="133" width="18" height="12" fill="#e8c37c" opacity="0.72" stroke="#4a3822" stroke-width="1"/>' +
+                  /* 炊烟 */
+                  '<path d="M72 104 Q66 86 78 72 T88 46" fill="none" stroke="#e4e8e2" stroke-opacity="0.38" stroke-width="3" stroke-linecap="round"/>' +
+                "</g>" +
+                /* 竹篱笆 */
+                '<g stroke="#b89f68" stroke-opacity="0.78" stroke-width="1.4">' +
+                  '<line x1="36" y1="158" x2="184" y2="158"/>' +
+                  '<line x1="36" y1="168" x2="184" y2="168"/>' +
+                  '<path d="M44 152 V174 M60 152 V174 M76 152 V174 M92 152 V174 M124 152 V174 M140 152 V174 M156 152 V174 M172 152 V174"/>' +
+                "</g>" +
+                /* 丰乐乡古槐与垂柳 */
+                '<g>' +
+                  '<path d="M312 172 Q306 126 318 96 M314 134 Q292 118 274 114 M316 124 Q342 108 364 106" stroke="#3c2d1f" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
+                  '<ellipse cx="316" cy="90" rx="58" ry="26" fill="#4f7438" opacity="0.94"/>' +
+                  '<ellipse cx="278" cy="104" rx="34" ry="18" fill="#5e8640" opacity="0.9"/>' +
+                  '<ellipse cx="356" cy="100" rx="38" ry="20" fill="#446831" opacity="0.9"/>' +
+                  '<ellipse cx="322" cy="80" rx="36" ry="14" fill="#7da150" opacity="0.55"/>' +
+                  /* 育苗小树与土墩 */
+                  '<ellipse cx="246" cy="176" rx="18" ry="5" fill="#5b432b"/>' +
+                  '<line x1="246" y1="174" x2="246" y2="148" stroke="#473524" stroke-width="2"/>' +
+                  '<circle cx="246" cy="144" r="10" fill="#6b9444"/>' +
+                  /* 他植者对比枯树剪影 */
+                  '<path d="M418 176 L422 142 M421 156 L406 146 M422 150 L436 140" stroke="#6d5d4a" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+                  '<circle cx="408" cy="146" r="5" fill="#a88c48" opacity="0.65"/>' +
+                  '<circle cx="434" cy="141" r="4.5" fill="#9a7e40" opacity="0.6"/>' +
+                "</g>" +
               "</svg>"
             );
 
