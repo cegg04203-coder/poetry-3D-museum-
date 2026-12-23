@@ -1,0 +1,2871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>报任安书 · 幽室著史 孤灯千秋</title>
+<style>
+  :root {
+    --glass: rgba(14, 21, 34, 0.58);
+    --glass-strong: rgba(10, 16, 26, 0.80);
+    --line: rgba(196, 212, 232, 0.24);
+    --line-on: rgba(244, 200, 134, 0.76);
+    --text: #ede6da;
+    --muted: rgba(212, 222, 236, 0.78);
+    --warm: #f2c07a;
+    --cool: #9ac6ee;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "FangSong", "SimSun", Georgia, serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a273b;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.48s var(--ease), transform 0.48s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(12px, env(safe-area-inset-top)) 20px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: linear-gradient(180deg, rgba(11, 18, 30, 0.74), rgba(11, 18, 30, 0));
+    z-index: 12; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 12px; pointer-events: auto; min-width: 0;
+  }
+  #title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  #title h1 {
+    font-size: 20px; font-weight: 600; letter-spacing: 0.28em; color: #f6eee0;
+    text-shadow: 0 2px 14px rgba(8, 14, 24, 0.8); white-space: nowrap;
+  }
+  #title span {
+    font-size: 12.5px; color: var(--muted); letter-spacing: 0.16em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13.5px; letter-spacing: 0.12em;
+    padding: 7px 15px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.26s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(6, 11, 20, 0.28);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #fff8eb;
+    background: rgba(28, 40, 58, 0.76);
+    box-shadow: 0 0 18px rgba(242, 192, 122, 0.22);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-on); color: #fff6e6;
+    background: linear-gradient(135deg, rgba(146, 88, 38, 0.84), rgba(74, 46, 28, 0.90));
+    box-shadow: 0 0 20px rgba(242, 172, 86, 0.30);
+  }
+  .audio-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; width: 12px; justify-content: center; }
+  .audio-bars span { width: 2.2px; height: 3.5px; border-radius: 2px; background: currentColor; opacity: 0.68; transition: height 0.2s ease; }
+  #audioBtn.on .audio-bars span { opacity: 1; animation: braWave 1.1s ease-in-out infinite; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.22s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.44s; }
+  @keyframes braWave { 0%, 100% { height: 3.5px; } 50% { height: 12px; } }
+
+  #toast {
+    position: fixed; top: 66px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 45;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(12, 19, 32, 0.90); border: 1px solid rgba(244, 200, 134, 0.48);
+    color: #f6ebd6; font-size: 12.5px; letter-spacing: 0.12em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 右侧浅色宣纸风《报任安书》（节选）全篇研习工作台（严格对标 guiqulai.html） */
+  #scholar-drawer {
+    position: fixed; top: 64px; right: 18px; bottom: 86px; width: 356px; max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 12px;
+    border: 1px solid rgba(114, 102, 79, 0.46);
+    background: linear-gradient(160deg, rgba(250, 246, 237, 0.94), rgba(239, 232, 216, 0.92));
+    box-shadow: 0 14px 36px rgba(10, 16, 26, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    overflow: hidden; z-index: 22; color: #2a241b; font-family: var(--serif); user-select: text;
+    transition: transform 0.34s var(--ease), opacity 0.28s ease;
+  }
+  #scholar-drawer.is-collapsed, body.pure #scholar-drawer { opacity: 0; pointer-events: none; transform: translateX(28px); }
+  .scholar-header { flex-shrink: 0; padding: 12px 14px 10px; border-bottom: 1px solid rgba(114, 102, 79, 0.26); background: rgba(244, 238, 224, 0.84); }
+  .scholar-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .scholar-title { font-size: 15px; font-weight: 700; color: #2b2317; letter-spacing: 0.06em; }
+  .scholar-subtitle { margin-top: 2px; font-size: 11px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #6c5e48; letter-spacing: 0.03em; line-height: 1.42; }
+  .scholar-close-btn { flex-shrink: 0; border: 1px solid rgba(114, 102, 79, 0.38); background: rgba(255, 252, 244, 0.86); color: #3a2f20; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+  .scholar-close-btn:hover { background: rgba(45, 106, 79, 0.14); border-color: rgba(45, 106, 79, 0.48); }
+  .scholar-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+  .legend-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; font-size: 11px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; cursor: pointer; opacity: 0.42; transition: all 0.2s ease; background: rgba(255, 255, 255, 0.68); color: #2a241b; }
+  .legend-chip.is-on { opacity: 1; }
+  .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .legend-chip.cat-shici { border-color: rgba(31, 109, 104, 0.42); } .legend-chip.cat-shici .legend-dot { background: #1f6d68; }
+  .legend-chip.cat-xuci { border-color: rgba(182, 121, 24, 0.46); } .legend-chip.cat-xuci .legend-dot { background: #b67918; }
+  .legend-chip.cat-yufa { border-color: rgba(164, 52, 42, 0.46); } .legend-chip.cat-yufa .legend-dot { background: #a4342a; }
+  .scholar-body { flex: 1; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: rgba(114, 102, 79, 0.36) transparent; touch-action: pan-y; }
+  .scholar-para { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(114, 102, 79, 0.22); background: rgba(255, 252, 245, 0.68); cursor: pointer; transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease; }
+  .scholar-para:hover { border-color: rgba(46, 107, 98, 0.46); background: rgba(255, 252, 245, 0.92); }
+  .scholar-para.is-active { border-color: rgba(46, 107, 98, 0.74); background: rgba(255, 253, 248, 0.97); box-shadow: 0 4px 14px rgba(34, 66, 61, 0.14); }
+  .scholar-para-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px dashed rgba(114, 102, 79, 0.26); }
+  .scholar-para-title { font-size: 12px; font-weight: 700; color: #215c54; letter-spacing: 0.08em; }
+  .scholar-lens-btn { border: 1px solid rgba(46, 107, 98, 0.38); background: rgba(46, 107, 98, 0.10); color: #1f544d; border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; cursor: pointer; transition: all 0.18s ease; }
+  .scholar-lens-btn:hover, .scholar-para.is-active .scholar-lens-btn { background: #2b6e65; color: #f8f4ea; }
+  .scholar-para-text { font-size: 13.5px; line-height: 1.9; color: #28241d; letter-spacing: 0.03em; text-align: justify; }
+  .hl-term { display: inline; font: inherit; letter-spacing: inherit; color: inherit; background: transparent; border: none; padding: 0 1.5px; margin: 0 0.5px; border-radius: 3px; cursor: pointer; transition: background 0.18s ease, box-shadow 0.18s ease; }
+  .hl-term.cat-shici { background: rgba(31, 109, 104, 0.13); border-bottom: 1.8px solid rgba(31, 109, 104, 0.74); color: #144946; }
+  .hl-term.cat-xuci { background: rgba(196, 138, 34, 0.16); border-bottom: 1.8px solid rgba(182, 121, 24, 0.78); color: #7c4f08; }
+  .hl-term.cat-yufa { background: rgba(164, 52, 42, 0.13); border-bottom: 1.8px solid rgba(164, 52, 42, 0.78); color: #7e2119; }
+  .hl-term:hover, .hl-term.is-selected { filter: brightness(0.94); box-shadow: 0 0 0 2px rgba(46, 107, 98, 0.28); }
+  #scholar-drawer.hide-shici .hl-term.cat-shici,
+  #scholar-drawer.hide-xuci .hl-term.cat-xuci,
+  #scholar-drawer.hide-yufa .hl-term.cat-yufa { background: transparent; border-bottom-color: transparent; color: inherit; cursor: inherit; pointer-events: none; }
+  .scholar-popover { flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 9px; border: 1px solid rgba(114, 102, 79, 0.46); background: rgba(252, 249, 241, 0.98); box-shadow: 0 8px 24px rgba(42, 32, 18, 0.22); animation: braPop 0.2s ease; }
+  @keyframes braPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .popover-word-wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .popover-word { font-size: 15px; font-weight: 700; color: #262018; }
+  .popover-pinyin { font-size: 11.5px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #6c604c; }
+  .popover-close { border: none; background: rgba(114, 102, 79, 0.16); color: #262018; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; line-height: 1; }
+  .popover-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+  .popover-badge { font-size: 10.5px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-weight: 600; padding: 2px 7px; border-radius: 4px; color: #fffaf0; }
+  .popover-badge.cat-shici { background: #1f6d68; }
+  .popover-badge.cat-xuci { background: #b67918; }
+  .popover-badge.cat-yufa { background: #a4342a; }
+  .popover-subtag { font-size: 10.5px; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #5a4e3a; background: rgba(114, 102, 79, 0.12); padding: 2px 7px; border-radius: 4px; }
+  .popover-note { font-size: 12.2px; line-height: 1.68; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #2c2822; }
+
+  #restoreBtn {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 20px; z-index: 25;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.72; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #bottom {
+    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 12;
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+    width: min(920px, 95vw); pointer-events: none;
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  }
+  #quote {
+    font-size: 13.5px; color: rgba(242, 236, 224, 0.92); letter-spacing: 0.2em;
+    text-align: center; padding: 5px 16px; border-radius: 999px;
+    background: rgba(12, 19, 32, 0.50);
+    border: 1px solid rgba(196, 212, 232, 0.18);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.78);
+    transition: opacity 0.32s ease;
+  }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    padding: 6px; border-radius: 999px;
+    background: rgba(12, 19, 31, 0.60);
+    border: 1px solid rgba(196, 212, 232, 0.22);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(4, 9, 18, 0.44);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 44%, #263852 0%, #162235 64%, #0f1726 100%);
+    transition: opacity 0.75s var(--ease), visibility 0.75s var(--ease);
+  }
+  #loader b { font-size: 24px; font-weight: 500; letter-spacing: 0.46em; color: #f6ebd6; text-indent: 0.46em; }
+  #loader i { font-style: normal; font-size: 13px; letter-spacing: 0.26em; color: rgba(212, 224, 238, 0.82); }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 640px) {
+    #topbar { padding: 10px 12px 8px; }
+    #title h1 { font-size: 16px; letter-spacing: 0.14em; }
+    #title span { display: none; }
+    .top-actions { gap: 5px; }
+    .btn { font-size: 11.5px; padding: 5px 10px; letter-spacing: 0.05em; }
+    #quote { font-size: 11.5px; letter-spacing: 0.08em; padding: 4px 12px; }
+    .cam-bar { gap: 5px; padding: 5px; }
+    #scholar-drawer { top: 56px; left: 12px; right: 12px; bottom: 14px; width: auto; max-width: none; z-index: 35; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="报任安书 3D 交互数字展馆场景"></canvas>
+<div id="loader"><b>报任安书</b><i>幽室著史 · 孤灯千秋 · 藏之名山</i></div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html">← 返回</a>
+    <div id="title">
+      <h1>报任安书</h1>
+      <span>西汉 · 司马迁 · 究天人之际，通古今之变，成一家之言</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起《报任安书》（节选）全篇研习工作台">全篇研习</button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="寒夜穿堂风、炭火微噼啪与古琴低音泛音（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel">声音开关</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部 HUD 与面板（H）">纯净视图（H）</button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<!-- 右侧浅色宣纸风《报任安书》（节选）全篇研习工作台 -->
+<aside id="scholar-drawer" class="hud" aria-label="《报任安书》（节选）全篇研习工作台">
+  <div class="scholar-header">
+    <div class="scholar-title-row">
+      <div>
+        <div class="scholar-title">《报任安书》（节选）全篇研习</div>
+        <div class="scholar-subtitle">点击段落联动 3D 运镜 · 点击高亮词条查看释义与考点</div>
+      </div>
+      <button type="button" class="scholar-close-btn" id="scholarCloseBtn" title="收起研习面板">收起</button>
+    </div>
+    <div class="scholar-legend" id="scholar-legend">
+      <button type="button" class="legend-chip cat-shici is-on" data-cat="shici" aria-pressed="true"><span class="legend-dot"></span><span>考纲实词</span></button>
+      <button type="button" class="legend-chip cat-xuci is-on" data-cat="xuci" aria-pressed="true"><span class="legend-dot"></span><span>考纲虚词</span></button>
+      <button type="button" class="legend-chip cat-yufa is-on" data-cat="yufa" aria-pressed="true"><span class="legend-dot"></span><span>活用·异义·句式·典故</span></button>
+    </div>
+  </div>
+  <div class="scholar-body" id="scholar-body"></div>
+  <div class="scholar-popover" id="scholar-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">究天人之际，通古今之变，成一家之言。</div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="timeBar" role="group" aria-label="天时氛围切换">
+      <button type="button" class="btn active" data-time="0">孤灯寒夜</button>
+      <button type="button" class="btn" data-time="1">残晓青史</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">幽室著书</button>
+      <button type="button" class="btn" data-cam="1">竹简千秋</button>
+      <button type="button" class="btn" data-cam="2">寒庭孤影</button>
+      <button type="button" class="btn" data-cam="3">名山绝响</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性伪随机与平滑 FBM 噪声（杜绝锯齿三角与漂浮误差）
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 10910093;
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fz);
+}
+function smoothFbm(x, z, oct = 5) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.02;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、场景、相机与防死黑冷暖对撞布光体系
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+// 深靛青夜雾：远山与宫墙自然隐入长安夜岚，杜绝黑布孤岛
+scene.fog = new THREE.FogExp2(0x2a3c54, 0.0034);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 1000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.maxPolarAngle = Math.PI * 0.486;
+controls.minPolarAngle = 0.14;
+controls.minDistance = 1.4;
+controls.maxDistance = 54;
+controls.rotateSpeed = 0.66;
+controls.zoomSpeed = 0.85;
+controls.panSpeed = 0.72;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 长安寒夜 / 残晓青史 双天时穹顶 Shader（深靛蓝寒夜孤月 <-> 微青灰白破晓与东方极淡冷金晨曦）
+const MOON_VISUAL_DIR = V3(-0.68, 0.34, -0.65).normalize();
+const DAWN_VISUAL_DIR = V3(0.76, 0.14, -0.63).normalize();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x132238) },
+    uMid: { value: new THREE.Color(0x233855) },
+    uHorizon: { value: new THREE.Color(0x3a5270) },
+    uGround: { value: new THREE.Color(0x253549) },
+    uMoonDir: { value: MOON_VISUAL_DIR },
+    uDawnDir: { value: DAWN_VISUAL_DIR },
+    uDawn: { value: 0.0 },
+  },
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uTop, uMid, uHorizon, uGround, uMoonDir, uDawnDir;
+    uniform float uDawn;
+    varying vec3 vDir;
+    float hash31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.24, 0.88, max(h, 0.0)));
+      if (h < 0.0) {
+        col = mix(uHorizon, uGround, smoothstep(0.0, -0.22, h));
+      }
+      // 冷银孤月与柔和月晕（破晓时淡隐为残月）
+      float nightFade = 1.0 - uDawn * 0.72;
+      float md = max(dot(d, normalize(uMoonDir)), 0.0);
+      float disc = smoothstep(0.9987, 0.9994, md);
+      col += vec3(0.88, 0.94, 1.0) * disc * 1.18 * nightFade;
+      col += vec3(0.42, 0.58, 0.80) * pow(md, 60.0) * 0.32 * nightFade;
+      col += vec3(0.22, 0.34, 0.52) * pow(md, 9.0) * 0.15 * nightFade;
+      // 疏星点缀（破晓淡去）
+      vec3 sc = d * 320.0;
+      float hs = hash31(floor(sc));
+      float star = step(0.9983, hs) * smoothstep(0.16, 0.45, h) * smoothstep(0.24, 0.0, length(fract(sc) - 0.5));
+      col += vec3(0.78, 0.88, 1.0) * star * 0.48 * (1.0 - uDawn * 0.92);
+      // 残晓青史：东方天际极淡冷金晨曦与微青薄雾带
+      if (uDawn > 0.001) {
+        float dd = max(dot(d, normalize(uDawnDir)), 0.0);
+        float horBand = smoothstep(0.36, 0.0, abs(h - 0.06));
+        col += vec3(0.94, 0.82, 0.60) * pow(dd, 10.0) * 0.30 * uDawn * horBand;
+        col += vec3(0.86, 0.76, 0.58) * pow(dd, 3.2) * 0.14 * uDawn * smoothstep(0.45, -0.04, h);
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(540, 36, 22), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 防死黑布光：
+// 1. 明显抬高 HemisphereLight，保证背阴宫墙、书斋檐下、古柏枝干和司马迁衣褶保持通透的深靛蓝/青灰色阶
+const hemiLight = new THREE.HemisphereLight(0x8cb4e6, 0x43566e, 1.56);
+scene.add(hemiLight);
+
+// 2. 冷银蓝月光主方向光：从镜头右前方斜照庭院、青砖与宫墙，彻底避免正面死黑剪影
+const moonLight = new THREE.DirectionalLight(0xcbe2ff, 1.82);
+moonLight.position.set(20, 25, 24);
+moonLight.target.position.set(0, 1.2, -3.5);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(moonLight.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 4, far: 96 });
+moonLight.shadow.bias = -0.00042;
+moonLight.shadow.normalBias = 0.032;
+scene.add(moonLight, moonLight.target);
+
+// 3. 柔和冷靛侧逆轮廓补光（勾勒屋脊、古柏与西墙层次）
+const rimFill = new THREE.DirectionalLight(0x6c8fbd, 0.62);
+rimFill.position.set(-24, 15, -18);
+scene.add(rimFill);
+
+// 4. 室内暖金光源体系（与寒庭冷银月光形成强烈冷暖对撞）
+const ROOM_Y = 0.42;
+const DESK_Y = ROOM_Y + 0.40; // 0.82
+
+// 4a. 西汉青铜雁鱼油灯主暖光（克制不过曝，温润勾勒司马迁面容与竹简墨迹）
+const lampFlamePos = V3(-0.56, DESK_Y + 0.30, -4.56);
+const oilLampLight = new THREE.PointLight(0xffa03e, 11.2, 10.5, 1.72);
+oilLampLight.position.copy(lampFlamePos);
+scene.add(oilLampLight);
+
+// 4b. 炭火微红铜熏炉暖红微光
+const brazierPos = V3(0.76, DESK_Y + 0.14, -4.52);
+const brazierLight = new THREE.PointLight(0xff5e24, 5.4, 5.5, 1.72);
+brazierLight.position.copy(brazierPos);
+scene.add(brazierLight);
+
+// 4c. 书斋室内暖琥珀漫反射补光（柔亮后壁高大简牍架、藏书木匣、抹灰壁，避免正照面容过曝）
+const interiorBounce = new THREE.PointLight(0xffbe74, 6.8, 12.0, 1.38);
+interiorBounce.position.set(0.0, 2.72, -6.15);
+scene.add(interiorBounce);
+
+// 4d. 门额微弱暖光补照（令檐下“太史公室”木匾温润清晰）
+const plaqueFill = new THREE.PointLight(0xffc078, 3.2, 4.6, 1.55);
+plaqueFill.position.set(0.0, 3.10, -1.65);
+scene.add(plaqueFill);
+
+// 4e. 半敞直棂木门倾泻向寒庭石阶的暖金光瀑 SpotLight
+const doorSpillSpot = new THREE.SpotLight(0xffa94a, 46.0, 14.5, 0.72, 0.56, 1.42);
+doorSpillSpot.position.set(0.0, 2.76, -3.55);
+doorSpillSpot.target.position.set(0.15, 0.0, 1.85);
+doorSpillSpot.castShadow = true;
+doorSpillSpot.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+doorSpillSpot.shadow.camera.near = 0.6;
+doorSpillSpot.shadow.camera.far = 14.0;
+doorSpillSpot.shadow.bias = -0.00035;
+doorSpillSpot.shadow.normalBias = 0.024;
+scene.add(doorSpillSpot, doorSpillSpot.target);
+
+// 4f. 司马迁肩背柔和轮廓光（Rim Light，勾勒深衣肩背与发冠层次，绝不死黑或过曝）
+const simaRimLight = new THREE.PointLight(0xa4c6ea, 4.4, 4.6, 1.52);
+simaRimLight.position.set(-0.34, ROOM_Y + 1.48, -6.18);
+scene.add(simaRimLight);
+
+/* =========================================================================
+   3. 高分辨率 Canvas PBR 回退贴图 + Nano Banana 无缝贴图异步升级
+      - 相对路径 ./textures/baorenanshu/{brick,plaster,wood}_albedo.png
+      - 实时派生 bumpMap 与 roughnessMap（去塑料感 roughness 0.76~0.94）
+   ========================================================================= */
+const TEXTURE_STATUS = { brick: 'canvas-fallback', plaster: 'canvas-fallback', wood: 'canvas-fallback' };
+
+function makeCanvasTex(w, h, draw, rep = [1, 1], srgb = true) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  draw(ctx, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = MAX_ANISO;
+  return { tex: t, canvas: cv };
+}
+
+function derivePBRMaps(source, rep, roughMin = 0.78, roughMax = 0.94, dim = 384) {
+  const c = document.createElement('canvas');
+  c.width = c.height = dim;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, dim, dim);
+  let data;
+  try {
+    data = ctx.getImageData(0, 0, dim, dim).data;
+  } catch {
+    return null;
+  }
+  const bC = document.createElement('canvas'); bC.width = bC.height = dim;
+  const rC = document.createElement('canvas'); rC.width = rC.height = dim;
+  const bCtx = bC.getContext('2d'), rCtx = rC.getContext('2d');
+  const bImg = bCtx.createImageData(dim, dim), rImg = rCtx.createImageData(dim, dim);
+  for (let i = 0; i < dim * dim; i++) {
+    const k = i * 4;
+    const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
+    const bv = clamp(Math.round(lum * 255), 0, 255);
+    const rv = clamp(Math.round(lerp(roughMax, roughMin, clamp(lum * 1.15, 0, 1)) * 255), 192, 245);
+    bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bv; bImg.data[k + 3] = 255;
+    rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rv; rImg.data[k + 3] = 255;
+  }
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  const wrap = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep[0], rep[1]);
+    t.anisotropy = MAX_ANISO;
+    t.colorSpace = THREE.NoColorSpace;
+    return t;
+  };
+  return { bumpMap: wrap(bC), roughnessMap: wrap(rC) };
+}
+
+seed(93);
+function speckle(g, w, h, n, cols, minS, maxS, alpha = 0.25) {
+  for (let i = 0; i < n; i++) {
+    g.globalAlpha = alpha * (0.4 + rnd() * 0.6);
+    g.fillStyle = cols[(rnd() * cols.length) | 0];
+    const s = minS + rnd() * (maxS - minS);
+    g.fillRect(rnd() * w, rnd() * h, s, s);
+  }
+  g.globalAlpha = 1;
+}
+
+// 回退 1：西汉风化青砖庭院与阶石
+const FB_BRICK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#4e565d'; g.fillRect(0, 0, w, h);
+  const rows = 8, cols = 4, rw = w / cols, rh = h / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * rw * 0.5;
+    for (let c = -1; c <= cols; c++) {
+      const bx = c * rw + off, by = r * rh;
+      const v = 96 + Math.floor(rnd() * 34);
+      g.fillStyle = `rgb(${v - 4},${v + 2},${v + 8})`;
+      g.fillRect(bx + 2.5, by + 2.5, rw - 5, rh - 5);
+      if (rnd() < 0.28) {
+        g.strokeStyle = 'rgba(42,46,52,0.45)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(bx + 12, by + 12); g.lineTo(bx + rw * 0.6, by + rh * 0.72); g.stroke();
+      }
+    }
+  }
+  speckle(g, w, h, 8200, ['#434b52', '#86909a', '#5f676e', '#767a74'], 1, 3.6, 0.28);
+}, [7.5, 7.5]);
+
+// 回退 2：古旧书斋灰白抹灰壁
+const FB_PLASTER = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#bdb8ad'; g.fillRect(0, 0, w, h);
+  speckle(g, w, h, 8500, ['#ccc7bc', '#9c968b', '#8d8b83', '#d5d0c4'], 2, 9, 0.22);
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * w, y = rnd() * h * 0.45, len = 70 + rnd() * 230;
+    const gr = g.createLinearGradient(x, y, x, y + len);
+    gr.addColorStop(0, 'rgba(88,90,84,0.22)'); gr.addColorStop(1, 'rgba(88,90,84,0)');
+    g.fillStyle = gr; g.fillRect(x, y, 5 + rnd() * 14, len);
+  }
+  g.strokeStyle = 'rgba(78,74,66,0.34)'; g.lineWidth = 1;
+  for (let i = 0; i < 24; i++) {
+    let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 24; y += 8 + rnd() * 20; g.lineTo(x, y); }
+    g.stroke();
+  }
+}, [2.4, 1.2]);
+
+// 回退 3：暗沉汉木廊柱与漆案
+const FB_WOOD = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#523b2c'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) {
+    const x = rnd() * w;
+    g.strokeStyle = rnd() < 0.56 ? 'rgba(34,23,16,0.44)' : 'rgba(116,86,62,0.32)';
+    g.lineWidth = 1 + rnd() * 2.5;
+    g.beginPath(); g.moveTo(x, 0);
+    g.bezierCurveTo(x + (rnd() - 0.5) * 12, h * 0.35, x + (rnd() - 0.5) * 12, h * 0.7, x + (rnd() - 0.5) * 6, h);
+    g.stroke();
+  }
+  speckle(g, w, h, 3800, ['#34241a', '#7c604a', '#644e3d'], 1, 3, 0.24);
+}, [1.5, 1.5]);
+
+// 专用贴图 4：西汉筒瓦黛瓦
+const TEX_TILE = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#435060'; g.fillRect(0, 0, w, h);
+  const cols = 16, cw = w / cols;
+  for (let c = 0; c < cols; c++) {
+    const x = c * cw;
+    const gr = g.createLinearGradient(x, 0, x + cw, 0);
+    gr.addColorStop(0, '#2c3644'); gr.addColorStop(0.28, '#506072');
+    gr.addColorStop(0.56, '#5c6d80'); gr.addColorStop(0.88, '#323e4d'); gr.addColorStop(1, '#26303c');
+    g.fillStyle = gr; g.fillRect(x, 0, cw, h);
+  }
+  for (let y = 0; y < h; y += 28) {
+    g.fillStyle = 'rgba(20,28,38,0.36)'; g.fillRect(0, y, w, 3);
+    g.fillStyle = 'rgba(130,148,166,0.12)'; g.fillRect(0, y + 3, w, 2);
+  }
+  speckle(g, w, h, 4600, ['#2b3440', '#6d7c8f', '#526056'], 1, 4, 0.22);
+}, [7.5, 3.2]);
+
+// 专用贴图 5：《史记》展开竹简长卷墨书（隶书意象 + 三道麻绳编联）
+const TEX_BAMBOO_SCROLL = makeCanvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = '#b99c6b'; g.fillRect(0, 0, w, h);
+  const slips = 28, sw = w / slips;
+  for (let i = 0; i < slips; i++) {
+    const x = i * sw;
+    const shade = (rnd() - 0.5) * 18;
+    g.fillStyle = `rgb(${188 + shade},${158 + shade},${106 + shade})`;
+    g.fillRect(x + 1.1, 0, sw - 2.2, h);
+    g.fillStyle = 'rgba(62,46,26,0.55)';
+    g.fillRect(x, 0, 1.3, h);
+    // 竹节微痕
+    if (rnd() < 0.6) {
+      const ny = 42 + rnd() * (h - 84);
+      g.fillStyle = 'rgba(118,92,54,0.34)';
+      g.fillRect(x + 1.5, ny, sw - 3, 2.5);
+    }
+    // 汉代墨书隶书字列
+    g.fillStyle = 'rgba(34,26,20,0.78)';
+    for (let y = 26; y < h - 24; y += 13) {
+      if (rnd() < 0.16) continue;
+      const cx = x + sw * 0.5;
+      g.fillRect(cx - 4.2, y, 8.4, 1.8);
+      g.fillRect(cx - 2.6, y + 3.2, 5.2, 1.8);
+      g.fillRect(cx - 3.6, y + 6.4, 7.2, 1.7);
+      if (rnd() < 0.5) g.fillRect(cx - 0.8, y - 1, 1.6, 8.5);
+    }
+  }
+  // 三道编联麻绳（上、中、下）
+  [20, h * 0.5, h - 20].forEach(ry => {
+    g.fillStyle = '#6f5a3e'; g.fillRect(0, ry - 3, w, 6);
+    g.strokeStyle = 'rgba(36,26,16,0.55)'; g.lineWidth = 1.2;
+    for (let x = 0; x < w; x += sw) {
+      g.beginPath(); g.moveTo(x, ry - 3); g.lineTo(x + sw * 0.5, ry + 3); g.stroke();
+    }
+  });
+}, [1, 1]);
+
+// 专用贴图 6：捆扎竹简卷纹理（纵向简片与中段麻绳）
+const TEX_BAMBOO_ROLL = makeCanvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#ae9260'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 12) {
+    const sh = (rnd() - 0.5) * 20;
+    g.fillStyle = `rgb(${176 + sh},${146 + sh},${96 + sh})`;
+    g.fillRect(x + 1, 0, 10, h);
+    g.fillStyle = 'rgba(54,40,22,0.52)';
+    g.fillRect(x, 0, 1.2, h);
+  }
+  // 两道粗麻绳捆束
+  [h * 0.30, h * 0.70].forEach(ry => {
+    g.fillStyle = '#5e4b34'; g.fillRect(0, ry - 6, w, 12);
+    g.strokeStyle = 'rgba(210,186,142,0.28)'; g.lineWidth = 1.4;
+    for (let x = 0; x < w; x += 8) {
+      g.beginPath(); g.moveTo(x, ry - 5); g.lineTo(x + 5, ry + 5); g.stroke();
+    }
+  });
+}, [1, 1]);
+
+// 专用贴图 7：全哑光汉代深衣粗麻布料
+const TEX_CLOTH = makeCanvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#a8a59e'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < w; i += 2) {
+    g.fillStyle = `rgba(54,52,48,${0.05 + rnd() * 0.08})`;
+    g.fillRect(i, 0, 1, h); g.fillRect(0, i, w, 1);
+  }
+  speckle(g, w, h, 2600, ['#848078', '#c6c2b8', '#6e6c66'], 1, 2.5, 0.26);
+}, [3, 3]);
+
+// 专用贴图 8：汉代苇席纹理
+const TEX_MAT = makeCanvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#8b7a58'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 6) {
+    g.fillStyle = (y % 12 === 0) ? 'rgba(176,154,110,0.42)' : 'rgba(92,78,52,0.42)';
+    g.fillRect(0, y, w, 4);
+  }
+  for (let x = 0; x < w; x += 16) {
+    g.fillStyle = 'rgba(64,52,34,0.24)';
+    g.fillRect(x, 0, 2, h);
+  }
+}, [4, 4]);
+
+// 专用贴图 9：古柏苍劲老树皮
+const TEX_BARK = makeCanvasTex(256, 512, (g, w, h) => {
+  g.fillStyle = '#5c524a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) {
+    let x = rnd() * w;
+    g.strokeStyle = rnd() < 0.58 ? 'rgba(32,27,24,0.50)' : 'rgba(134,126,116,0.34)';
+    g.lineWidth = 1.2 + rnd() * 3.0;
+    g.beginPath(); g.moveTo(x, 0);
+    for (let y = 0; y <= h; y += 16) { x += (rnd() - 0.5) * 6; g.lineTo(x, y); }
+    g.stroke();
+  }
+  speckle(g, w, h, 2600, ['#38302a', '#8c8378', '#546452'], 1, 3, 0.24);
+}, [2, 2]);
+
+// 专用贴图 10：古柏柔和半透明针叶贴片簇（绝非球体/圆锥玩具树）
+const TEX_CYPRESS_NEEDLE = makeCanvasTex(256, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  // 细枝骨架
+  g.strokeStyle = 'rgba(62,52,44,0.90)'; g.lineWidth = 2.4;
+  for (let b = 0; b < 5; b++) {
+    const ang = -Math.PI * 0.5 + (b - 2) * 0.42;
+    const ex = 128 + Math.cos(ang) * (84 + rnd() * 26);
+    const ey = 232 + Math.sin(ang) * (150 + rnd() * 44);
+    g.beginPath(); g.moveTo(128, 244);
+    g.quadraticCurveTo(128 + (b - 2) * 20, 152, ex, ey);
+    g.stroke();
+  }
+  // 柏叶鳞片针叶簇（深苍翠与寒灰绿交替）
+  for (let i = 0; i < 165; i++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 94;
+    const lx = 128 + Math.cos(a) * r, ly = 112 + Math.sin(a) * r * 0.86;
+    const rot = -Math.PI * 0.5 + (rnd() - 0.5) * 1.9;
+    const len = 14 + rnd() * 14;
+    g.save(); g.translate(lx, ly); g.rotate(rot);
+    const tone = rnd();
+    g.strokeStyle = tone < 0.48 ? 'rgba(92,118,96,0.92)'
+      : tone < 0.80 ? 'rgba(72,96,82,0.90)'
+      : 'rgba(128,136,104,0.88)';
+    g.lineWidth = 2.4 + rnd() * 1.4;
+    g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-len * 0.5, 0); g.lineTo(len * 0.5, 0); g.stroke();
+    // 两侧羽状细小柏针
+    g.lineWidth = 1.4;
+    for (let s = -len * 0.3; s <= len * 0.35; s += 4.5) {
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(s + 3.5, -4.5); g.stroke();
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(s + 3.5, 4.5); g.stroke();
+    }
+    g.restore();
+  }
+}, [1, 1]);
+
+// 专用贴图 11：凿面整块青石（石阶、台基压顶、柱础、树池）
+const TEX_SLAB = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#848e99'; g.fillRect(0, 0, w, h);
+  speckle(g, w, h, 9000, ['#6a7480', '#9da8b3', '#606b6a', '#919aa4', '#55606b'], 1, 5, 0.28);
+  g.strokeStyle = 'rgba(66,74,82,0.16)'; g.lineWidth = 1.2;
+  for (let i = 0; i < 380; i++) {
+    const x = rnd() * w, y = rnd() * h, l = 8 + rnd() * 20;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (rnd() - 0.5) * 4); g.stroke();
+  }
+}, [1.4, 1.4]);
+
+// 专用贴图 12：院外关中寒土地表
+const TEX_GROUND = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#53626d'; g.fillRect(0, 0, w, h);
+  speckle(g, w, h, 10000, ['#42505c', '#687882', '#5b665d', '#3e4a56', '#728088'], 1, 5, 0.30);
+}, [44, 44]);
+
+// 专用贴图 13：柔和粒子径向贴图（油灯晕光 / 炭烟）
+const TEX_SOFT = makeCanvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(0.72, 'rgba(255,255,255,0.14)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}, [1, 1], false).tex;
+
+// 专用贴图 14：门楣古朴木匾“太史公室”
+const TEX_PLAQUE = makeCanvasTex(512, 160, (g, w, h) => {
+  g.fillStyle = '#402f22'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#927250'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
+  g.strokeStyle = 'rgba(218,188,134,0.62)'; g.lineWidth = 2.5; g.strokeRect(20, 20, w - 40, h - 40);
+  g.fillStyle = '#ecd8ac';
+  g.font = '600 68px "Noto Serif SC", "Songti SC", "STSong", serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('太 史 公 室', w * 0.5, h * 0.53);
+}, [1, 1]);
+
+/* =========================================================================
+   4. 防塑料感 PBR 材质库（roughness 0.76~0.94 + bumpScale + 墙脚转角 AO）
+   ========================================================================= */
+const brickPBR = derivePBRMaps(FB_BRICK.canvas, [7.5, 7.5], 0.80, 0.94);
+const plasterPBR = derivePBRMaps(FB_PLASTER.canvas, [2.4, 1.2], 0.84, 0.94);
+const woodPBR = derivePBRMaps(FB_WOOD.canvas, [1.5, 1.5], 0.78, 0.92);
+const tilePBR = derivePBRMaps(TEX_TILE.canvas, [7.5, 3.2], 0.82, 0.92);
+const barkPBR = derivePBRMaps(TEX_BARK.canvas, [2, 2], 0.86, 0.94);
+const slabPBR = derivePBRMaps(TEX_SLAB.canvas, [1.4, 1.4], 0.84, 0.94);
+
+// 庭院青砖地坪（注入转角与台基边缘 AO 压暗）
+const courtyardBrickMat = new THREE.MeshStandardMaterial({
+  map: FB_BRICK.tex,
+  bumpMap: brickPBR?.bumpMap || null, bumpScale: 0.14,
+  roughnessMap: brickPBR?.roughnessMap || null, roughness: 0.89, metalness: 0.0,
+  color: 0xc8d0da,
+});
+courtyardBrickMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float dW = smoothstep(0.0, 1.5, vWP.x + 11.4);
+      float dE = smoothstep(0.0, 1.5, 11.4 - vWP.x);
+      float dS = smoothstep(0.0, 1.5, 11.4 - vWP.z);
+      float dPlinth = smoothstep(0.0, 1.25, vWP.z + 1.65);
+      float ao = mix(0.64, 1.0, min(min(dW, dE), min(dS, dPlinth)));
+      diffuseColor.rgb *= ao;`);
+};
+
+// 宫墙青砖（带墙脚返潮 AO 压暗）
+const palaceBrickMat = new THREE.MeshStandardMaterial({
+  map: FB_BRICK.tex.clone(),
+  bumpMap: brickPBR?.bumpMap?.clone() || null, bumpScale: 0.16,
+  roughnessMap: brickPBR?.roughnessMap?.clone() || null, roughness: 0.90, metalness: 0.0,
+  color: 0xb0bac6,
+});
+[palaceBrickMat.map, palaceBrickMat.bumpMap, palaceBrickMat.roughnessMap].forEach(t => {
+  if (t) { t.repeat.set(5.2, 1.8); t.needsUpdate = true; }
+});
+palaceBrickMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float baseAO = mix(0.68, 1.0, smoothstep(0.0, 1.1, vWP.y));
+      diffuseColor.rgb *= baseAO;`);
+};
+
+// 书斋室内青砖地面
+const roomFloorMat = new THREE.MeshStandardMaterial({
+  map: FB_BRICK.tex.clone(),
+  bumpMap: brickPBR?.bumpMap?.clone() || null, bumpScale: 0.12,
+  roughnessMap: brickPBR?.roughnessMap?.clone() || null, roughness: 0.87, metalness: 0.0,
+  color: 0xb6b4ae,
+});
+[roomFloorMat.map, roomFloorMat.bumpMap, roomFloorMat.roughnessMap].forEach(t => {
+  if (t) { t.repeat.set(4.5, 3.0); t.needsUpdate = true; }
+});
+
+// 抹灰墙壁材质（带墙脚与转角 AO 压暗）
+function makePlasterMat(rx = 2.4, ry = 1.2, tint = 0xe4dfd4) {
+  const m = new THREE.MeshStandardMaterial({
+    map: FB_PLASTER.tex.clone(),
+    bumpMap: plasterPBR?.bumpMap?.clone() || null, bumpScale: 0.15,
+    roughnessMap: plasterPBR?.roughnessMap?.clone() || null, roughness: 0.92, metalness: 0.0,
+    color: tint,
+  });
+  [m.map, m.bumpMap, m.roughnessMap].forEach(t => {
+    if (t) { t.repeat.set(rx, ry); t.needsUpdate = true; }
+  });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float baseAO = mix(0.72, 1.0, smoothstep(0.42, 1.35, vWP.y));
+        float topAO = mix(0.80, 1.0, smoothstep(3.95, 3.25, vWP.y));
+        diffuseColor.rgb *= baseAO * topAO;`);
+  };
+  return m;
+}
+
+const MAT = {
+  plasterOuter: makePlasterMat(2.4, 1.1, 0xe2ded4),
+  plasterInner: makePlasterMat(2.2, 1.2, 0xd8cfc0),
+  wood: new THREE.MeshStandardMaterial({
+    map: FB_WOOD.tex, bumpMap: woodPBR?.bumpMap || null, bumpScale: 0.12,
+    roughnessMap: woodPBR?.roughnessMap || null, roughness: 0.84, metalness: 0.0, color: 0xc2ab94,
+  }),
+  woodDark: new THREE.MeshStandardMaterial({
+    map: FB_WOOD.tex, bumpMap: woodPBR?.bumpMap || null, bumpScale: 0.13,
+    roughnessMap: woodPBR?.roughnessMap || null, roughness: 0.86, metalness: 0.0, color: 0x9b836f,
+  }),
+  // 汉代黑漆木书案（保留细腻漆木质感，但严控 roughness >= 0.76 防塑料反光）
+  lacquerBlack: new THREE.MeshStandardMaterial({
+    map: FB_WOOD.tex, bumpMap: woodPBR?.bumpMap || null, bumpScale: 0.06,
+    roughness: 0.76, metalness: 0.06, color: 0x3b312c,
+  }),
+  lacquerCinnabar: new THREE.MeshStandardMaterial({
+    color: 0x7b2d22, roughness: 0.78, metalness: 0.04,
+  }),
+  tile: new THREE.MeshStandardMaterial({
+    map: TEX_TILE.tex, bumpMap: tilePBR?.bumpMap || null, bumpScale: 0.22,
+    roughnessMap: tilePBR?.roughnessMap || null, roughness: 0.87, metalness: 0.0, color: 0x8a9db4,
+  }),
+  stone: new THREE.MeshStandardMaterial({
+    map: TEX_SLAB.tex, bumpMap: slabPBR?.bumpMap || null, bumpScale: 0.14,
+    roughnessMap: slabPBR?.roughnessMap || null, roughness: 0.90, metalness: 0.0, color: 0xb2bcc8,
+  }),
+  stoneDark: new THREE.MeshStandardMaterial({
+    map: TEX_SLAB.tex, bumpMap: slabPBR?.bumpMap || null, bumpScale: 0.15,
+    roughnessMap: slabPBR?.roughnessMap || null, roughness: 0.92, metalness: 0.0, color: 0x8b97a4,
+  }),
+  windowPaper: new THREE.MeshStandardMaterial({
+    map: TEX_CLOTH.tex, color: 0xf4ddb2, emissive: 0xffa040, emissiveIntensity: 0.92,
+    roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide,
+  }),
+  // 司马迁深衣织物（全哑光 roughness 0.88~0.94）
+  robeMain: new THREE.MeshStandardMaterial({ map: TEX_CLOTH.tex, color: 0x73777c, roughness: 0.93, metalness: 0.0 }),
+  robeInner: new THREE.MeshStandardMaterial({ map: TEX_CLOTH.tex, color: 0xaba598, roughness: 0.92, metalness: 0.0 }),
+  robeTrim: new THREE.MeshStandardMaterial({ map: TEX_CLOTH.tex, color: 0x454952, roughness: 0.94, metalness: 0.0 }),
+  capDark: new THREE.MeshStandardMaterial({ map: TEX_CLOTH.tex, color: 0x3b4049, roughness: 0.92, metalness: 0.0 }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xa47f65, roughness: 0.90, metalness: 0.0 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x34373d, roughness: 0.92, metalness: 0.0 }),
+  // 竹简与麻绳
+  bambooScroll: new THREE.MeshStandardMaterial({ map: TEX_BAMBOO_SCROLL.tex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide }),
+  bambooRoll: new THREE.MeshStandardMaterial({ map: TEX_BAMBOO_ROLL.tex, roughness: 0.87, metalness: 0.0 }),
+  bambooEnd: new THREE.MeshStandardMaterial({ color: 0xc5a874, roughness: 0.89, metalness: 0.0 }),
+  hempRope: new THREE.MeshStandardMaterial({ color: 0x6c563a, roughness: 0.94, metalness: 0.0 }),
+  matReed: new THREE.MeshStandardMaterial({ map: TEX_MAT.tex, roughness: 0.93, metalness: 0.0 }),
+  // 青铜器（古朴氧化青铜，控制 roughness 0.76~0.80 杜绝塑料/镜面塑料感）
+  bronze: new THREE.MeshStandardMaterial({ color: 0x768877, roughness: 0.76, metalness: 0.34 }),
+  bronzeDark: new THREE.MeshStandardMaterial({ color: 0x5c6b5f, roughness: 0.80, metalness: 0.28 }),
+  inkPool: new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.76, metalness: 0.08 }),
+  ember: new THREE.MeshStandardMaterial({
+    color: 0x522014, emissive: 0xff4e16, emissiveIntensity: 2.2, roughness: 0.92, metalness: 0.0,
+  }),
+  plaque: new THREE.MeshStandardMaterial({ map: TEX_PLAQUE.tex, roughness: 0.84, metalness: 0.0 }),
+  bark: new THREE.MeshStandardMaterial({
+    map: TEX_BARK.tex, bumpMap: barkPBR?.bumpMap || null, bumpScale: 0.22,
+    roughnessMap: barkPBR?.roughnessMap || null, roughness: 0.93, metalness: 0.0, color: 0xa49b92,
+  }),
+  soil: new THREE.MeshStandardMaterial({ color: 0x4e4b47, roughness: 0.94, metalness: 0.0 }),
+  deadLeaf: new THREE.MeshStandardMaterial({ color: 0x8f7450, roughness: 0.91, metalness: 0.0, side: THREE.DoubleSide }),
+};
+
+// 古柏风动针叶簇材质
+const windU = { uTime: { value: 0 } };
+const cypressLeafMat = new THREE.MeshStandardMaterial({
+  map: TEX_CYPRESS_NEEDLE.tex,
+  alphaTest: 0.32,
+  transparent: false,
+  side: THREE.DoubleSide,
+  roughness: 0.88,
+  metalness: 0.0,
+  color: 0xa6baa2,
+  emissive: 0x16241f,
+  emissiveIntensity: 0.42,
+});
+const cypressLeafDepthMat = new THREE.MeshDepthMaterial({
+  map: TEX_CYPRESS_NEEDLE.tex,
+  alphaTest: 0.32,
+  depthPacking: THREE.RGBADepthPacking,
+});
+[cypressLeafMat, cypressLeafDepthMat].forEach((m, idx) => {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = windU.uTime;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+      #endif
+      vec4 wpos = modelMatrix * mvPosition;
+      float h = max(wpos.y - 1.4, 0.0);
+      float sway = sin(uTime * 1.12 + wpos.x * 0.65 + wpos.z * 0.55) * 0.055 * min(h * 0.26, 1.0);
+      float flut = sin(uTime * 2.9 + dot(wpos.xyz, vec3(1.3, 0.8, 1.1))) * 0.018;
+      wpos.x += sway + flut;
+      wpos.z += sway * 0.6 + flut * 0.7;
+      mvPosition = viewMatrix * wpos;
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => `baorenanshu_leaf_${idx}`;
+});
+
+// 异步加载 Nano Banana 无缝贴图（自动派生 bumpMap / roughnessMap，失败静默保留 Canvas 回退）
+function loadImg(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (location.protocol !== 'file:') img.crossOrigin = 'anonymous';
+    img.onload = () => (img.naturalWidth > 0 ? resolve(img) : reject(new Error('empty')));
+    img.onerror = () => reject(new Error('load failed'));
+    img.src = url;
+  });
+}
+function mkAlbedoTex(img, rep) {
+  const t = new THREE.Texture(img);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = MAX_ANISO;
+  t.needsUpdate = true;
+  return t;
+}
+function applyExternalPBR() {
+  const base = './textures/baorenanshu/';
+  loadImg(base + 'brick_albedo.png').then(img => {
+    [
+      [courtyardBrickMat, [7.5, 7.5], 0.80, 0.94],
+      [palaceBrickMat, [5.2, 1.8], 0.82, 0.94],
+      [roomFloorMat, [4.5, 3.0], 0.80, 0.92],
+    ].forEach(([m, rep, rMin, rMax]) => {
+      const alb = mkAlbedoTex(img, rep), pbr = derivePBRMaps(img, rep, rMin, rMax);
+      m.map = alb;
+      if (pbr) { m.bumpMap = pbr.bumpMap; m.roughnessMap = pbr.roughnessMap; }
+      m.needsUpdate = true;
+    });
+    TEXTURE_STATUS.brick = 'external-pbr';
+  }).catch(() => {});
+
+  loadImg(base + 'plaster_albedo.png').then(img => {
+    [
+      [MAT.plasterOuter, [2.4, 1.1]],
+      [MAT.plasterInner, [2.2, 1.2]],
+    ].forEach(([m, rep]) => {
+      const alb = mkAlbedoTex(img, rep), pbr = derivePBRMaps(img, rep, 0.84, 0.94);
+      m.map = alb;
+      if (pbr) { m.bumpMap = pbr.bumpMap; m.roughnessMap = pbr.roughnessMap; }
+      m.needsUpdate = true;
+    });
+    TEXTURE_STATUS.plaster = 'external-pbr';
+  }).catch(() => {});
+
+  loadImg(base + 'wood_albedo.png').then(img => {
+    const rep = [1.5, 1.5];
+    const alb = mkAlbedoTex(img, rep), pbr = derivePBRMaps(img, rep, 0.78, 0.92);
+    [MAT.wood, MAT.woodDark].forEach(m => {
+      m.map = alb;
+      if (pbr) { m.bumpMap = pbr.bumpMap; m.roughnessMap = pbr.roughnessMap; }
+      m.needsUpdate = true;
+    });
+    MAT.lacquerBlack.map = alb;
+    if (pbr) MAT.lacquerBlack.bumpMap = pbr.bumpMap;
+    MAT.lacquerBlack.needsUpdate = true;
+    TEXTURE_STATUS.wood = 'external-pbr';
+  }).catch(() => {});
+}
+applyExternalPBR();
+
+/* =========================================================================
+   5. 建模辅助工具
+   ========================================================================= */
+const _up = V3(0, 1, 0), _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _e = new THREE.Euler();
+function mk(geo, mat, x = 0, y = 0, z = 0, cast = true, recv = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast;
+  m.receiveShadow = recv;
+  return m;
+}
+function mkLimb(parent, a, b, r0, r1, mat, seg = 10, cast = true) {
+  const len = a.distanceTo(b);
+  if (len < 1e-4) return null;
+  const g = new THREE.CylinderGeometry(r1, r0, len, seg);
+  g.translate(0, len * 0.5, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.position.copy(a);
+  m.quaternion.setFromUnitVectors(_up, b.clone().sub(a).normalize());
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/* =========================================================================
+   6. 关中地形与 4 层 smooth-FBM 秦岭/长安远山（绝无锯齿黑三角与黑布孤岛）
+   ========================================================================= */
+function terrainH(x, z) {
+  const rx = Math.max(0, Math.abs(x) - 22.0);
+  const rz = Math.max(0, Math.abs(z - 1.0) - 22.0);
+  const flatMask = sstep(0.0, 38.0, Math.hypot(rx, rz));
+  const undul = (smoothFbm(x * 0.0085 + 3.7, z * 0.0085 - 2.3, 5) - 0.42) * 14.0;
+  const northLift = sstep(-28, -170, z) * 16.0;
+  const sideLift = sstep(38, 175, Math.abs(x)) * 8.0;
+  return -0.04 + flatMask * (undul + northLift + sideLift);
+}
+
+{
+  // 连续关中大地网格（半径 260m，与雾效无缝衔接，俯视绝无黑布孤岛）
+  const S = 520, N = IS_MOBILE ? 110 : 160;
+  const g = new THREE.PlaneGeometry(S, S, N, N);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    p.setY(i, terrainH(x, z));
+  }
+  g.computeVertexNormals();
+  const groundMat = new THREE.MeshStandardMaterial({
+    map: TEX_GROUND.tex,
+    roughness: 0.94,
+    metalness: 0.0,
+    color: 0x667888,
+  });
+  const groundMesh = new THREE.Mesh(g, groundMat);
+  groundMesh.receiveShadow = true;
+  scene.add(groundMesh);
+
+  // 4 层环绕式 smooth-FBM 秦岭/长安远山剪影（圆润连绵山脊，逐层柔入夜雾，绝无锯齿黑三角）
+  const ridgeLayers = [
+    { r: 96,  baseY: -4,  maxH: 26, freq: 2.2, off: 1.4, col: 0x344a66 },
+    { r: 146, baseY: -6,  maxH: 42, freq: 1.85, off: 4.9, col: 0x304765 },
+    { r: 205, baseY: -8,  maxH: 60, freq: 1.55, off: 8.6, col: 0x2f4766 },
+    { r: 276, baseY: -10, maxH: 82, freq: 1.30, off: 14.1, col: 0x355070 },
+  ];
+  ridgeLayers.forEach((L, idx) => {
+    const segs = 180;
+    const rows = 4;
+    const rg = new THREE.BufferGeometry();
+    const verts = [], indices = [];
+    for (let j = 0; j <= rows; j++) {
+      const vf = j / rows;
+      for (let i = 0; i <= segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        const cx = Math.cos(ang), cz = Math.sin(ang);
+        // 用连续圆周采样做 smoothFbm，确保 0 和 2π 首尾完全平滑闭合
+        const n1 = smoothFbm(cx * L.freq + L.off, cz * L.freq - L.off, 5);
+        const n2 = smoothFbm(cx * L.freq * 2.0 - 3.4, cz * L.freq * 2.0 + 5.1, 4);
+        const northBias = lerp(0.65, 1.32, sstep(0.55, -0.82, cz));
+        const hPeak = L.baseY + (Math.pow(clamp(n1 * 0.74 + n2 * 0.26, 0.14, 1.0), 1.28) * L.maxH) * northBias;
+        const y = lerp(L.baseY - 6, hPeak, vf);
+        const rad = L.r + (1 - vf) * 18;
+        verts.push(cx * rad, y, cz * rad);
+      }
+    }
+    const stride = segs + 1;
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * stride + i;
+        const b = a + 1;
+        const c = (j + 1) * stride + i;
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    rg.setIndex(indices);
+    rg.computeVertexNormals();
+    const rMat = new THREE.MeshStandardMaterial({
+      color: L.col,
+      roughness: 0.94,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+      emissive: new THREE.Color(L.col).multiplyScalar(0.32 + idx * 0.07),
+    });
+    scene.add(new THREE.Mesh(rg, rMat));
+  });
+}
+
+/* =========================================================================
+   7. 西汉寒庭青砖地坪与高耸肃杀宫墙（“重于泰山，轻于鸿毛”“缧绁之辱”）
+   ========================================================================= */
+{
+  const court = new THREE.Group();
+  scene.add(court);
+
+  // 寒庭青砖地坪（顶面严格 y = 0.00，厚 0.14m 嵌入地基）
+  court.add(mk(new THREE.BoxGeometry(24.0, 0.14, 24.0), courtyardBrickMat, 0, -0.07, 1.0, false, true));
+
+  // 中轴青石甬道（自书斋台阶脚 z = -0.35 延伸至南宫墙门前 z = 10.6）
+  const walkway = mk(new THREE.BoxGeometry(3.25, 0.04, 11.2), MAT.stone, 0, 0.015, 5.2, false, true);
+  court.add(walkway);
+  // 甬道两侧青石牙边条石
+  [-1.72, 1.72].forEach(ex => {
+    court.add(mk(new THREE.BoxGeometry(0.18, 0.055, 11.2), MAT.stoneDark, ex, 0.022, 5.2, true, true));
+  });
+  // 甬道横向石板微缝装饰条
+  for (let z = 0.2; z <= 10.2; z += 1.25) {
+    court.add(mk(new THREE.BoxGeometry(3.26, 0.044, 0.03), MAT.stoneDark, 0, 0.016, z, false, true));
+  }
+
+  // 汉代青砖宫墙建造辅助函数（含青石勒脚、砖墙主体、夯土压顶瓦檐与垛柱）
+  function buildPalaceWall(x, z, len, rotY, height = 3.85, thick = 0.62) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    // 青石基座勒脚（嵌地 -0.08..0.46）
+    g.add(mk(new THREE.BoxGeometry(len + 0.12, 0.54, thick + 0.14), MAT.stoneDark, 0, 0.19, 0));
+    // 厚重汉代青砖墙体
+    g.add(mk(new THREE.BoxGeometry(len, height - 0.44, thick), palaceBrickMat, 0, 0.44 + (height - 0.44) * 0.5, 0));
+    // 墙顶出檐瓦顶（双坡小黛瓦顶，严防单薄纸片墙）
+    g.add(mk(new THREE.BoxGeometry(len + 0.24, 0.14, thick + 0.28), MAT.stone, 0, height + 0.05, 0));
+    const slope = Math.atan2(0.28, thick * 0.5 + 0.22);
+    const slopeLen = Math.hypot(0.28, thick * 0.5 + 0.22);
+    [-1, 1].forEach(s => {
+      const cap = mk(new THREE.BoxGeometry(len + 0.34, 0.08, slopeLen), MAT.tile, 0, height + 0.22, s * (thick * 0.26 + 0.10));
+      cap.rotation.x = s * slope;
+      g.add(cap);
+    });
+    g.add(mk(new THREE.BoxGeometry(len + 0.36, 0.11, 0.16), MAT.stoneDark, 0, height + 0.38, 0));
+    // 墙体附壁扶垛（增强西汉宫墙威压感）
+    const pillarCount = Math.max(2, Math.floor(len / 5.4));
+    for (let i = 0; i <= pillarCount; i++) {
+      const px = lerp(-len * 0.5 + 0.35, len * 0.5 - 0.35, i / pillarCount);
+      g.add(mk(new THREE.BoxGeometry(0.42, height - 0.1, thick + 0.20), palaceBrickMat, px, (height - 0.1) * 0.5, 0));
+    }
+    court.add(g);
+  }
+
+  // 西宫墙、东宫墙、北后高墙与南宫墙（带紧闭重门与汉代角阙）
+  buildPalaceWall(-11.8, 1.0, 23.8, Math.PI * 0.5, 4.15, 0.68);
+  buildPalaceWall( 11.8, 1.0, 23.8, Math.PI * 0.5, 4.15, 0.68);
+  buildPalaceWall(0.0, -10.9, 24.2, 0.0, 4.65, 0.72);
+  // 南宫墙分为东西两段 + 中央肃杀紧闭宫门（略矮 3.35m 兼顾威压与高视点通透）
+  buildPalaceWall(-6.8, 12.6, 10.2, 0.0, 3.35, 0.64);
+  buildPalaceWall( 6.8, 12.6, 10.2, 0.0, 3.35, 0.64);
+
+  // 中央重门门洞与紧闭玄木铁钉大门（呼应“幽于粪土之中”“缧绁之辱”）
+  const gateG = new THREE.Group();
+  gateG.position.set(0, 0, 12.6);
+  court.add(gateG);
+  [-1.88, 1.88].forEach(gx => {
+    gateG.add(mk(new THREE.BoxGeometry(0.56, 3.85, 0.88), palaceBrickMat, gx, 1.925, 0));
+    gateG.add(mk(new THREE.BoxGeometry(0.66, 0.42, 0.98), MAT.stoneDark, gx, 0.21, 0));
+  });
+  gateG.add(mk(new THREE.BoxGeometry(4.45, 0.72, 0.86), palaceBrickMat, 0, 3.55, 0));
+  gateG.add(mk(new THREE.BoxGeometry(4.9, 0.18, 1.35), MAT.tile, 0, 4.02, 0));
+  gateG.add(mk(new THREE.BoxGeometry(5.0, 0.14, 0.20), MAT.stoneDark, 0, 4.18, 0));
+  // 紧闭双扇暗沉木门 + 铜门环
+  [-0.78, 0.78].forEach(dx => {
+    gateG.add(mk(new THREE.BoxGeometry(1.52, 3.12, 0.14), MAT.woodDark, dx, 1.60, 0));
+    const ring = mk(new THREE.TorusGeometry(0.11, 0.022, 8, 16), MAT.bronzeDark, dx * 0.34, 1.68, -0.09);
+    gateG.add(ring);
+  });
+
+  // 四角汉代宫阙望楼（强化西汉长安官署宫墙气象）
+  function buildHanQue(x, z, h = 5.9) {
+    const q = new THREE.Group();
+    q.position.set(x, 0, z);
+    // 夯土青砖阙台（微收分）
+    q.add(mk(new THREE.BoxGeometry(2.35, 0.55, 2.35), MAT.stoneDark, 0, 0.275, 0));
+    q.add(mk(new THREE.BoxGeometry(2.05, h - 1.6, 2.05), palaceBrickMat, 0, 0.55 + (h - 1.6) * 0.5, 0));
+    // 汉代木构斗栱腰檐与四坡阙顶
+    const eaveY = h - 1.05;
+    q.add(mk(new THREE.BoxGeometry(2.45, 0.24, 2.45), MAT.woodDark, 0, eaveY, 0));
+    const roof = mk(new THREE.ConeGeometry(2.15, 1.25, 4), MAT.tile, 0, eaveY + 0.72, 0);
+    roof.rotation.y = Math.PI * 0.25;
+    q.add(roof);
+    q.add(mk(new THREE.BoxGeometry(0.65, 0.18, 0.22), MAT.stoneDark, 0, eaveY + 1.36, 0));
+    court.add(q);
+  }
+  buildHanQue(-11.8, -10.9, 6.4);
+  buildHanQue( 11.8, -10.9, 6.4);
+  buildHanQue(-11.8,  12.6, 5.4);
+  buildHanQue( 11.8,  12.6, 5.4);
+
+  // 宫墙之外第二重远景长宫墙剪影（杜绝院外孤立感）
+  buildPalaceWall(-28.0, -19.5, 30.0, 0.18, 5.2, 0.9);
+  buildPalaceWall( 28.0, -19.5, 30.0, -0.18, 5.2, 0.9);
+}
+
+/* =========================================================================
+   8. 视觉中枢：西汉半敞木构书斋（青砖台基、暗棕木柱、汉代直棂木格门窗、黛瓦悬山顶）
+   ========================================================================= */
+{
+  const study = new THREE.Group();
+  scene.add(study);
+
+  // 1) 青砖台基（严丝合缝坐地：y = -0.08 .. 0.42，顶面即 ROOM_Y = 0.42）
+  const plinthW = 11.2, plinthD = 7.0, plinthZ = -5.10;
+  study.add(mk(new THREE.BoxGeometry(plinthW, 0.50, plinthD), palaceBrickMat, 0, 0.17, plinthZ));
+  // 台基四周青石压顶条石（避免顶面边缘粗糙）
+  study.add(mk(new THREE.BoxGeometry(plinthW + 0.16, 0.10, 0.34), MAT.stone, 0, ROOM_Y - 0.04, -1.60));
+  study.add(mk(new THREE.BoxGeometry(plinthW + 0.16, 0.10, 0.34), MAT.stone, 0, ROOM_Y - 0.04, -8.60));
+  [-5.60, 5.60].forEach(sx => {
+    study.add(mk(new THREE.BoxGeometry(0.34, 0.10, plinthD + 0.16), MAT.stone, sx, ROOM_Y - 0.04, plinthZ));
+  });
+  // 室内青砖铺地（顶面精准贴合 ROOM_Y = 0.42）
+  study.add(mk(new THREE.BoxGeometry(10.6, 0.04, 6.4), roomFloorMat, 0, ROOM_Y - 0.015, plinthZ, false, true));
+
+  // 2) 前檐三级青石台阶与垂带石（自台基前缘 z=-1.60 严丝合缝落至庭院 y=0.00）
+  for (let s = 0; s < 3; s++) {
+    const stepH = (3 - s) * (ROOM_Y / 3);
+    const stepZ = -1.36 + s * 0.42;
+    study.add(mk(new THREE.BoxGeometry(3.20, stepH + 0.06, 0.44), MAT.stone, 0, (stepH - 0.06) * 0.5, stepZ));
+  }
+  // 两侧青石垂带踏垛
+  [-1.74, 1.74].forEach(tx => {
+    const cheek = mk(new THREE.BoxGeometry(0.28, 0.46, 1.38), MAT.stoneDark, tx, 0.19, -0.92);
+    study.add(cheek);
+  });
+
+  // 3) 室内三面抹灰墙与木质墙裙（北后墙、西侧墙开直棂寒窗、东侧实墙）
+  const wallH = 3.55;
+  // 北后墙 z = -7.92
+  study.add(mk(new THREE.BoxGeometry(10.0, wallH, 0.28), MAT.plasterInner, 0, ROOM_Y + wallH * 0.5, -7.92));
+  study.add(mk(new THREE.BoxGeometry(9.9, 0.58, 0.32), MAT.woodDark, 0, ROOM_Y + 0.29, -7.90));
+  // 东侧墙 x = +4.92
+  study.add(mk(new THREE.BoxGeometry(0.28, wallH, 5.75), MAT.plasterInner, 4.92, ROOM_Y + wallH * 0.5, -5.12));
+  study.add(mk(new THREE.BoxGeometry(0.32, 0.58, 5.65), MAT.woodDark, 4.90, ROOM_Y + 0.29, -5.12));
+  // 西侧墙 x = -4.92（中段开一座汉代直棂木窗透进微冷月光）
+  study.add(mk(new THREE.BoxGeometry(0.28, wallH, 1.95), MAT.plasterOuter, -4.92, ROOM_Y + wallH * 0.5, -7.02));
+  study.add(mk(new THREE.BoxGeometry(0.28, wallH, 1.95), MAT.plasterOuter, -4.92, ROOM_Y + wallH * 0.5, -3.22));
+  study.add(mk(new THREE.BoxGeometry(0.28, 1.05, 1.90), MAT.plasterOuter, -4.92, ROOM_Y + 0.525, -5.12));
+  study.add(mk(new THREE.BoxGeometry(0.28, 1.10, 1.90), MAT.plasterOuter, -4.92, ROOM_Y + 3.00, -5.12));
+  // 西侧直棂窗框与竖棂
+  study.add(mk(new THREE.BoxGeometry(0.16, 0.08, 1.88), MAT.woodDark, -4.90, ROOM_Y + 1.06, -5.12));
+  study.add(mk(new THREE.BoxGeometry(0.16, 0.08, 1.88), MAT.woodDark, -4.90, ROOM_Y + 2.46, -5.12));
+  for (let wz = -5.92; wz <= -4.32; wz += 0.18) {
+    study.add(mk(new THREE.BoxGeometry(0.055, 1.38, 0.045), MAT.wood, -4.90, ROOM_Y + 1.76, wz));
+  }
+
+  // 4) 厚重暗棕汉木柱网（含凿面青石柱础与汉代一斗二升栌斗柱头）
+  const colXs = [-4.82, -1.72, 1.72, 4.82];
+  const colZs = [-2.35, -7.82];
+  const colH = 3.22;
+  const colBaseY = ROOM_Y + 0.12;
+  const colTopY = colBaseY + colH;
+
+  function addHanPillar(x, z, r = 0.155) {
+    // 覆盆方青石柱础（坐实 ROOM_Y）
+    study.add(mk(new THREE.BoxGeometry(0.42, 0.12, 0.42), MAT.stoneDark, x, ROOM_Y + 0.06, z));
+    study.add(mk(new THREE.CylinderGeometry(r + 0.04, r + 0.065, 0.06, 12), MAT.stone, x, ROOM_Y + 0.14, z));
+    // 暗棕木柱身
+    study.add(mk(new THREE.CylinderGeometry(r * 0.94, r, colH, 14), MAT.wood, x, colBaseY + colH * 0.5, z));
+    // 汉代栌斗与一斗二升替木
+    study.add(mk(new THREE.BoxGeometry(0.42, 0.14, 0.42), MAT.woodDark, x, colTopY + 0.06, z));
+    study.add(mk(new THREE.BoxGeometry(0.92, 0.13, 0.24), MAT.wood, x, colTopY + 0.19, z));
+    [-0.34, 0.34].forEach(dx => {
+      study.add(mk(new THREE.BoxGeometry(0.18, 0.10, 0.20), MAT.woodDark, x + dx, colTopY + 0.29, z));
+    });
+  }
+  colXs.forEach(x => colZs.forEach(z => addHanPillar(x, z)));
+  // 东西山墙中柱
+  [-4.82, 4.82].forEach(x => addHanPillar(x, -5.10, 0.14));
+
+  // 前后檐额枋、穿插枋与室内抬梁
+  study.add(mk(new THREE.BoxGeometry(10.3, 0.24, 0.22), MAT.woodDark, 0, colTopY + 0.34, -2.35));
+  study.add(mk(new THREE.BoxGeometry(10.3, 0.24, 0.22), MAT.woodDark, 0, colTopY + 0.34, -7.82));
+  [-4.82, -1.72, 1.72, 4.82].forEach(x => {
+    study.add(mk(new THREE.BoxGeometry(0.22, 0.26, 5.75), MAT.woodDark, x, colTopY + 0.26, -5.08));
+    // 内室抬梁短柱与脊檩托架
+    study.add(mk(new THREE.BoxGeometry(0.18, 0.85, 0.18), MAT.woodDark, x, colTopY + 0.78, -5.08));
+  });
+  study.add(mk(new THREE.BoxGeometry(10.5, 0.22, 0.22), MAT.wood, 0, colTopY + 1.24, -5.08));
+
+  // 5) 南立面（z = -2.35）：左右次间汉代直棂木格暖窗 + 明间半敞直棂木门
+  // 左右次间坎墙 + 直棂木格窗
+  [[-3.27, -1], [3.27, 1]].forEach(([cx, side]) => {
+    const bayW = 2.84;
+    // 抹灰坎墙（y = 0.42 .. 1.32）
+    study.add(mk(new THREE.BoxGeometry(bayW, 0.90, 0.24), MAT.plasterOuter, cx, ROOM_Y + 0.45, -2.35));
+    study.add(mk(new THREE.BoxGeometry(bayW + 0.08, 0.10, 0.30), MAT.woodDark, cx, ROOM_Y + 0.92, -2.35));
+    // 窗上横楣
+    study.add(mk(new THREE.BoxGeometry(bayW + 0.06, 0.12, 0.26), MAT.woodDark, cx, ROOM_Y + 2.74, -2.35));
+    study.add(mk(new THREE.BoxGeometry(bayW, 0.56, 0.22), MAT.plasterOuter, cx, ROOM_Y + 3.06, -2.35));
+    // 直棂木格（13根细密汉代竖棂）
+    const mullionN = 13;
+    for (let i = 0; i < mullionN; i++) {
+      const mx = lerp(cx - bayW * 0.46, cx + bayW * 0.46, i / (mullionN - 1));
+      study.add(mk(new THREE.BoxGeometry(0.048, 1.76, 0.06), MAT.wood, mx, ROOM_Y + 1.83, -2.35));
+    }
+    // 窗心三道横棂
+    [1.36, 1.83, 2.30].forEach(wy => {
+      study.add(mk(new THREE.BoxGeometry(bayW, 0.045, 0.055), MAT.woodDark, cx, ROOM_Y + wy, -2.35));
+    });
+    // 左窗覆半透暖光楮皮窗纸，右窗下半敞透出室内简架与暖意（清爽无厚重遮挡板）
+    if (side < 0) {
+      study.add(mk(new THREE.PlaneGeometry(bayW - 0.12, 1.72), MAT.windowPaper, cx, ROOM_Y + 1.83, -2.40, false, false));
+    } else {
+      study.add(mk(new THREE.PlaneGeometry(bayW - 0.12, 0.92), MAT.windowPaper, cx, ROOM_Y + 2.24, -2.40, false, false));
+    }
+  });
+
+  // 明间门框、门槛、门匾与半敞直棂木格大门（严丝合缝，绝不穿模遮挡镜头）
+  study.add(mk(new THREE.BoxGeometry(3.26, 0.11, 0.26), MAT.woodDark, 0, ROOM_Y + 0.055, -2.35)); // 门槛
+  study.add(mk(new THREE.BoxGeometry(3.32, 0.16, 0.28), MAT.woodDark, 0, ROOM_Y + 2.80, -2.35)); // 门楣
+  study.add(mk(new THREE.BoxGeometry(3.20, 0.44, 0.16), MAT.wood, 0, ROOM_Y + 3.08, -2.35));     // 门额板
+  // 门楣古朴木匾“太史公室”（略微下移，檐下与寒庭双镜皆清晰完整）
+  const plaque = mk(new THREE.BoxGeometry(1.44, 0.40, 0.07), MAT.plaque, 0, ROOM_Y + 2.94, -2.18);
+  plaque.rotation.x = 0.06;
+  study.add(plaque);
+
+  // 直棂木门扇构造函数（下部实木裙板 + 上部细密汉代直棂木格）
+  function buildLatticeDoor(hingeX, dirSign, openAngleRad) {
+    const pivot = new THREE.Group();
+    pivot.position.set(hingeX, ROOM_Y + 0.11, -2.35);
+    pivot.rotation.y = openAngleRad;
+    const dw = 1.54, dh = 2.70;
+    const cx = dirSign * dw * 0.5;
+    // 左右边梃、上下冒头与中腰板
+    pivot.add(mk(new THREE.BoxGeometry(0.09, dh, 0.075), MAT.woodDark, dirSign * 0.045, dh * 0.5, 0));
+    pivot.add(mk(new THREE.BoxGeometry(0.09, dh, 0.075), MAT.woodDark, dirSign * (dw - 0.045), dh * 0.5, 0));
+    pivot.add(mk(new THREE.BoxGeometry(dw, 0.11, 0.075), MAT.woodDark, cx, 0.055, 0));
+    pivot.add(mk(new THREE.BoxGeometry(dw, 0.11, 0.075), MAT.woodDark, cx, dh - 0.055, 0));
+    pivot.add(mk(new THREE.BoxGeometry(dw, 0.10, 0.075), MAT.woodDark, cx, 0.96, 0));
+    // 下部实木裙板
+    pivot.add(mk(new THREE.BoxGeometry(dw - 0.16, 0.84, 0.045), MAT.wood, cx, 0.50, 0));
+    // 上部直棂木格
+    const bars = 8;
+    for (let i = 1; i < bars; i++) {
+      const bx = dirSign * lerp(0.10, dw - 0.10, i / bars);
+      pivot.add(mk(new THREE.BoxGeometry(0.038, dh - 1.06, 0.048), MAT.wood, bx, 0.98 + (dh - 1.06) * 0.5, 0));
+    }
+    [1.46, 2.02].forEach(hy => {
+      pivot.add(mk(new THREE.BoxGeometry(dw - 0.14, 0.036, 0.044), MAT.woodDark, cx, hy, 0));
+    });
+    // 青铜门环铺首
+    pivot.add(mk(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 10).rotateX(Math.PI * 0.5), MAT.bronze, dirSign * (dw - 0.22), 1.18, 0.045));
+    study.add(pivot);
+  }
+  // 左门向内大敞 78°，右门向内半敞 64°，既呈现“门窗半敞”意境，又让内室书案、司马迁与竹简山一览无余
+  buildLatticeDoor(-1.58,  1,  1.36);
+  buildLatticeDoor( 1.58, -1, -1.12);
+
+  // 6) 西汉悬山黛瓦屋顶（出檐深远，带外露木椽与汉代云纹圆瓦当）
+  const roofW = 12.15, ridgeZ = -5.10, ridgeY = 5.42;
+  const eaveSouthZ = -1.18, eaveNorthZ = -9.02, eaveY = 3.58;
+  const halfRun = eaveSouthZ - ridgeZ; // 3.92
+  const rise = ridgeY - eaveY;         // 1.84
+  const slopeLen = Math.hypot(halfRun, rise) + 0.18;
+  const slopeAngle = Math.atan2(rise, halfRun);
+
+  // 南坡与北坡屋面
+  [1, -1].forEach(s => {
+    const rMesh = mk(new THREE.BoxGeometry(roofW, 0.14, slopeLen), MAT.tile, 0, (ridgeY + eaveY) * 0.5, ridgeZ + s * halfRun * 0.5);
+    rMesh.rotation.x = s * slopeAngle;
+    study.add(rMesh);
+  });
+  // 东西山墙三角博风墙（严密封口，避免屋顶下露白缝）
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-halfRun + 0.35, 0);
+  gableShape.lineTo(halfRun - 0.35, 0);
+  gableShape.lineTo(0, rise - 0.04);
+  gableShape.closePath();
+  const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.24, bevelEnabled: false });
+  gableGeo.rotateY(Math.PI * 0.5);
+  [-4.92, 4.68].forEach(gx => {
+    study.add(mk(gableGeo, MAT.plasterOuter, gx, eaveY + 0.12, ridgeZ));
+  });
+  // 正脊与西汉简洁鸱尾脊端
+  study.add(mk(new THREE.BoxGeometry(roofW + 0.18, 0.26, 0.28), MAT.stoneDark, 0, ridgeY + 0.10, ridgeZ));
+  study.add(mk(new THREE.BoxGeometry(roofW + 0.28, 0.09, 0.36), MAT.stone, 0, ridgeY + 0.24, ridgeZ));
+  [-roofW * 0.5 - 0.04, roofW * 0.5 + 0.04].forEach(rx => {
+    const fin = mk(new THREE.BoxGeometry(0.18, 0.44, 0.24), MAT.stoneDark, rx, ridgeY + 0.30, ridgeZ);
+    fin.rotation.z = rx < 0 ? 0.16 : -0.16;
+    study.add(fin);
+  });
+
+  // 南廊檐外露木椽（InstancedMesh）
+  const rafterN = 28;
+  const rafters = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.09, 2.25), MAT.woodDark, rafterN);
+  for (let i = 0; i < rafterN; i++) {
+    const x = lerp(-5.75, 5.75, i / (rafterN - 1));
+    _q.setFromEuler(_e.set(slopeAngle - 0.02, 0, 0));
+    _m4.compose(V3(x, eaveY + 0.34, -2.16), _q, V3(1, 1, 1));
+    rafters.setMatrixAt(i, _m4);
+  }
+  rafters.instanceMatrix.needsUpdate = true;
+  rafters.castShadow = true; rafters.receiveShadow = true;
+  study.add(rafters);
+
+  // 南檐口汉代圆瓦当（InstancedMesh）
+  const wadangN = 34;
+  const wadangGeo = new THREE.CylinderGeometry(0.082, 0.082, 0.08, 10);
+  wadangGeo.rotateX(Math.PI * 0.5);
+  const wadang = new THREE.InstancedMesh(wadangGeo, MAT.stoneDark, wadangN);
+  for (let i = 0; i < wadangN; i++) {
+    const x = lerp(-5.95, 5.95, i / (wadangN - 1));
+    _m4.compose(V3(x, eaveY - 0.02, eaveSouthZ + 0.02), new THREE.Quaternion(), V3(1, 1, 1));
+    wadang.setMatrixAt(i, _m4);
+  }
+  wadang.instanceMatrix.needsUpdate = true;
+  study.add(wadang);
+}
+
+/* =========================================================================
+   9. 书斋陈设：《史记》黑漆木书案、青铜雁鱼油灯、炭火铜熏炉、青铜砚台与毛笔架、
+      堆叠如山的系麻绳《史记》竹简、后壁高大简牍架与藏书木匣
+   ========================================================================= */
+let lampFlameMesh = null, lampHaloSprite = null, emberGlowMesh = null;
+const smokeParticles = [];
+
+{
+  const interior = new THREE.Group();
+  scene.add(interior);
+
+  // 1) 室内宽大苇席（铺于书案与司马迁席地而坐处，严格贴地 y = ROOM_Y）
+  interior.add(mk(new THREE.BoxGeometry(3.85, 0.026, 2.75), MAT.matReed, 0.0, ROOM_Y + 0.013, -4.92, false, true));
+  // 苇席暗棕布缘
+  interior.add(mk(new THREE.BoxGeometry(3.92, 0.022, 2.82), MAT.woodDark, 0.0, ROOM_Y + 0.011, -4.92, false, true));
+
+  // 2) 低矮宽大西汉黑漆木书案（黑漆朱边，案面 DESK_Y = 0.82）
+  const desk = new THREE.Group();
+  desk.position.set(0.0, ROOM_Y + 0.026, -4.80);
+  interior.add(desk);
+  const deskW = 2.18, deskD = 0.98, deskH = 0.374; // top = ROOM_Y + 0.026 + 0.374 = 0.82
+  // 漆案桌面 + 汉代经典朱漆压边
+  desk.add(mk(new THREE.BoxGeometry(deskW, 0.052, deskD), MAT.lacquerBlack, 0, deskH - 0.026, 0));
+  desk.add(mk(new THREE.BoxGeometry(deskW + 0.014, 0.018, deskD + 0.014), MAT.lacquerCinnabar, 0, deskH - 0.044, 0));
+  // 案下束腰与牙板
+  desk.add(mk(new THREE.BoxGeometry(deskW - 0.16, 0.06, deskD - 0.14), MAT.lacquerBlack, 0, deskH - 0.08, 0));
+  // 汉式厚重四足与两侧横枨（稳稳落于苇席之上）
+  [[-0.94, -0.38], [0.94, -0.38], [-0.94, 0.38], [0.94, 0.38]].forEach(([lx, lz]) => {
+    desk.add(mk(new THREE.BoxGeometry(0.11, deskH - 0.05, 0.10), MAT.lacquerBlack, lx, (deskH - 0.05) * 0.5, lz));
+    desk.add(mk(new THREE.BoxGeometry(0.13, 0.045, 0.12), MAT.lacquerCinnabar, lx, 0.0225, lz));
+  });
+  [-0.94, 0.94].forEach(lx => {
+    desk.add(mk(new THREE.BoxGeometry(0.06, 0.06, deskD - 0.18), MAT.lacquerBlack, lx, 0.11, 0));
+  });
+
+  // 3) 案头展开的《史记》竹简长卷（置于司马迁正前方，左端卷起，右侧摊平书写）
+  const unrolled = new THREE.Group();
+  unrolled.position.set(0.02, DESK_Y + 0.006, -4.84);
+  interior.add(unrolled);
+  // 摊平主体竹简片组
+  unrolled.add(mk(new THREE.BoxGeometry(0.76, 0.010, 0.34), MAT.bambooScroll, 0.04, 0.005, 0, true, true));
+  // 左端卷起的螺旋简轴（多圈细节 + 麻绳）
+  const coil = mk(new THREE.CylinderGeometry(0.036, 0.036, 0.35, 14), MAT.bambooRoll, -0.35, 0.036, 0);
+  coil.rotation.x = Math.PI * 0.5;
+  unrolled.add(coil);
+  // 右端微翘竹简边沿
+  const curl = mk(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 10), MAT.bambooRoll, 0.43, 0.018, 0);
+  curl.rotation.x = Math.PI * 0.5;
+  unrolled.add(curl);
+  // 三道立体的横向编联麻绳
+  [-0.12, 0.0, 0.12].forEach(rz => {
+    unrolled.add(mk(new THREE.BoxGeometry(0.78, 0.013, 0.010), MAT.hempRope, 0.04, 0.008, rz, false, false));
+  });
+
+  // 4) 西汉青铜雁鱼油灯（置于漆案左前角 x = -0.56, z = -4.56，柔和照亮司马迁与竹简）
+  const lampG = new THREE.Group();
+  lampG.position.set(-0.56, DESK_Y, -4.56);
+  lampG.rotation.y = 0.88;
+  interior.add(lampG);
+  // 青铜椭圆底座与雁足
+  lampG.add(mk(new THREE.CylinderGeometry(0.075, 0.090, 0.024, 16), MAT.bronzeDark, 0, 0.012, 0));
+  [-0.026, 0.026].forEach(fx => {
+    lampG.add(mk(new THREE.CylinderGeometry(0.010, 0.013, 0.068, 8), MAT.bronze, fx, 0.056, -0.02));
+  });
+  // 肥润青铜大雁身躯与收拢双翼
+  const gooseBody = mk(new THREE.SphereGeometry(0.074, 16, 12), MAT.bronze, 0, 0.128, -0.02);
+  gooseBody.scale.set(0.86, 0.78, 1.38);
+  lampG.add(gooseBody);
+  const gooseTail = mk(new THREE.ConeGeometry(0.036, 0.08, 10), MAT.bronzeDark, 0, 0.132, -0.115);
+  gooseTail.rotation.x = -Math.PI * 0.42;
+  lampG.add(gooseTail);
+  // 优雅弯曲的雁颈（TubeGeometry）
+  const neckCurve = new THREE.CatmullRomCurve3([
+    V3(0, 0.16, 0.05), V3(0, 0.25, 0.08), V3(0, 0.34, 0.04), V3(0, 0.37, 0.09),
+  ]);
+  lampG.add(mk(new THREE.TubeGeometry(neckCurve, 14, 0.019, 10, false), MAT.bronze));
+  // 雁首与衔鱼灯罩导烟管
+  lampG.add(mk(new THREE.SphereGeometry(0.028, 12, 10), MAT.bronze, 0, 0.372, 0.10));
+  const fishCurve = new THREE.CatmullRomCurve3([
+    V3(0, 0.365, 0.12), V3(0, 0.385, 0.18), V3(0, 0.34, 0.22), V3(0, 0.295, 0.19),
+  ]);
+  lampG.add(mk(new THREE.TubeGeometry(fishCurve, 12, 0.024, 10, false), MAT.bronzeDark));
+  // 旋转青铜灯盘与半圆弧挡风灯罩（灯焰位于灯盘中心）
+  const panPos = V3(0, 0.24, 0.15);
+  lampG.add(mk(new THREE.CylinderGeometry(0.076, 0.058, 0.028, 18), MAT.bronze, panPos.x, panPos.y, panPos.z));
+  lampG.add(mk(new THREE.CylinderGeometry(0.015, 0.018, 0.10, 8), MAT.bronzeDark, panPos.x, 0.19, panPos.z));
+  // 半围弧形青铜灯罩（朝司马迁与镜头方向敞开，挡住背侧）
+  const shadeGeo = new THREE.CylinderGeometry(0.072, 0.072, 0.088, 16, 1, true, Math.PI * 0.72, Math.PI * 0.92);
+  lampG.add(mk(shadeGeo, MAT.bronzeDark, panPos.x, panPos.y + 0.052, panPos.z, false, true));
+  // 跳动灯芯暖金火苗与柔光晕
+  const flameGeo = new THREE.ConeGeometry(0.020, 0.078, 10);
+  flameGeo.translate(0, 0.039, 0);
+  lampFlameMesh = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  lampFlameMesh.position.set(panPos.x, panPos.y + 0.015, panPos.z);
+  lampG.add(lampFlameMesh);
+  lampHaloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: TEX_SOFT, color: 0xffb24c, transparent: true, opacity: 0.76,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  lampHaloSprite.scale.set(0.62, 0.62, 1);
+  lampHaloSprite.position.set(panPos.x, panPos.y + 0.06, panPos.z);
+  lampG.add(lampHaloSprite);
+
+  // 5) 青铜三足圆砚、墨锭与青铜水盂（案右中 x = +0.52, z = -4.92）
+  const inkG = new THREE.Group();
+  inkG.position.set(0.52, DESK_Y, -4.92);
+  interior.add(inkG);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    inkG.add(mk(new THREE.CylinderGeometry(0.012, 0.008, 0.032, 8), MAT.bronzeDark, Math.cos(a) * 0.068, 0.016, Math.sin(a) * 0.068));
+  }
+  inkG.add(mk(new THREE.CylinderGeometry(0.095, 0.088, 0.026, 20), MAT.bronze, 0, 0.040, 0));
+  inkG.add(mk(new THREE.CylinderGeometry(0.072, 0.072, 0.008, 18), MAT.inkPool, 0, 0.051, 0, false, true));
+  // 墨锭斜倚砚沿
+  const inkStick = mk(new THREE.BoxGeometry(0.026, 0.016, 0.092), MAT.inkPool, 0.055, 0.058, 0.03);
+  inkStick.rotation.y = 0.55; inkStick.rotation.x = 0.14;
+  inkG.add(inkStick);
+  // 青铜小水盂
+  inkG.add(mk(new THREE.SphereGeometry(0.042, 14, 10), MAT.bronze, 0.15, 0.032, -0.04));
+
+  // 6) 汉木毛笔架与三支悬笔（x = +0.76, z = -5.08）
+  const rackG = new THREE.Group();
+  rackG.position.set(0.76, DESK_Y, -5.08);
+  rackG.rotation.y = -0.35;
+  interior.add(rackG);
+  rackG.add(mk(new THREE.BoxGeometry(0.26, 0.022, 0.075), MAT.woodDark, 0, 0.011, 0));
+  [-0.10, 0.10].forEach(rx => {
+    rackG.add(mk(new THREE.BoxGeometry(0.022, 0.24, 0.022), MAT.wood, rx, 0.13, 0));
+  });
+  rackG.add(mk(new THREE.BoxGeometry(0.28, 0.024, 0.024), MAT.woodDark, 0, 0.25, 0));
+  [-0.055, 0.0, 0.055].forEach((bx, idx) => {
+    const len = 0.165 - idx * 0.012;
+    rackG.add(mk(new THREE.CylinderGeometry(0.0055, 0.0048, len, 6), MAT.bambooEnd, bx, 0.24 - len * 0.5, 0));
+    rackG.add(mk(new THREE.ConeGeometry(0.007, 0.026, 6).rotateX(Math.PI), MAT.inkPool, bx, 0.24 - len - 0.012, 0));
+  });
+
+  // 7) 炭火微红青铜熏炉 / 暖炭博山炉（x = +0.76, z = -4.52，案右前，红炭微明、青烟袅袅）
+  const brG = new THREE.Group();
+  brG.position.set(0.76, DESK_Y, -4.52);
+  interior.add(brG);
+  // 承盘与三足炉身
+  brG.add(mk(new THREE.CylinderGeometry(0.115, 0.102, 0.022, 18), MAT.bronzeDark, 0, 0.011, 0));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.4;
+    brG.add(mk(new THREE.CylinderGeometry(0.014, 0.010, 0.065, 8), MAT.bronze, Math.cos(a) * 0.066, 0.052, Math.sin(a) * 0.066));
+  }
+  const brazierProf = [
+    new THREE.Vector2(0.0, 0.055), new THREE.Vector2(0.072, 0.062),
+    new THREE.Vector2(0.104, 0.105), new THREE.Vector2(0.112, 0.145),
+    new THREE.Vector2(0.096, 0.150), new THREE.Vector2(0.088, 0.112), new THREE.Vector2(0.0, 0.105),
+  ];
+  brG.add(mk(new THREE.LatheGeometry(brazierProf, 20), MAT.bronze));
+  // 炉内微红炭块堆
+  emberGlowMesh = mk(new THREE.CylinderGeometry(0.082, 0.072, 0.026, 14), MAT.ember, 0, 0.128, 0, false, false);
+  brG.add(emberGlowMesh);
+  for (let c = 0; c < 6; c++) {
+    const a = c * 1.05, r = 0.025 + (c % 2) * 0.026;
+    const ch = mk(new THREE.DodecahedronGeometry(0.018, 0), MAT.ember, Math.cos(a) * r, 0.144, Math.sin(a) * r, false, false);
+    brG.add(ch);
+  }
+  // 镂空博山炉盖微斜置旁（露炭火微红）
+  const lid = mk(new THREE.ConeGeometry(0.082, 0.095, 10), MAT.bronzeDark, 0.145, 0.048, 0.06);
+  lid.rotation.z = -0.18;
+  brG.add(lid);
+
+  // 袅袅轻烟粒子
+  const smokeMat = new THREE.SpriteMaterial({
+    map: TEX_SOFT, color: 0xbfc8d4, transparent: true, opacity: 0.24, depthWrite: false,
+  });
+  for (let i = 0; i < 16; i++) {
+    const sp = new THREE.Sprite(smokeMat.clone());
+    const phase = i / 16;
+    sp.position.set(0.76, DESK_Y + 0.18 + phase * 1.15, -4.52);
+    sp.scale.setScalar(0.12 + phase * 0.26);
+    interior.add(sp);
+    smokeParticles.push({ sp, phase, seedX: (rnd() - 0.5) * 0.06, seedZ: (rnd() - 0.5) * 0.06 });
+  }
+
+  // 8) 堆叠如山的《史记》系麻绳竹简（案头成捆堆叠 + 漆案两侧地面如山简牍堆 + 后壁高大简牍架海量藏卷）
+  // 全部使用 InstancedMesh 高性能合批，每卷精准落于案面、地面或下层简卷之上（严丝合缝，绝不悬空）
+  seed(2026);
+  const rollTransforms = [];
+  function pushRoll(x, y, z, rx, ry, rz, radius = 0.042, len = 0.34) {
+    _q.setFromEuler(_e.set(rx, ry, rz));
+    _m4.compose(V3(x, y, z), _q, V3(radius / 0.042, len / 0.34, radius / 0.042));
+    rollTransforms.push(_m4.clone());
+  }
+
+  // 辅助函数：构建金字塔式堆叠的系绳竹简堆（底部严密贴合 baseY）
+  function addBambooPyramid(cx, baseY, cz, yaw, baseCols, tiers, rollR = 0.044, rollLen = 0.35) {
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    for (let t = 0; t < tiers; t++) {
+      const cols = Math.max(1, baseCols - t);
+      const y = baseY + rollR + t * (rollR * 1.72);
+      for (let c = 0; c < cols; c++) {
+        const localX = (c - (cols - 1) * 0.5) * (rollR * 2.04) + (rnd() - 0.5) * 0.008;
+        const localZ = (rnd() - 0.5) * 0.025;
+        const wx = cx + localX * cosY + localZ * sinY;
+        const wz = cz - localX * sinY + localZ * cosY;
+        pushRoll(wx, y, wz, Math.PI * 0.5, yaw + (rnd() - 0.5) * 0.05, 0, rollR * (0.94 + rnd() * 0.12), rollLen * (0.95 + rnd() * 0.10));
+      }
+    }
+  }
+
+  // 8a. 漆案桌面上的竹简堆（左侧两叠 + 右后小叠）
+  addBambooPyramid(-0.82, DESK_Y, -4.86, 0.18, 4, 3, 0.036, 0.33);
+  addBambooPyramid(-0.74, DESK_Y, -4.52, 1.32, 3, 2, 0.034, 0.31);
+  addBambooPyramid( 0.88, DESK_Y, -4.78, -0.24, 3, 2, 0.034, 0.32);
+
+  // 8b. 漆案左侧地面“简牍山”（x = -1.68..-1.10，堆高 5 层！）
+  addBambooPyramid(-1.42, ROOM_Y + 0.026, -4.88, 0.14, 5, 5, 0.048, 0.38);
+  addBambooPyramid(-1.32, ROOM_Y + 0.026, -4.42, -0.52, 4, 4, 0.046, 0.36);
+  addBambooPyramid(-1.58, ROOM_Y + 0.026, -5.32, 0.92, 4, 4, 0.047, 0.37);
+  addBambooPyramid(-1.12, ROOM_Y + 0.026, -4.08, 0.42, 3, 3, 0.042, 0.34);
+
+  // 8c. 漆案右侧地面“简牍山”（x = +1.15..+1.78，堆高 5 层！）
+  addBambooPyramid( 1.44, ROOM_Y + 0.026, -4.96, -0.18, 5, 5, 0.048, 0.38);
+  addBambooPyramid( 1.38, ROOM_Y + 0.026, -4.46, 0.48, 4, 4, 0.046, 0.36);
+  addBambooPyramid( 1.56, ROOM_Y + 0.026, -5.42, -0.78, 4, 3, 0.045, 0.36);
+  addBambooPyramid( 1.18, ROOM_Y + 0.026, -4.04, -0.35, 3, 2, 0.042, 0.34);
+
+  // 8d. 漆案正前方地上半摊开待检的竹简卷
+  const floorScroll = mk(new THREE.BoxGeometry(0.56, 0.012, 0.30), MAT.bambooScroll, -0.46, ROOM_Y + 0.032, -4.06);
+  floorScroll.rotation.y = 0.28;
+  interior.add(floorScroll);
+  pushRoll(-0.72, ROOM_Y + 0.060, -4.14, Math.PI * 0.5, 0.28, 0, 0.034, 0.31);
+
+  // 9) 后壁与东侧壁高大古旧木质简牍架与藏书木匣（呼应“藏之名山，传之其人”）
+  function buildScrollRack(cx, cz, rotY, width = 2.35, height = 2.75, depth = 0.46, shelves = 5) {
+    const rack = new THREE.Group();
+    rack.position.set(cx, ROOM_Y, cz);
+    rack.rotation.y = rotY;
+    interior.add(rack);
+    // 四根立柱
+    const hw = width * 0.5 - 0.04, hd = depth * 0.5 - 0.04;
+    [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].forEach(([px, pz]) => {
+      rack.add(mk(new THREE.BoxGeometry(0.075, height, 0.075), MAT.woodDark, px, height * 0.5, pz));
+    });
+    // 背板条与顶部冠檐
+    rack.add(mk(new THREE.BoxGeometry(width, height - 0.16, 0.028), MAT.wood, 0, height * 0.5, -depth * 0.5 + 0.015));
+    rack.add(mk(new THREE.BoxGeometry(width + 0.12, 0.08, depth + 0.08), MAT.woodDark, 0, height + 0.02, 0));
+
+    const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+    for (let s = 0; s < shelves; s++) {
+      const sy = 0.18 + s * ((height - 0.36) / (shelves - 1));
+      rack.add(mk(new THREE.BoxGeometry(width - 0.06, 0.048, depth - 0.04), MAT.wood, 0, sy, 0));
+      // 每层交替摆放系绳竹简卷束与藏书木匣
+      if (s < shelves - 1) {
+        const useChest = (s === 0) || (s === 2 && rnd() < 0.45);
+        if (useChest) {
+          for (let k = -1; k <= 1; k++) {
+            if (k === 0 && rnd() < 0.25) continue;
+            const bx = k * (width * 0.30);
+            const chest = mk(new THREE.BoxGeometry(0.56, 0.24, 0.34), MAT.woodDark, bx, sy + 0.144, 0.02);
+            rack.add(chest);
+            // 青铜匣扣与包角
+            rack.add(mk(new THREE.BoxGeometry(0.08, 0.05, 0.02), MAT.bronze, bx, sy + 0.17, 0.195, false, false));
+          }
+        } else {
+          // 密排竹简卷（世界坐标换算进 InstancedMesh）
+          const count = 13;
+          for (let i = 0; i < count; i++) {
+            const lx = lerp(-width * 0.42, width * 0.42, i / (count - 1));
+            const stackH = rnd() < 0.72 ? 2 : 1;
+            for (let lv = 0; lv < stackH; lv++) {
+              const wy = ROOM_Y + sy + 0.024 + 0.036 + lv * 0.068;
+              const wx = cx + lx * cosR + 0.02 * sinR;
+              const wz = cz - lx * sinR + 0.02 * cosR;
+              pushRoll(wx, wy, wz, Math.PI * 0.5, rotY + (rnd() - 0.5) * 0.08, 0, 0.036, 0.36);
+            }
+          }
+        }
+      }
+    }
+  }
+  // 后壁三座高大简牍架
+  buildScrollRack(-2.95, -7.42, 0.0, 2.38, 2.80, 0.48, 5);
+  buildScrollRack( 0.00, -7.42, 0.0, 2.55, 2.86, 0.48, 5);
+  buildScrollRack( 2.95, -7.42, 0.0, 2.38, 2.80, 0.48, 5);
+  // 东壁两座简牍架
+  buildScrollRack( 4.44, -5.85, -Math.PI * 0.5, 2.15, 2.68, 0.44, 5);
+  buildScrollRack( 4.44, -3.55, -Math.PI * 0.5, 2.00, 2.68, 0.44, 5);
+
+  // 案侧地上两只敞口藏书木匣（盛满待编《史记》竹简卷）
+  function buildFloorChest(cx, cz, rotY) {
+    const ch = new THREE.Group();
+    ch.position.set(cx, ROOM_Y, cz);
+    ch.rotation.y = rotY;
+    interior.add(ch);
+    ch.add(mk(new THREE.BoxGeometry(0.72, 0.04, 0.46), MAT.woodDark, 0, 0.02, 0));
+    ch.add(mk(new THREE.BoxGeometry(0.72, 0.34, 0.04), MAT.wood, 0, 0.19, -0.21));
+    ch.add(mk(new THREE.BoxGeometry(0.72, 0.34, 0.04), MAT.wood, 0, 0.19,  0.21));
+    ch.add(mk(new THREE.BoxGeometry(0.04, 0.34, 0.42), MAT.wood, -0.34, 0.19, 0));
+    ch.add(mk(new THREE.BoxGeometry(0.04, 0.34, 0.42), MAT.wood,  0.34, 0.19, 0));
+    ch.add(mk(new THREE.BoxGeometry(0.10, 0.06, 0.02), MAT.bronze, 0, 0.24, 0.235, false, false));
+    // 斜倚在旁的木匣盖
+    const lid = mk(new THREE.BoxGeometry(0.74, 0.035, 0.48), MAT.woodDark, 0, 0.20, -0.32);
+    lid.rotation.x = 1.25;
+    ch.add(lid);
+    // 匣内满满竹简卷
+    const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+    for (let row = 0; row < 2; row++) {
+      for (let i = 0; i < 6; i++) {
+        const lx = lerp(-0.24, 0.24, i / 5);
+        const wy = ROOM_Y + 0.08 + row * 0.075;
+        const wx = cx + lx * cosR;
+        const wz = cz - lx * sinR;
+        pushRoll(wx, wy, wz, Math.PI * 0.5, rotY + (rnd() - 0.5) * 0.08, 0, 0.038, 0.37);
+      }
+    }
+  }
+  buildFloorChest(-2.62, -5.65, 0.36);
+  buildFloorChest( 2.68, -5.55, -0.42);
+
+  // 合批实例化全部系麻绳竹简卷（含浅竹黄端面材质，避免侧面端面纯色穿帮）
+  const rollGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.34, 12);
+  const rollInst = new THREE.InstancedMesh(rollGeo, [MAT.bambooRoll, MAT.bambooEnd, MAT.bambooEnd], rollTransforms.length);
+  for (let i = 0; i < rollTransforms.length; i++) {
+    rollInst.setMatrixAt(i, rollTransforms[i]);
+  }
+  rollInst.instanceMatrix.needsUpdate = true;
+  rollInst.castShadow = true;
+  rollInst.receiveShadow = true;
+  interior.add(rollInst);
+}
+
+/* =========================================================================
+   10. 核心人物：司马迁伏案疾书剪影（素色暗灰汉代深衣长袍，全哑光精雕，手腕稳置案上执笔）
+   ========================================================================= */
+const simaAnim = { torso: null, rightArm: null, brush: null, head: null };
+{
+  const smq = new THREE.Group();
+  // 司马迁跪坐于漆案北侧苇席之上，略微偏转面向油灯与半敞大门
+  smq.position.set(-0.04, ROOM_Y + 0.026, -5.50);
+  smq.rotation.y = 0.06;
+  scene.add(smq);
+
+  // 1) 厚实方形草编跪坐茵席/蒲团（严丝合缝贴合苇席）
+  smq.add(mk(new THREE.CylinderGeometry(0.36, 0.40, 0.075, 22), MAT.matReed, 0, 0.037, 0));
+
+  // 2) 曲裾深衣铺地跪坐下摆（以平滑多段变形曲面雕出宽大垂坠汉袍褶皱，覆盖跪坐双腿）
+  const skirtGeo = new THREE.CylinderGeometry(0.22, 0.48, 0.37, 24, 8, false);
+  const sp = skirtGeo.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i);
+    const t = clamp((0.185 - y) / 0.37, 0, 1);
+    const ang = Math.atan2(z, x);
+    const kneeForward = Math.max(0, Math.sin(ang)) * 0.14 * t;
+    const backTuck = Math.max(0, -Math.sin(ang)) * 0.08 * t;
+    const fold = Math.sin(ang * 7.0) * 0.018 * t + Math.cos(ang * 11.0) * 0.009 * t;
+    sp.setX(i, x * (1.0 + fold));
+    sp.setZ(i, z * (1.04 + fold) + kneeForward - backTuck);
+  }
+  skirtGeo.computeVertexNormals();
+  smq.add(mk(skirtGeo, MAT.robeMain, 0, 0.215, 0.02));
+  [-0.14, 0.14].forEach(kx => {
+    const knee = mk(new THREE.SphereGeometry(0.14, 14, 10), MAT.robeMain, kx, 0.14, 0.24);
+    knee.scale.set(1.0, 0.72, 1.32);
+    smq.add(knee);
+  });
+  const hemRing = mk(new THREE.TorusGeometry(0.47, 0.020, 8, 28), MAT.robeTrim, 0, 0.036, 0.04);
+  hemRing.rotation.x = Math.PI * 0.5;
+  hemRing.scale.set(1.0, 1.12, 1.0);
+  smq.add(hemRing);
+
+  // 3) 微倾伏案的上身躯干组（pivot world y = 0.446 + 0.38 = 0.826, 前倾 0.26 rad）
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.38, 0.01);
+  torso.rotation.x = 0.26;
+  smq.add(torso);
+  simaAnim.torso = torso;
+
+  // 腰带（大带）
+  const belt = mk(new THREE.CylinderGeometry(0.205, 0.220, 0.068, 20), MAT.robeTrim, 0, 0.035, 0);
+  belt.scale.set(1.12, 1.0, 0.86);
+  torso.add(belt);
+
+  // 一体化溜肩汉服上身躯干（自然斜肩过渡，彻底杜绝积木球肩感）
+  const bodyProf = [
+    new THREE.Vector2(0.0, 0.03),
+    new THREE.Vector2(0.205, 0.05),
+    new THREE.Vector2(0.232, 0.20),
+    new THREE.Vector2(0.268, 0.39),
+    new THREE.Vector2(0.258, 0.47),
+    new THREE.Vector2(0.195, 0.54),
+    new THREE.Vector2(0.092, 0.59),
+    new THREE.Vector2(0.0, 0.60),
+  ];
+  const upperGeo = new THREE.LatheGeometry(bodyProf, 24);
+  upperGeo.scale(1.08, 1.0, 0.76);
+  torso.add(mk(upperGeo, MAT.robeMain));
+
+  // 贴身扁平汉代交领右衽领缘（贴合胸膛曲面，绝非凸出圆棒）
+  const lapelGeoL = new THREE.BoxGeometry(0.044, 0.27, 0.012);
+  const lapelL = mk(lapelGeoL, MAT.robeTrim, -0.025, 0.475, 0.190);
+  lapelL.rotation.set(-0.22, -0.10, -0.46);
+  const lapelGeoR = new THREE.BoxGeometry(0.044, 0.24, 0.012);
+  const lapelR = mk(lapelGeoR, MAT.robeTrim, 0.045, 0.495, 0.186);
+  lapelR.rotation.set(-0.24, 0.12, 0.50);
+  const innerNeck = mk(new THREE.CylinderGeometry(0.088, 0.098, 0.055, 16), MAT.robeInner, 0, 0.568, 0.028);
+  innerNeck.scale.set(1.02, 1.0, 0.92);
+  torso.add(lapelL, lapelR, innerNeck);
+
+  // 4) 司马迁头颈与素朴汉代儒帻（精雕眉骨、鼻梁、颔须与低首专注神态）
+  const headG = new THREE.Group();
+  headG.position.set(0, 0.59, 0.02);
+  headG.rotation.x = 0.24;
+  torso.add(headG);
+  simaAnim.head = headG;
+
+  headG.add(mk(new THREE.CylinderGeometry(0.054, 0.066, 0.095, 12), MAT.skin, 0, 0.03, 0));
+  const headMesh = mk(new THREE.SphereGeometry(0.114, 20, 16), MAT.skin, 0, 0.155, 0.012);
+  headMesh.scale.set(0.90, 1.08, 0.98);
+  headG.add(headMesh);
+  // 眉弓、鼻梁与清癯颌须轮廓（提升近景五官立体感，绝非平面白蛋）
+  headG.add(mk(new THREE.BoxGeometry(0.096, 0.014, 0.024), MAT.hair, 0, 0.184, 0.108));
+  const nose = mk(new THREE.ConeGeometry(0.015, 0.038, 6), MAT.skin, 0, 0.150, 0.118);
+  nose.rotation.x = Math.PI * 0.44;
+  headG.add(nose);
+  const beard = mk(new THREE.ConeGeometry(0.042, 0.072, 10), MAT.hair, 0, 0.078, 0.086);
+  beard.rotation.x = Math.PI * 0.92;
+  beard.scale.set(1.15, 1.0, 0.65);
+  headG.add(beard);
+  const hairBack = mk(new THREE.SphereGeometry(0.116, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), MAT.hair, 0, 0.172, -0.010);
+  hairBack.rotation.x = -0.34;
+  headG.add(hairBack);
+  // 流畅汉代儒生黑帻发冠（圆润包覆头顶，绝非生硬块状）
+  const capDom = mk(new THREE.SphereGeometry(0.112, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), MAT.capDark, 0, 0.195, -0.008);
+  capDom.rotation.x = -0.22;
+  capDom.scale.set(0.96, 0.85, 1.04);
+  headG.add(capDom);
+  const topKnot = mk(new THREE.CylinderGeometry(0.036, 0.048, 0.068, 14), MAT.capDark, 0, 0.272, -0.032);
+  topKnot.rotation.x = -0.24;
+  headG.add(topKnot);
+  const pin = mk(new THREE.CylinderGeometry(0.0045, 0.004, 0.145, 6), MAT.wood, 0, 0.266, -0.032);
+  pin.rotation.z = Math.PI * 0.5;
+  headG.add(pin);
+
+  // 5) 左臂与广袖（精准置于漆案竹简左缘之上 world y ≈ 0.848，绝不穿入桌面）
+  const lSleeveCurve = new THREE.CatmullRomCurve3([
+    V3(-0.22, 0.45, 0.02), V3(-0.27, 0.30, 0.24), V3(-0.21, 0.185, 0.48),
+  ]);
+  torso.add(mk(new THREE.TubeGeometry(lSleeveCurve, 14, 0.064, 12, false), MAT.robeMain));
+  // 左广袖自然垂坠的宽袖袋（高悬案沿上方）
+  const lDrape = mk(new THREE.SphereGeometry(0.095, 12, 10), MAT.robeMain, -0.24, 0.22, 0.31);
+  lDrape.scale.set(0.68, 1.18, 1.15);
+  torso.add(lDrape);
+  // 左袖口与左手掌（清晰平按竹简长卷左侧）
+  const lCuff = mk(new THREE.CylinderGeometry(0.048, 0.056, 0.042, 12), MAT.robeTrim, -0.20, 0.180, 0.495);
+  lCuff.rotation.x = Math.PI * 0.42;
+  torso.add(lCuff);
+  const lHand = mk(new THREE.SphereGeometry(0.034, 12, 8), MAT.skin, -0.18, 0.172, 0.555);
+  lHand.scale.set(1.12, 0.56, 1.48);
+  torso.add(lHand);
+
+  // 6) 右臂与广袖（手腕悬于竹简上方 world y ≈ 0.892，手指紧握毛笔，笔锋轻触简面）
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.22, 0.45, 0.02);
+  torso.add(rightArm);
+  simaAnim.rightArm = rightArm;
+
+  const rSleeveCurve = new THREE.CatmullRomCurve3([
+    V3(0.0, 0.0, 0.0), V3(0.05, -0.15, 0.23), V3(-0.06, -0.222, 0.48),
+  ]);
+  rightArm.add(mk(new THREE.TubeGeometry(rSleeveCurve, 14, 0.064, 12, false), MAT.robeMain));
+  const rDrape = mk(new THREE.SphereGeometry(0.095, 12, 10), MAT.robeMain, 0.02, -0.20, 0.30);
+  rDrape.scale.set(0.66, 1.15, 1.12);
+  rightArm.add(rDrape);
+  const rCuff = mk(new THREE.CylinderGeometry(0.046, 0.054, 0.042, 12), MAT.robeTrim, -0.062, -0.224, 0.495);
+  rCuff.rotation.x = Math.PI * 0.42;
+  rightArm.add(rCuff);
+
+  // 右腕、手背与弯曲执笔五指（清晰可见握笔动作，杜绝悬空自飘毛笔！）
+  const rWrist = mk(new THREE.CylinderGeometry(0.026, 0.030, 0.055, 10), MAT.skin, -0.072, -0.226, 0.530);
+  rWrist.rotation.x = Math.PI * 0.45;
+  rightArm.add(rWrist);
+  const rHand = mk(new THREE.SphereGeometry(0.034, 12, 10), MAT.skin, -0.076, -0.226, 0.565);
+  rHand.scale.set(0.95, 0.78, 1.25);
+  rightArm.add(rHand);
+  // 拇指与食指合拢夹持笔杆
+  const thumb = mk(new THREE.CapsuleGeometry(0.011, 0.026, 4, 8), MAT.skin, -0.098, -0.238, 0.578);
+  thumb.rotation.set(0.4, 0, 0.65);
+  const indexF = mk(new THREE.CapsuleGeometry(0.010, 0.030, 4, 8), MAT.skin, -0.074, -0.236, 0.592);
+  indexF.rotation.set(0.85, 0, -0.25);
+  rightArm.add(thumb, indexF);
+
+  // 执握于右手指间的汉代竹杆毛笔（笔锋精准垂落触及竹简墨书面）
+  const brush = new THREE.Group();
+  brush.position.set(-0.086, -0.240, 0.585);
+  brush.rotation.set(-0.32, 0.0, -0.10);
+  brush.add(mk(new THREE.CylinderGeometry(0.0058, 0.0048, 0.23, 8), MAT.bambooEnd, 0, 0.075, 0));
+  brush.add(mk(new THREE.ConeGeometry(0.0082, 0.034, 8).rotateX(Math.PI), MAT.inkPool, 0, -0.054, 0));
+  rightArm.add(brush);
+  simaAnim.brush = brush;
+}
+
+/* =========================================================================
+   11. 寒庭院角苍劲枯瘦古柏（递归分叉枝干 + 半透明针叶贴片簇 + 飘落与地面积枯叶）
+   ========================================================================= */
+const driftingLeaves = [];
+{
+  const treeG = new THREE.Group();
+  const tx = -5.45, tz = 3.65;
+  treeG.position.set(tx, 0, tz);
+  scene.add(treeG);
+
+  // 青石围边树池（严丝合缝坐实庭院 y = 0.0）
+  const curbW = 1.92, curbH = 0.24, curbT = 0.16;
+  treeG.add(mk(new THREE.BoxGeometry(curbW, curbH, curbT), MAT.stoneDark, 0, curbH * 0.5, -curbW * 0.5));
+  treeG.add(mk(new THREE.BoxGeometry(curbW, curbH, curbT), MAT.stoneDark, 0, curbH * 0.5,  curbW * 0.5));
+  treeG.add(mk(new THREE.BoxGeometry(curbT, curbH, curbW - curbT), MAT.stoneDark, -curbW * 0.5, curbH * 0.5, 0));
+  treeG.add(mk(new THREE.BoxGeometry(curbT, curbH, curbW - curbT), MAT.stoneDark,  curbW * 0.5, curbH * 0.5, 0));
+  // 树池内微隆寒土
+  const mound = mk(new THREE.CylinderGeometry(0.78, 0.88, 0.18, 16), MAT.soil, 0, 0.09, 0, false, true);
+  treeG.add(mound);
+
+  // 递归分叉古柏骨架（苍劲虬曲、微向书斋倾斜，绝非球体/圆锥玩具树！）
+  seed(7741);
+  const foliageAnchors = [];
+
+  // 盘根错节抓地树根
+  for (let r = 0; r < 6; r++) {
+    const a = (r / 6) * Math.PI * 2 + rnd() * 0.4;
+    const c = new THREE.CatmullRomCurve3([
+      V3(Math.cos(a) * 0.10, 0.34, Math.sin(a) * 0.10),
+      V3(Math.cos(a) * 0.36, 0.18, Math.sin(a) * 0.36),
+      V3(Math.cos(a) * 0.66, 0.04, Math.sin(a) * 0.66),
+    ]);
+    treeG.add(mk(new THREE.TubeGeometry(c, 8, 0.072, 7, false), MAT.bark));
+  }
+
+  // 主干采用 4 点扭曲曲线管体，形成苍古虬结张力
+  const trunkPts = [
+    V3(0.0, 0.08, 0.0),
+    V3(0.18, 1.15, -0.14),
+    V3(0.46, 2.35, -0.34),
+    V3(0.32, 3.45, -0.22),
+    V3(0.55, 4.35, -0.45),
+  ];
+  for (let i = 0; i < trunkPts.length - 1; i++) {
+    const r0 = lerp(0.24, 0.095, i / (trunkPts.length - 1));
+    const r1 = lerp(0.24, 0.095, (i + 1) / (trunkPts.length - 1));
+    mkLimb(treeG, trunkPts[i], trunkPts[i + 1], r0, r1, MAT.bark, 10, true);
+  }
+
+  // 递归枝桠生成函数（保留数枝寒枯裸梢，其余末端挂针叶贴片簇）
+  function growBranch(start, dir, len, radius, depth, isDead = false) {
+    const mid = start.clone().addScaledVector(dir, len * 0.52);
+    mid.x += (rnd() - 0.5) * len * 0.24;
+    mid.y += (rnd() - 0.35) * len * 0.18;
+    mid.z += (rnd() - 0.5) * len * 0.24;
+    const end = start.clone().addScaledVector(dir, len);
+    end.x += (rnd() - 0.5) * len * 0.28;
+    end.y += (rnd() - 0.42) * len * 0.20;
+    end.z += (rnd() - 0.5) * len * 0.28;
+
+    const segR = Math.max(radius * 0.72, 0.012);
+    const tipR = Math.max(radius * 0.52, 0.008);
+    mkLimb(treeG, start, mid, radius, segR, MAT.bark, depth <= 1 ? 6 : 8, true);
+    mkLimb(treeG, mid, end, segR, tipR, MAT.bark, depth <= 1 ? 5 : 7, true);
+
+    if (depth <= 0) {
+      if (!isDead) {
+        foliageAnchors.push({ pos: end.clone(), scale: 0.72 + rnd() * 0.48 });
+      }
+      return;
+    }
+
+    const subCount = depth === 2 ? 3 : 2;
+    for (let i = 0; i < subCount; i++) {
+      const origin = i === 0 ? mid : end;
+      const spreadYaw = (i - (subCount - 1) * 0.5) * 0.92 + (rnd() - 0.5) * 0.55;
+      const newDir = dir.clone();
+      newDir.applyAxisAngle(_up, spreadYaw);
+      newDir.y = clamp(newDir.y + 0.18 + (rnd() - 0.45) * 0.42, -0.12, 0.88);
+      newDir.normalize();
+      const childDead = isDead || (depth === 1 && rnd() < 0.26);
+      growBranch(origin, newDir, len * (0.64 + rnd() * 0.16), tipR * 0.92, depth - 1, childDead);
+    }
+    if (!isDead && depth === 1 && rnd() < 0.75) {
+      foliageAnchors.push({ pos: mid.clone().add(V3(0, 0.12, 0)), scale: 0.65 + rnd() * 0.35 });
+    }
+  }
+
+  // 主枝布局：苍劲向书斋方向伸展一枝探月老干，外侧数枝参差枯瘦
+  growBranch(trunkPts[2], V3( 0.82, 0.36, -0.44).normalize(), 1.85, 0.105, 2, false);
+  growBranch(trunkPts[2], V3(-0.78, 0.42,  0.42).normalize(), 1.55, 0.095, 2, false);
+  growBranch(trunkPts[3], V3(-0.42, 0.55, -0.72).normalize(), 1.48, 0.085, 2, true);  // 枯枝剪影
+  growBranch(trunkPts[3], V3( 0.45, 0.48,  0.74).normalize(), 1.52, 0.088, 2, false);
+  growBranch(trunkPts[4], V3( 0.52, 0.62, -0.35).normalize(), 1.38, 0.078, 2, false);
+  growBranch(trunkPts[4], V3(-0.46, 0.72,  0.22).normalize(), 1.24, 0.072, 2, false);
+
+  // 用交叉柔光针叶贴片簇（InstancedMesh）构建苍翠稀疏古柏冠层
+  const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
+  const cardsPerAnchor = 4;
+  const leafInst = new THREE.InstancedMesh(cardGeo, cypressLeafMat, foliageAnchors.length * cardsPerAnchor);
+  leafInst.customDepthMaterial = cypressLeafDepthMat;
+  let lIdx = 0;
+  foliageAnchors.forEach(a => {
+    for (let k = 0; k < cardsPerAnchor; k++) {
+      const p = a.pos.clone().add(V3((rnd() - 0.5) * 0.46, (rnd() - 0.5) * 0.28, (rnd() - 0.5) * 0.46));
+      _q.setFromEuler(_e.set((rnd() - 0.5) * 0.85, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.75));
+      const sc = a.scale * (0.78 + rnd() * 0.45);
+      _m4.compose(p, _q, V3(sc, sc * 0.85, sc));
+      leafInst.setMatrixAt(lIdx++, _m4);
+    }
+  });
+  leafInst.instanceMatrix.needsUpdate = true;
+  leafInst.castShadow = true;
+  leafInst.receiveShadow = true;
+  treeG.add(leafInst);
+
+  // 地面积落的几十片寒庭枯叶（InstancedMesh 贴合 y = 0.008）
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, -0.07);
+  leafShape.quadraticCurveTo(0.036, 0, 0, 0.075);
+  leafShape.quadraticCurveTo(-0.036, 0, 0, -0.07);
+  const fallenGeo = new THREE.ShapeGeometry(leafShape);
+  fallenGeo.rotateX(-Math.PI * 0.5);
+
+  const groundLeafN = 56;
+  const groundLeaves = new THREE.InstancedMesh(fallenGeo, MAT.deadLeaf, groundLeafN);
+  for (let i = 0; i < groundLeafN; i++) {
+    const a = rnd() * Math.PI * 2, dist = 1.05 + rnd() * 6.8;
+    const lx = clamp(tx + Math.cos(a) * dist, -10.5, 9.5);
+    const lz = clamp(tz + Math.sin(a) * dist, -0.8, 10.6);
+    _q.setFromEuler(_e.set((rnd() - 0.5) * 0.12, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.12));
+    const sc = 0.75 + rnd() * 0.85;
+    _m4.compose(V3(lx, 0.014, lz), _q, V3(sc, sc, sc));
+    groundLeaves.setMatrixAt(i, _m4);
+  }
+  groundLeaves.instanceMatrix.needsUpdate = true;
+  groundLeaves.receiveShadow = true;
+  scene.add(groundLeaves);
+
+  // 几片随寒风慢飘散落的枯叶（动态飘舞）
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(fallenGeo, MAT.deadLeaf);
+    m.scale.setScalar(0.85 + rnd() * 0.55);
+    scene.add(m);
+    driftingLeaves.push({
+      mesh: m,
+      x0: tx + (rnd() - 0.3) * 4.5,
+      y0: 2.2 + rnd() * 3.4,
+      z0: tz + (rnd() - 0.4) * 3.6,
+      speed: 0.24 + rnd() * 0.22,
+      driftX: 1.6 + rnd() * 2.2,
+      driftZ: -0.6 + rnd() * 1.4,
+      phase: rnd() * 10.0,
+    });
+  }
+
+  // 寒庭东侧一方古朴凿石水盂（收于东侧廊前，避免镜头边缘半裁）
+  const basinG = new THREE.Group();
+  basinG.position.set(5.40, 0, 0.75);
+  scene.add(basinG);
+  basinG.add(mk(new THREE.BoxGeometry(0.92, 0.14, 0.92), MAT.stoneDark, 0, 0.07, 0));
+  basinG.add(mk(new THREE.CylinderGeometry(0.38, 0.30, 0.62, 16), MAT.stone, 0, 0.45, 0));
+  basinG.add(mk(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 16), MAT.inkPool, 0, 0.75, 0, false, true));
+}
+
+/* =========================================================================
+   11b. 克制动态氛围细节：寒庭极稀疏微尘光点 + 破晓庭院薄雾层
+   ========================================================================= */
+const dustMotes = [];
+const dawnMistSprites = [];
+{
+  seed(8842);
+  const dustMat = new THREE.SpriteMaterial({
+    map: TEX_SOFT, color: 0xe6d6b8, transparent: true, opacity: 0.34,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  for (let i = 0; i < 32; i++) {
+    const sp = new THREE.Sprite(dustMat.clone());
+    const indoor = i < 12;
+    const x0 = indoor ? (rnd() - 0.5) * 3.4 : (rnd() - 0.5) * 15.0;
+    const y0 = indoor ? (ROOM_Y + 0.45 + rnd() * 2.1) : (0.55 + rnd() * 4.2);
+    const z0 = indoor ? (-6.4 + rnd() * 3.8) : (-0.8 + rnd() * 10.6);
+    const sz = indoor ? (0.042 + rnd() * 0.036) : (0.065 + rnd() * 0.055);
+    sp.position.set(x0, y0, z0);
+    sp.scale.set(sz, sz, 1);
+    scene.add(sp);
+    dustMotes.push({
+      sp, x0, y0, z0, indoor,
+      ampX: 0.18 + rnd() * 0.28,
+      ampY: 0.14 + rnd() * 0.24,
+      ampZ: 0.16 + rnd() * 0.25,
+      spd: 0.22 + rnd() * 0.32,
+      ph: rnd() * Math.PI * 2,
+      baseOp: indoor ? (0.28 + rnd() * 0.18) : (0.18 + rnd() * 0.16),
+    });
+  }
+
+  // 破晓庭院低空薄雾（孤灯寒夜极淡，残晓青史轻漫青砖庭院）
+  const mistMatBase = new THREE.SpriteMaterial({
+    map: TEX_SOFT, color: 0x9cb1be, transparent: true, opacity: 0.04, depthWrite: false,
+  });
+  const mistCoords = [
+    [-4.8, 0.95, 2.2, 8.8, 2.6],
+    [ 4.2, 0.90, 3.8, 9.2, 2.5],
+    [-1.4, 0.85, 6.8, 10.4, 2.7],
+    [ 2.8, 1.05, 8.2, 9.6, 2.8],
+    [-6.6, 1.10, 6.4, 8.6, 2.6],
+    [ 6.4, 1.05, 0.4, 8.2, 2.4],
+  ];
+  mistCoords.forEach(([x, y, z, sx, sy], idx) => {
+    const sp = new THREE.Sprite(mistMatBase.clone());
+    sp.position.set(x, y, z);
+    sp.scale.set(sx, sy, 1);
+    scene.add(sp);
+    dawnMistSprites.push({ sp, x0: x, y0: y, z0: z, ph: idx * 1.15 });
+  });
+}
+
+/* =========================================================================
+   12. 双天时氛围系统、四组平滑镜头、幽沉声景、右侧全篇研习工作台与 Bloom 后期
+   ========================================================================= */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+const MOOD_NIGHT = {
+  skyTop: new THREE.Color(0x132238),
+  skyMid: new THREE.Color(0x233855),
+  skyHor: new THREE.Color(0x3a5270),
+  skyGnd: new THREE.Color(0x253549),
+  fogCol: new THREE.Color(0x2a3c54),
+  fogDensity: 0.0034,
+  hemiSky: new THREE.Color(0x8cb4e6),
+  hemiGnd: new THREE.Color(0x43566e),
+  hemiInt: 1.56,
+  moonCol: new THREE.Color(0xcbe2ff),
+  moonInt: 1.82,
+  moonPos: V3(20, 25, 24),
+  rimCol: new THREE.Color(0x6c8fbd),
+  rimInt: 0.62,
+  simaRimCol: new THREE.Color(0xa4c6ea),
+  simaRimInt: 4.4,
+  lampInt: 11.2,
+  brazierInt: 5.4,
+  bounceInt: 6.8,
+  plaqueInt: 3.2,
+  doorSpillInt: 46.0,
+  windowEmissive: 0.92,
+  mistCol: new THREE.Color(0x526b88),
+  mistOp: 0.035,
+  exposure: 1.10,
+  bloomStr: 0.28,
+};
+
+const MOOD_DAWN = {
+  skyTop: new THREE.Color(0x3a5168),
+  skyMid: new THREE.Color(0x678094),
+  skyHor: new THREE.Color(0xb2c0c7),
+  skyGnd: new THREE.Color(0x617380),
+  fogCol: new THREE.Color(0x8a9ba8),
+  fogDensity: 0.0052,
+  hemiSky: new THREE.Color(0xbcd0df),
+  hemiGnd: new THREE.Color(0x6b7983),
+  hemiInt: 1.94,
+  moonCol: new THREE.Color(0xede3d2),
+  moonInt: 1.96,
+  moonPos: V3(28, 14, 18),
+  rimCol: new THREE.Color(0xc9dae8),
+  rimInt: 0.78,
+  simaRimCol: new THREE.Color(0xd2e1ee),
+  simaRimInt: 4.8,
+  lampInt: 9.6,
+  brazierInt: 4.7,
+  bounceInt: 6.2,
+  plaqueInt: 2.8,
+  doorSpillInt: 32.0,
+  windowEmissive: 0.76,
+  mistCol: new THREE.Color(0xb4c4ce),
+  mistOp: 0.16,
+  exposure: 1.06,
+  bloomStr: 0.24,
+};
+
+let moodTarget = 0, moodMix = 0;
+const timeBar = document.getElementById('timeBar');
+
+function setMood(idx, silent = false) {
+  const next = idx ? 1 : 0;
+  moodTarget = next;
+  if (timeBar) {
+    timeBar.querySelectorAll('.btn').forEach(b => b.classList.toggle('active', Number(b.dataset.time) === next));
+  }
+  if (!silent) {
+    showToast(next === 0 ? '天时切换 · 孤灯寒夜' : '天时切换 · 残晓青史');
+  }
+}
+
+timeBar?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-time]');
+  if (!btn) return;
+  setMood(Number(btn.dataset.time), false);
+});
+
+const CAM_PRESETS = [
+  {
+    name: '幽室著书',
+    pos: V3(3.15, 2.25, 3.65),
+    target: V3(-0.08, 1.28, -4.65),
+    quote: '究天人之际，通古今之变，成一家之言。',
+  },
+  {
+    name: '竹简千秋',
+    pos: V3(0.68, 1.52, -3.12),
+    target: V3(-0.08, 1.00, -4.94),
+    quote: '所以隐忍苟活，幽于粪土之中而不辞者，恨私心有所不尽。',
+  },
+  {
+    name: '寒庭孤影',
+    pos: V3(6.85, 2.38, 10.65),
+    target: V3(-2.10, 2.68, -1.10),
+    quote: '人固有一死，或重于泰山，或轻于鸿毛，用之所趋异也。',
+  },
+  {
+    name: '名山绝响',
+    pos: V3(9.40, 6.15, 16.40),
+    target: V3(-0.75, 2.55, -5.20),
+    quote: '仆诚以著此书，藏之名山，传之其人，通邑大都，则仆偿前辱之责。',
+  },
+];
+
+let currentCam = 0;
+let camAnim = null;
+const quoteEl = document.getElementById('quote');
+const camBtns = Array.from(document.querySelectorAll('#camBar .btn'));
+
+function syncCamUI(idx) {
+  camBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('.scholar-para').forEach(el => el.classList.toggle('is-active', Number(el.dataset.cam) === idx));
+}
+
+function setCameraInstant(idx) {
+  const p = CAM_PRESETS[idx] || CAM_PRESETS[0];
+  currentCam = idx;
+  camera.position.copy(p.pos);
+  controls.target.copy(p.target);
+  controls.update();
+  quoteEl.textContent = p.quote;
+  syncCamUI(idx);
+}
+
+function goCamera(idx, duration = 1.25) {
+  const p = CAM_PRESETS[idx];
+  if (!p) return;
+  currentCam = idx;
+  syncCamUI(idx);
+  quoteEl.style.opacity = '0';
+  setTimeout(() => {
+    quoteEl.textContent = p.quote;
+    quoteEl.style.opacity = '1';
+  }, 180);
+  if (duration <= 0.01) {
+    camAnim = null;
+    setCameraInstant(idx);
+    return;
+  }
+  camAnim = {
+    t0: performance.now(),
+    dur: duration * 1000,
+    p0: camera.position.clone(),
+    p1: p.pos.clone(),
+    tStart: controls.target.clone(),
+    tEnd: p.target.clone(),
+  };
+}
+
+camBtns.forEach(btn => {
+  btn.addEventListener('click', () => goCamera(Number(btn.dataset.cam)));
+});
+controls.addEventListener('start', () => { camAnim = null; });
+
+// 纯净视图切换（H 键）
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure(force) {
+  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', on);
+  pureBtn.setAttribute('aria-pressed', String(on));
+}
+pureBtn.addEventListener('click', () => togglePure(true));
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+/* ================= Web Audio 幽沉声景（寒夜穿堂风、炭火灯芯噼啪、古琴低音泛音） ================= */
+let audioCtx = null, masterGain = null, audioOn = false;
+let crackleTimer = null, guqinTimer = null;
+
+function ensureAudio() {
+  if (audioCtx) return audioCtx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const sr = audioCtx.sampleRate;
+  const noiseLen = sr * 5;
+  const noiseBuf = audioCtx.createBuffer(2, noiseLen, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const out = noiseBuf.getChannelData(ch);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+    for (let i = 0; i < noiseLen; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.9985 * b0 + w * 0.022;
+      b1 = 0.9880 * b1 + w * 0.026;
+      b2 = 0.9600 * b2 + w * 0.032;
+      b3 = 0.8900 * b3 + w * 0.018;
+      out[i] = (b0 + b1 + b2 + b3) * 1.4;
+    }
+  }
+
+  // 1. 低微肃杀的寒夜穿堂风声（双层低频共鸣 + 慢扫带通）
+  const windSrc = audioCtx.createBufferSource(); windSrc.buffer = noiseBuf; windSrc.loop = true;
+  const windBp = audioCtx.createBiquadFilter(); windBp.type = 'bandpass'; windBp.frequency.value = 215; windBp.Q.value = 1.9;
+  const windLp = audioCtx.createBiquadFilter(); windLp.type = 'lowpass'; windLp.frequency.value = 520;
+  const windGain = audioCtx.createGain(); windGain.gain.value = 0.145;
+  const windLfo = audioCtx.createOscillator(); windLfo.frequency.value = 0.068;
+  const windLfoGain = audioCtx.createGain(); windLfoGain.gain.value = 88;
+  windLfo.connect(windLfoGain).connect(windBp.frequency);
+  windSrc.connect(windBp).connect(windLp).connect(windGain).connect(masterGain);
+  windSrc.start(); windLfo.start();
+
+  const roomDraft = audioCtx.createBufferSource(); roomDraft.buffer = noiseBuf; roomDraft.loop = true;
+  const roomLp = audioCtx.createBiquadFilter(); roomLp.type = 'lowpass'; roomLp.frequency.value = 135;
+  const roomGain = audioCtx.createGain(); roomGain.gain.value = 0.11;
+  roomDraft.connect(roomLp).connect(roomGain).connect(masterGain);
+  roomDraft.start();
+
+  // 2. 极轻微的炭火与油灯灯芯噼啪声（短促随机爆裂微冲）
+  const popBuf = audioCtx.createBuffer(1, Math.floor(sr * 0.045), sr);
+  const popData = popBuf.getChannelData(0);
+  for (let i = 0; i < popData.length; i++) {
+    const env = Math.exp(-i / (sr * 0.0045));
+    popData[i] = (Math.random() * 2 - 1) * env;
+  }
+  function playCrackle() {
+    if (!audioOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const burstCount = Math.random() < 0.35 ? 2 : 1;
+    for (let k = 0; k < burstCount; k++) {
+      const t0 = now + k * (0.04 + Math.random() * 0.09);
+      const src = audioCtx.createBufferSource(); src.buffer = popBuf;
+      const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1600 + Math.random() * 2400;
+      bp.Q.value = 2.4;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.018 + Math.random() * 0.024, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.04);
+      src.connect(bp).connect(g).connect(masterGain);
+      src.start(t0); src.stop(t0 + 0.045);
+    }
+    crackleTimer = setTimeout(playCrackle, 750 + Math.random() * 2400);
+  }
+
+  // 3. 偶尔一声沉郁苍凉的古琴低音泛音（羽调低音区 + 清越泛音余韵）
+  const guqinScale = [110.00, 130.81, 146.83, 164.81, 196.00, 220.00]; // A2 C3 D3 E3 G3 A3
+  function playGuqinHarmonic() {
+    if (!audioOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const f = guqinScale[(Math.random() * guqinScale.length) | 0];
+    const partials = [
+      [1.0, 0.036, 5.8],
+      [2.0, 0.026, 4.9],
+      [3.0, 0.011, 3.6],
+      [4.0, 0.005, 2.5],
+    ];
+    partials.forEach(([mul, amp, dur], idx) => {
+      const osc = audioCtx.createOscillator();
+      const lp = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      // 极轻微古琴吟猱微颤
+      osc.frequency.setValueAtTime(f * mul * (idx === 0 ? 0.996 : 1.0), now);
+      osc.frequency.exponentialRampToValueAtTime(f * mul, now + 0.16);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(f * 5.2, now);
+      lp.frequency.exponentialRampToValueAtTime(f * 1.9, now + dur);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(amp, now + 0.022);
+      env.gain.exponentialRampToValueAtTime(amp * 0.34, now + 0.85);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(lp).connect(env).connect(masterGain);
+      osc.start(now); osc.stop(now + dur + 0.12);
+    });
+    guqinTimer = setTimeout(playGuqinHarmonic, 7200 + Math.random() * 6800);
+  }
+
+  audioCtx.__playCrackle = playCrackle;
+  audioCtx.__playGuqinHarmonic = playGuqinHarmonic;
+  return audioCtx;
+}
+
+function setAudioOn(flag) {
+  audioOn = flag;
+  const btn = document.getElementById('audioBtn');
+  const lbl = document.getElementById('audioLabel');
+  if (btn) { btn.classList.toggle('on', audioOn); btn.setAttribute('aria-pressed', audioOn ? 'true' : 'false'); }
+  if (lbl) lbl.textContent = audioOn ? '音效已开' : '声音开关';
+  if (audioOn) {
+    const ctx = ensureAudio();
+    if (ctx) {
+      ctx.resume?.();
+      masterGain.gain.setTargetAtTime(0.82, ctx.currentTime, 0.4);
+      clearTimeout(crackleTimer); clearTimeout(guqinTimer);
+      crackleTimer = setTimeout(() => ctx.__playCrackle?.(), 500);
+      guqinTimer = setTimeout(() => ctx.__playGuqinHarmonic?.(), 1800);
+    }
+    showToast('已开启幽沉声景 · 寒夜穿堂风、炭火微响与古琴低音');
+  } else if (audioCtx && masterGain) {
+    clearTimeout(crackleTimer); clearTimeout(guqinTimer);
+    masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.28);
+    showToast('已关闭幽沉声景');
+  }
+}
+document.getElementById('audioBtn')?.addEventListener('click', () => setAudioOn(!audioOn));
+
+/* ================= 右侧《报任安书》（节选）全篇研习工作台 ================= */
+const SCHOLAR_TERMS = {
+  // 考纲实词
+  '恶': { pinyin: 'wù', cat: 'shici', subtag: '动词 · 厌恶、讨厌（注意读音）', note: '“夫人情莫不贪生恶死”：读 wù，意为厌恶、畏惧，与“贪”（贪恋）相对。切忌误读为 è。' },
+  '念': { pinyin: 'niàn', cat: 'shici', subtag: '动词 · 思念、顾念', note: '“念父母，顾妻子”：牵挂、思念父母。连同下句“顾妻子”，先写人之常情，为后文“激于义理”蓄势。' },
+  '激': { pinyin: 'jī', cat: 'shici', subtag: '动词 · 激发、激励、感奋', note: '“至激于义理者不然”：被道义和理法所激发感奋，与“于”构成被动结构。' },
+  '趋': { pinyin: 'qū', cat: 'shici', subtag: '动词 · 趋向、走向（与“舍”相对）', note: '“用之所趋异也”：指价值取向与奔赴的目标不同；古人常言“趋舍”（取舍、进退），正决定生死轻重之别。' },
+  '舍': { pinyin: 'shě', cat: 'shici', subtag: '动词 · 舍弃、取舍（“去就”互文）', note: '“亦颇识去就之分矣”中“去”即“舍”（舍弃生命），“就”即“取”（苟全性命），合指生死取舍的界限。' },
+  '怯懦': { pinyin: 'qiè nuò', cat: 'shici', subtag: '形容词 · 胆小怕事、懦弱', note: '“仆虽怯懦，欲苟活”：司马迁自谦之辞，反衬自己并非贪生怕死之徒，而是肩负著史重任。' },
+  '裁': { pinyin: 'cái', cat: 'shici', subtag: '动词 · 决断、自裁（与“引决”同义）', note: '“犹能引决”即自我决断（自裁）。连奴婢尚能引决自裁，更显司马迁隐忍受辱之难能可贵。' },
+  '隐忍': { pinyin: 'yǐn rěn', cat: 'shici', subtag: '动词 · 强忍痛苦、克制忍耐', note: '“所以隐忍苟活”：把屈辱深藏心底、强忍偷生。一词浓缩司马迁忍辱负重、发愤著书的悲壮心志。' },
+  '辞': { pinyin: 'cí', cat: 'shici', subtag: '动词 · 推辞、拒绝 / 名词 · 文辞', note: '“幽于粪土之中而不辞者”意为推辞、回避；第四段“无能之辞”则作名词“文辞、言辞”。' },
+  '鄙陋': { pinyin: 'bǐ lòu', cat: 'shici', subtag: '形容词 · 庸俗浅陋、默默无闻', note: '“鄙陋没世，而文采不表于后也”：怕自己平庸卑微地离开人世，才华与著述不能显扬于后世。' },
+  '磨灭': { pinyin: 'mó miè', cat: 'shici', subtag: '动词 · 消逝、湮没无闻', note: '“古者富贵而名磨灭”：声名随着岁月消磨殆尽。与后文圣贤“称焉”构成鲜明对照。' },
+  '倜傥': { pinyin: 'tì tǎng', cat: 'shici', subtag: '形容词 · 卓异不群、豪迈洒脱', note: '“唯倜傥非常之人称焉”：指才德超凡、气度卓绝之人。' },
+  '非常': { pinyin: 'fēi cháng', cat: 'shici', subtag: '古今异义 · 非同寻常、卓异超群', note: '“倜傥非常之人”：古义为不同寻常、卓越超凡（短语）；今义多作程度副词“很、十分”。高考常考古今异义！' },
+  '郁结': { pinyin: 'yù jié', cat: 'shici', subtag: '动词 · 积聚郁积、不得舒展', note: '“此人皆意有所郁结”：志意郁积于胸中不得伸张，遂化为发愤著书的不竭动力。' },
+  '思': { pinyin: 'sī', cat: 'shici', subtag: '动词 · 思念、寄望、留待', note: '“故述往事，思来者”：追述往古史事，寄望于后世知音。' },
+  '网罗': { pinyin: 'wǎng luó', cat: 'shici', subtag: '动词 · 搜集、汇集', note: '“网罗天下放失旧闻”：原指用网捕捉，此处引申为广泛搜罗、汇集天下文献史料。' },
+  '放失': { pinyin: 'fàng shī', cat: 'shici', subtag: '动词/形容词 · 散失、遗失', note: '“放失旧闻”：“失”通“佚”，指散落遗失于民间的古代历史传闻与典籍。' },
+  '稽': { pinyin: 'jī', cat: 'shici', subtag: '动词 · 考核、查考', note: '“稽其成败兴坏之纪”：细加查考、验证历史成败兴衰的规律与条理。高考高频实词！' },
+  '成败兴坏': { pinyin: 'chéng bài xīng huài', cat: 'shici', subtag: '名词短语 · 成功失败、兴盛衰败', note: '“稽其成败兴坏之纪”：概括历代王朝与人物的兴亡盛衰，体现《史记》深邃的历史洞察力。' },
+  '略': { pinyin: 'lüè', cat: 'shici', subtag: '副词 · 大致、约略', note: '“略考其行事”：大致考订（谦辞，实为精深广博的史学考证）。' },
+  '究': { pinyin: 'jiū', cat: 'shici', subtag: '动词 · 穷究、深入探究', note: '“究天人之际”：彻底探求自然天道与人类社会之间的深层关系。' },
+  '通': { pinyin: 'tōng', cat: 'shici', subtag: '动词 · 贯通、通晓 / 顺畅推行', note: '“不得通其道”意为实行、畅通；“通古今之变”意为贯通古往今来历史演变的规律；“通邑大都”意为四通八达的都会。' },
+  '偿': { pinyin: 'cháng', cat: 'shici', subtag: '动词 · 抵偿、洗雪', note: '“则仆偿前辱之责”：以不朽史书抵偿先前遭受宫刑奇耻的愧责。' },
+
+  // 考纲虚词
+  '之': { pinyin: 'zhī', cat: 'xuci', subtag: '助词（的/主谓取消独立性）/ 代词', note: '“去就之分”“天人之际”作助词“的”；“况仆之不得已乎”用于主谓之间取消独立性；“藏之名山，传之其人”作代词，指代《史记》。' },
+  '而': { pinyin: 'ér', cat: 'xuci', subtag: '连词 · 转折 / 承接 / 修饰', note: '“富贵而名磨灭”“幽于粪土之中而不辞”“就极刑而无愠色”表转折；“文王拘而演《周易》”表承接。' },
+  '以': { pinyin: 'yǐ', cat: 'xuci', subtag: '连词（来、用来）/ 介词（凭、因为）', note: '“亦欲以究天人之际”表目的（用来）；“是以就极刑”中“是以”即“因此”；“仆诚以著此书”作“已”或凭借。' },
+  '于': { pinyin: 'yú', cat: 'xuci', subtag: '介词 · 被 / 比 / 在 / 到', note: '“激于义理”“幽于粪土之中”表被动或在；“重于泰山”表比较（比）；“表于后”“至于兹”表范围与处所。高考必考虚词！' },
+  '其': { pinyin: 'qí', cat: 'xuci', subtag: '代词 · 他的 / 它的 / 那些', note: '“不得通其道”指他们的主张；“略考其行事”“惜其不成”指代历史人物与《史记》；“传之其人”指代能读懂此书的同道之人。' },
+  '者': { pinyin: 'zhě', cat: 'xuci', subtag: '代词（……的人）/ 助词（……的原因）', note: '“至激于义理者”“思来者”“智者”指代人；“所以隐忍苟活……而不辞者”与“所以”呼应，表原因停顿。' },
+  '乃': { pinyin: 'nǎi', cat: 'xuci', subtag: '副词 · 才 / 竟、实在 / 于是', note: '“乃有所不得已也”表判断确认（实在、原来是）；“屈原放逐，乃赋《离骚》”表承接（于是、才）。' },
+  '然': { pinyin: 'rán', cat: 'xuci', subtag: '代词（这样）/ 连词（然而、但是）', note: '“至激于义理者不然”中“然”作代词“这样”；末句“然此可为智者道”中“然”作转折连词“然而”。' },
+  '哉': { pinyin: 'zāi', cat: 'xuci', subtag: '语气助词 · 反问 / 感叹', note: '“何至自沉溺缧绁之辱哉”“岂有悔哉”均用于反问句末，感情激越苍凉，直抒胸臆。' },
+
+  // 活用 · 异义 · 句式 · 典故
+  '人固有一死，或重于泰山，或轻于鸿毛': { pinyin: 'rén gù yǒu yī sǐ, huò zhòng yú tài shān, huò qīng yú hóng máo', cat: 'yufa', subtag: '状语后置（介词结构后置）· 千古名言', note: '“于泰山”“于鸿毛”分别后置修饰“重”“轻”，正常语序为“于泰山重”“于鸿毛轻”。以极重与极轻的对比，确立超越生死的价值标尺，对应 3D「镜3 寒庭孤影」。' },
+  '幽于粪土之中': { pinyin: 'yōu yú fèn tǔ zhī zhōng', cat: 'yufa', subtag: '被动句（于字表被动）· 借喻狱室', note: '“幽”意为囚禁，“于”引出被动或处所，即“被囚禁在污秽如粪土般的牢狱之中”。与 3D「镜1 幽室著书」中孤灯映照下的肃杀幽室形成视觉映照。' },
+  '文王拘而演《周易》': { pinyin: 'wén wáng jū ér yǎn zhōu yì', cat: 'yufa', subtag: '意念被动句 · 历史典故', note: '周文王姬昌被商纣王囚禁于羑里，推演八卦而成《周易》。“拘”为无标志被动（被拘禁）。开启全段“发愤著书”排比群像。' },
+  '屈原放逐，乃赋《离骚》': { pinyin: 'qū yuán fàng zhú, nǎi fù lí sāo', cat: 'yufa', subtag: '意念被动句 + 名词作动词（赋）· 典故', note: '“放逐”表被动（被流放驱逐）；“赋”名词活用为动词，意为创作、写作。屈原行吟泽畔、忠而被谤，与司马迁心境深相契合。' },
+  '左丘失明，厥有《国语》': { pinyin: 'zuǒ qiū shī míng, jué yǒu guó yǔ', cat: 'yufa', subtag: '古语代词（厥）· 典故', note: '“厥”相当于“其”（他），意为左丘明双目失明，才著成《国语》。连缀七位先贤磨难成书的典故，对应 3D「镜2 竹简千秋」如山简牍。' },
+  '究天人之际，通古今之变，成一家之言': { pinyin: 'jiū tiān rén zhī jì, tōng gǔ jīn zhī biàn, chéng yī jiā zhī yán', cat: 'yufa', subtag: '排比整句 · 《史记》宏大宗旨', note: '十六字高度凝练司马迁毕生史学理想：探求自然与人事之关联，贯通古今历史变迁，创立自成体系的史家学说。' },
+  '藏之名山，传之其人': { pinyin: 'cáng zhī míng shān, chuán zhī qí rén', cat: 'yufa', subtag: '省略句（省介词“于”）· 史家抱负', note: '“藏之（于）名山，传之（于）其人”：将《史记》珍藏于名山石室，流传给后世能理解它的知音。对应 3D「镜4 名山绝响」长安远山与宫阙全貌。' },
+  '虽万被戮，岂有悔哉': { pinyin: 'suī wàn bèi lù, qǐ yǒu huǐ zāi', cat: 'yufa', subtag: '被动句（被戮）+ 反问句 · 慷慨收束', note: '“被戮”表被动（遭受杀戮侮辱）。即使遭受一万次凌辱杀戮，难道还有什么后悔的吗？掷地有声，尽显史家铮铮铁骨。' }
+};
+
+const SCHOLAR_PARAS = [
+  {
+    id: 'p1', cam: 2,
+    title: '第一段 · 生死义理',
+    lensLabel: '镜3 寒庭孤影',
+    html: `夫人情莫不贪生<button type="button" class="hl-term cat-shici" data-term="恶">恶</button>死，<button type="button" class="hl-term cat-shici" data-term="念">念</button>父母，顾妻子，至<button type="button" class="hl-term cat-shici" data-term="激">激</button><button type="button" class="hl-term cat-xuci" data-term="于">于</button>义理<button type="button" class="hl-term cat-xuci" data-term="者">者</button>不<button type="button" class="hl-term cat-xuci" data-term="然">然</button>，<button type="button" class="hl-term cat-xuci" data-term="乃">乃</button>有所不得已也。<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="人固有一死，或重于泰山，或轻于鸿毛">人固有一死，或重<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="于">于</span>泰山，或轻<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="于">于</span>鸿毛</span>，用<button type="button" class="hl-term cat-xuci" data-term="之">之</button>所<button type="button" class="hl-term cat-shici" data-term="趋">趋</button>异也。`
+  },
+  {
+    id: 'p2', cam: 0,
+    title: '第二段 · 隐忍苟活',
+    lensLabel: '镜1 幽室著书',
+    html: `仆虽<button type="button" class="hl-term cat-shici" data-term="怯懦">怯懦</button>，欲苟活，亦颇识<button type="button" class="hl-term cat-shici" data-term="舍">去就</button><button type="button" class="hl-term cat-xuci" data-term="之">之</button>分矣，何至自沉溺缧绁<button type="button" class="hl-term cat-xuci" data-term="之">之</button>辱<button type="button" class="hl-term cat-xuci" data-term="哉">哉</button>！且夫臧获婢妾，犹能<button type="button" class="hl-term cat-shici" data-term="裁">引决</button>，况仆<button type="button" class="hl-term cat-xuci" data-term="之">之</button>不得已乎？所<button type="button" class="hl-term cat-xuci" data-term="以">以</button><button type="button" class="hl-term cat-shici" data-term="隐忍">隐忍</button>苟活，<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="幽于粪土之中">幽<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="于">于</span>粪土<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span>中</span><button type="button" class="hl-term cat-xuci" data-term="而">而</button>不<button type="button" class="hl-term cat-shici" data-term="辞">辞</button><button type="button" class="hl-term cat-xuci" data-term="者">者</button>，恨私心有所不尽，<button type="button" class="hl-term cat-shici" data-term="鄙陋">鄙陋</button>没世，<button type="button" class="hl-term cat-xuci" data-term="而">而</button>文采不表<button type="button" class="hl-term cat-xuci" data-term="于">于</button>后也。`
+  },
+  {
+    id: 'p3', cam: 1,
+    title: '第三段 · 发愤著书',
+    lensLabel: '镜2 竹简千秋',
+    html: `古<button type="button" class="hl-term cat-xuci" data-term="者">者</button>富贵<button type="button" class="hl-term cat-xuci" data-term="而">而</button>名<button type="button" class="hl-term cat-shici" data-term="磨灭">磨灭</button>，不可胜记，唯<button type="button" class="hl-term cat-shici" data-term="倜傥">倜傥</button><button type="button" class="hl-term cat-shici" data-term="非常">非常</button><button type="button" class="hl-term cat-xuci" data-term="之">之</button>人称焉。盖<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="文王拘而演《周易》">文王拘<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="而">而</span>演《周易》</span>；仲尼厄<button type="button" class="hl-term cat-xuci" data-term="而">而</button>作《春秋》；<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="屈原放逐，乃赋《离骚》">屈原放逐，<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="乃">乃</span>赋《离骚》</span>；<button type="button" class="hl-term cat-yufa" data-term="左丘失明，厥有《国语》">左丘失明，厥有《国语》</button>；孙子膑脚，《兵法》修列；不韦迁蜀，世传《吕览》；韩非囚秦，《说难》《孤愤》；《诗》三百篇，大底圣贤发愤<button type="button" class="hl-term cat-xuci" data-term="之">之</button>所为作也。此人皆意有所<button type="button" class="hl-term cat-shici" data-term="郁结">郁结</button>，不得<button type="button" class="hl-term cat-shici" data-term="通">通</button><button type="button" class="hl-term cat-xuci" data-term="其">其</button>道，故述往事，<button type="button" class="hl-term cat-shici" data-term="思">思</button>来<button type="button" class="hl-term cat-xuci" data-term="者">者</button>。`
+  },
+  {
+    id: 'p4', cam: 3,
+    title: '第四段 · 藏之名山',
+    lensLabel: '镜4 名山绝响',
+    html: `仆窃不逊，近自托<button type="button" class="hl-term cat-xuci" data-term="于">于</button>无能<button type="button" class="hl-term cat-xuci" data-term="之">之</button><button type="button" class="hl-term cat-shici" data-term="辞">辞</button>，<button type="button" class="hl-term cat-shici" data-term="网罗">网罗</button>天下<button type="button" class="hl-term cat-shici" data-term="放失">放失</button>旧闻，<button type="button" class="hl-term cat-shici" data-term="略">略</button>考<button type="button" class="hl-term cat-xuci" data-term="其">其</button>行事，综<button type="button" class="hl-term cat-xuci" data-term="其">其</button>终始，<button type="button" class="hl-term cat-shici" data-term="稽">稽</button><button type="button" class="hl-term cat-xuci" data-term="其">其</button><button type="button" class="hl-term cat-shici" data-term="成败兴坏">成败兴坏</button><button type="button" class="hl-term cat-xuci" data-term="之">之</button>纪，上计轩辕，下至<button type="button" class="hl-term cat-xuci" data-term="于">于</button>兹，为十表，本纪十二，书八章，世家三十，列传七十，凡百三十篇。亦欲<button type="button" class="hl-term cat-xuci" data-term="以">以</button><span role="button" tabindex="0" class="hl-term cat-yufa" data-term="究天人之际，通古今之变，成一家之言"><span role="button" tabindex="0" class="hl-term cat-shici" data-term="究">究</span>天人<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span>际，<span role="button" tabindex="0" class="hl-term cat-shici" data-term="通">通</span>古今<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span>变，成一家<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span>言</span>。草创未就，会遭此祸，惜<button type="button" class="hl-term cat-xuci" data-term="其">其</button>不成，是<button type="button" class="hl-term cat-xuci" data-term="以">以</button>就极刑<button type="button" class="hl-term cat-xuci" data-term="而">而</button>无愠色。仆诚<button type="button" class="hl-term cat-xuci" data-term="以">以</button>著此书，<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="藏之名山，传之其人">藏<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span>名山，传<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="之">之</span><span role="button" tabindex="0" class="hl-term cat-xuci" data-term="其">其</span>人</span>，<button type="button" class="hl-term cat-shici" data-term="通">通</button>邑大都，则仆<button type="button" class="hl-term cat-shici" data-term="偿">偿</button>前辱<button type="button" class="hl-term cat-xuci" data-term="之">之</button>责，<span role="button" tabindex="0" class="hl-term cat-yufa" data-term="虽万被戮，岂有悔哉">虽万被戮，岂有悔<span role="button" tabindex="0" class="hl-term cat-xuci" data-term="哉">哉</span></span>！<button type="button" class="hl-term cat-xuci" data-term="然">然</button>此可为智<button type="button" class="hl-term cat-xuci" data-term="者">者</button>道，难为俗人言也！`
+  }
+];
+
+const scholarDrawer = document.getElementById('scholar-drawer');
+const scholarBody = document.getElementById('scholar-body');
+const scholarPopover = document.getElementById('scholar-popover');
+const studyBtn = document.getElementById('studyBtn');
+const scholarCloseBtn = document.getElementById('scholarCloseBtn');
+
+function setScholarOpen(open) {
+  if (!scholarDrawer) return;
+  scholarDrawer.classList.toggle('is-collapsed', !open);
+  if (studyBtn) {
+    studyBtn.classList.toggle('on', open);
+    studyBtn.setAttribute('aria-pressed', open ? 'true' : 'false');
+  }
+}
+
+function openScholarTerm(termBtn) {
+  if (!termBtn || !scholarPopover) return;
+  const key = termBtn.dataset.term;
+  const info = SCHOLAR_TERMS[key];
+  if (!info) return;
+  scholarBody.querySelectorAll('.hl-term.is-selected').forEach((el) => el.classList.remove('is-selected'));
+  termBtn.classList.add('is-selected');
+  const catName = info.cat === 'shici' ? '考纲实词' : info.cat === 'xuci' ? '考纲虚词' : '活用·异义·句式·典故';
+  scholarPopover.innerHTML = `
+    <div class="popover-head">
+      <div class="popover-word-wrap">
+        <span class="popover-word">${termBtn.textContent}</span>
+        <span class="popover-pinyin">${info.pinyin}</span>
+      </div>
+      <button type="button" class="popover-close" aria-label="关闭释义">×</button>
+    </div>
+    <div class="popover-badges">
+      <span class="popover-badge cat-${info.cat}">${catName}</span>
+      <span class="popover-subtag">${info.subtag}</span>
+    </div>
+    <div class="popover-note">${info.note}</div>
+  `;
+  scholarPopover.hidden = false;
+  scholarPopover.querySelector('.popover-close')?.addEventListener('click', () => {
+    scholarPopover.hidden = true;
+    termBtn.classList.remove('is-selected');
+  });
+}
+
+if (scholarBody) {
+  scholarBody.innerHTML = SCHOLAR_PARAS.map((p) => `
+    <section class="scholar-para${p.cam === 0 ? ' is-active' : ''}" data-cam="${p.cam}">
+      <div class="scholar-para-head">
+        <span class="scholar-para-title">${p.title}</span>
+        <button type="button" class="scholar-lens-btn" data-cam="${p.cam}">${p.lensLabel}</button>
+      </div>
+      <div class="scholar-para-text">${p.html}</div>
+    </section>
+  `).join('');
+
+  scholarBody.addEventListener('click', (e) => {
+    const termBtn = e.target.closest('.hl-term');
+    if (termBtn) {
+      e.stopPropagation();
+      openScholarTerm(termBtn);
+      return;
+    }
+    const paraEl = e.target.closest('.scholar-para');
+    if (paraEl) {
+      const camIdx = Number(paraEl.dataset.cam);
+      goCamera(camIdx);
+      const lensText = paraEl.querySelector('.scholar-lens-btn')?.textContent || '';
+      showToast(`段落联动 · ${lensText}`);
+    }
+  });
+
+  scholarBody.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const termBtn = e.target.closest('.hl-term');
+    if (termBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openScholarTerm(termBtn);
+    }
+  });
+}
+
+setScholarOpen(window.innerWidth > 960);
+studyBtn?.addEventListener('click', () => setScholarOpen(scholarDrawer.classList.contains('is-collapsed')));
+scholarCloseBtn?.addEventListener('click', () => setScholarOpen(false));
+
+document.getElementById('scholar-legend')?.addEventListener('click', (e) => {
+  const chip = e.target.closest('.legend-chip');
+  if (!chip || !scholarDrawer) return;
+  const cat = chip.dataset.cat;
+  const nextOn = !chip.classList.contains('is-on');
+  chip.classList.toggle('is-on', nextOn);
+  chip.setAttribute('aria-pressed', nextOn ? 'true' : 'false');
+  scholarDrawer.classList.toggle(`hide-${cat}`, !nextOn);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  else if (e.key === 'm' || e.key === 'M') setAudioOn(!audioOn);
+  else if (e.key >= '1' && e.key <= '4') goCamera(Number(e.key) - 1);
+});
+
+/* ================= ACESFilmic + 克制 UnrealBloomPass 后期管线 ================= */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.45, 0.85);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+function applyAtmosphere(m, flick, emberPulse) {
+  skyMat.uniforms.uTop.value.lerpColors(MOOD_NIGHT.skyTop, MOOD_DAWN.skyTop, m);
+  skyMat.uniforms.uMid.value.lerpColors(MOOD_NIGHT.skyMid, MOOD_DAWN.skyMid, m);
+  skyMat.uniforms.uHorizon.value.lerpColors(MOOD_NIGHT.skyHor, MOOD_DAWN.skyHor, m);
+  skyMat.uniforms.uGround.value.lerpColors(MOOD_NIGHT.skyGnd, MOOD_DAWN.skyGnd, m);
+  skyMat.uniforms.uDawn.value = m;
+
+  scene.fog.color.lerpColors(MOOD_NIGHT.fogCol, MOOD_DAWN.fogCol, m);
+  scene.fog.density = lerp(MOOD_NIGHT.fogDensity, MOOD_DAWN.fogDensity, m);
+
+  hemiLight.color.lerpColors(MOOD_NIGHT.hemiSky, MOOD_DAWN.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_NIGHT.hemiGnd, MOOD_DAWN.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_NIGHT.hemiInt, MOOD_DAWN.hemiInt, m);
+
+  moonLight.color.lerpColors(MOOD_NIGHT.moonCol, MOOD_DAWN.moonCol, m);
+  moonLight.intensity = lerp(MOOD_NIGHT.moonInt, MOOD_DAWN.moonInt, m);
+  moonLight.position.lerpVectors(MOOD_NIGHT.moonPos, MOOD_DAWN.moonPos, m);
+
+  rimFill.color.lerpColors(MOOD_NIGHT.rimCol, MOOD_DAWN.rimCol, m);
+  rimFill.intensity = lerp(MOOD_NIGHT.rimInt, MOOD_DAWN.rimInt, m);
+
+  simaRimLight.color.lerpColors(MOOD_NIGHT.simaRimCol, MOOD_DAWN.simaRimCol, m);
+  simaRimLight.intensity = lerp(MOOD_NIGHT.simaRimInt, MOOD_DAWN.simaRimInt, m);
+
+  oilLampLight.intensity = lerp(MOOD_NIGHT.lampInt, MOOD_DAWN.lampInt, m) * flick;
+  brazierLight.intensity = lerp(MOOD_NIGHT.brazierInt, MOOD_DAWN.brazierInt, m) * emberPulse;
+  interiorBounce.intensity = lerp(MOOD_NIGHT.bounceInt, MOOD_DAWN.bounceInt, m);
+  plaqueFill.intensity = lerp(MOOD_NIGHT.plaqueInt, MOOD_DAWN.plaqueInt, m);
+  doorSpillSpot.intensity = lerp(MOOD_NIGHT.doorSpillInt, MOOD_DAWN.doorSpillInt, m) * (0.97 + flick * 0.03);
+  MAT.windowPaper.emissiveIntensity = lerp(MOOD_NIGHT.windowEmissive, MOOD_DAWN.windowEmissive, m);
+
+  renderer.toneMappingExposure = lerp(MOOD_NIGHT.exposure, MOOD_DAWN.exposure, m);
+  bloomPass.strength = lerp(MOOD_NIGHT.bloomStr, MOOD_DAWN.bloomStr, m);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setPixelRatio(dpr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(window.innerWidth, window.innerHeight);
+});
+
+setCameraInstant(0);
+applyAtmosphere(0, 1.0, 1.0);
+
+// 暴露只读检测接口便于核验四镜、双天时与贴图状态
+window.__BAORENANSHU__ = {
+  goCamera,
+  setCameraInstant,
+  setMood: (idx, instant = false) => {
+    setMood(idx, true);
+    if (instant) {
+      moodMix = moodTarget;
+      applyAtmosphere(moodMix, 1.0, 1.0);
+    }
+  },
+  getTextureStatus: () => ({ ...TEXTURE_STATUS }),
+  presets: CAM_PRESETS.map(p => p.name),
+};
+
+/* =========================================================================
+   13. 主循环（双天时平滑插值、油灯柔闪、炭火微明、轻烟袅袅、司马迁微动、寒风落叶与微尘）
+   ========================================================================= */
+const clock = new THREE.Clock();
+let prevTime = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = Math.min(t - prevTime, 0.05);
+  prevTime = t;
+  windU.uTime.value = t;
+
+  // 双天时平滑过渡
+  moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.2);
+
+  // 相机平滑缓动插值
+  if (camAnim) {
+    const u = clamp((performance.now() - camAnim.t0) / camAnim.dur, 0, 1);
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.tStart, camAnim.tEnd, e);
+    if (u >= 1) camAnim = null;
+  }
+  controls.update();
+
+  // 青铜雁鱼油灯微弱柔闪 & 铜熏炉炭火呼吸微红
+  const flick = 1.0 + Math.sin(t * 6.8) * 0.045 + Math.sin(t * 14.3) * 0.028;
+  const emberPulse = 0.88 + Math.sin(t * 2.4) * 0.14;
+  applyAtmosphere(moodMix, flick, emberPulse);
+
+  if (lampFlameMesh) {
+    lampFlameMesh.scale.set(1.0 + Math.sin(t * 11.2) * 0.06, 0.96 + Math.sin(t * 8.4) * 0.08, 1.0);
+    lampFlameMesh.rotation.z = Math.sin(t * 7.5) * 0.07;
+  }
+  if (lampHaloSprite) {
+    const hs = 0.60 + Math.sin(t * 6.5) * 0.045;
+    lampHaloSprite.scale.set(hs, hs, 1);
+  }
+
+  MAT.ember.emissiveIntensity = 2.0 * emberPulse;
+  for (let i = 0; i < smokeParticles.length; i++) {
+    const p = smokeParticles[i];
+    const life = (p.phase + t * 0.14) % 1.0;
+    p.sp.position.set(
+      0.76 + Math.sin(t * 1.1 + i) * 0.055 * life + p.seedX,
+      DESK_Y + 0.17 + life * 1.12,
+      -4.52 + Math.cos(t * 0.9 + i) * 0.045 * life + p.seedZ
+    );
+    p.sp.scale.setScalar(0.09 + life * 0.30);
+    p.sp.material.opacity = Math.sin(life * Math.PI) * 0.18;
+  }
+
+  // 司马迁伏案呼吸与执笔疾书微动
+  if (simaAnim.torso) {
+    simaAnim.torso.rotation.x = 0.26 + Math.sin(t * 1.35) * 0.010;
+  }
+  if (simaAnim.rightArm) {
+    simaAnim.rightArm.rotation.y = Math.sin(t * 1.8) * 0.026;
+    simaAnim.rightArm.rotation.x = Math.sin(t * 3.6) * 0.014;
+  }
+  if (simaAnim.brush) {
+    simaAnim.brush.rotation.z = -0.10 + Math.sin(t * 3.6) * 0.05;
+  }
+
+  // 寒庭枯叶随风缓缓飘落
+  for (let i = 0; i < driftingLeaves.length; i++) {
+    const l = driftingLeaves[i];
+    const cyc = ((t * l.speed + l.phase) % 6.5) / 6.5;
+    const y = lerp(l.y0, 0.03, cyc);
+    const sway = Math.sin(t * 2.1 + l.phase) * 0.42;
+    l.mesh.position.set(l.x0 + cyc * l.driftX + sway, y, l.z0 + cyc * l.driftZ + Math.cos(t * 1.7 + l.phase) * 0.28);
+    l.mesh.rotation.set(t * 1.4 + l.phase, t * 0.9 + i, Math.sin(t * 2.3 + i) * 0.9);
+  }
+
+  // 极稀疏微尘光点缓飘
+  for (let i = 0; i < dustMotes.length; i++) {
+    const d = dustMotes[i];
+    d.sp.position.set(
+      d.x0 + Math.sin(t * d.spd + d.ph) * d.ampX,
+      d.y0 + Math.cos(t * d.spd * 0.8 + d.ph) * d.ampY,
+      d.z0 + Math.sin(t * d.spd * 0.65 + d.ph * 1.4) * d.ampZ
+    );
+    d.sp.material.opacity = d.baseOp * (0.65 + 0.35 * Math.sin(t * 1.5 + d.ph));
+  }
+
+  // 破晓庭院薄雾轻漫
+  const mistOp = lerp(MOOD_NIGHT.mistOp, MOOD_DAWN.mistOp, moodMix);
+  for (let i = 0; i < dawnMistSprites.length; i++) {
+    const ms = dawnMistSprites[i];
+    ms.sp.position.x = ms.x0 + Math.sin(t * 0.14 + ms.ph) * 0.85;
+    ms.sp.position.z = ms.z0 + Math.cos(t * 0.11 + ms.ph) * 0.55;
+    ms.sp.material.color.lerpColors(MOOD_NIGHT.mistCol, MOOD_DAWN.mistCol, moodMix);
+    ms.sp.material.opacity = mistOp * (0.85 + 0.15 * Math.sin(t * 0.4 + ms.ph));
+  }
+
+  composer.render();
+}
+
+// 启动渲染并在首帧稳定后淡出加载遮罩
+animate();
+requestAnimationFrame(() => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.add('done');
+  }, 420);
+});
+</script>
+</body>
+</html>
