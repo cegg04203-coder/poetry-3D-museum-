@@ -1268,7 +1268,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 26 境</span>
+          <span id="badge-count-text">已收录 28 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1854,6 +1854,23 @@
           href: "works/shisishu.html",
           ready: true,
           artwork: "shisishu"
+        },
+        {
+          id: "daffodils",
+          hallNo: "第贰拾捌境",
+          seal: "仙",
+          title: "水仙花",
+          author: "William Wordsworth",
+          dynasty: "英国 · 浪漫主义抒情诗",
+          genre: "浪漫主义抒情诗",
+          category: "world",
+          lang: "en",
+          verse: "I wandered lonely as a cloud",
+          desc: "I Wandered Lonely as a Cloud · 英格兰湖区 Ullswater 万朵金黄水仙、碎金碧波、双天时氛围与中英双语研习之境",
+          tags: ["湖区全景", "万朵水仙", "微风碧波", "树下花影"],
+          href: "works/daffodils.html",
+          ready: true,
+          artwork: "daffodils"
         }
       ];
 
@@ -3114,6 +3131,82 @@
                 '<path d="M248 169 Q278 156 308 169 Z" fill="#3a4a56" stroke="#e4c278" stroke-width="1"/>' +
                 /* 远空飞鸟 */
                 '<path d="M188 46 Q195 41 202 46 Q209 41 216 46 M318 54 Q324 50 330 54 Q336 50 342 54" fill="none" stroke="#f0e8d8" stroke-width="1.2" stroke-opacity="0.72"/>' +
+              "</svg>"
+            );
+
+          case "daffodils":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#2c5c8a"/>' +
+                    '<stop offset="48%" stop-color="#6fa3c8"/>' +
+                    '<stop offset="100%" stop-color="#c6d9e2"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sun-' + uid + '" cx="76%" cy="28%" r="44%">' +
+                    '<stop offset="0%" stop-color="#fff4cc" stop-opacity="0.72"/>' +
+                    '<stop offset="42%" stop-color="#f7d378" stop-opacity="0.24"/>' +
+                    '<stop offset="100%" stop-color="#6fa3c8" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="lake-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#3e789c"/>' +
+                    '<stop offset="55%" stop-color="#285878"/>' +
+                    '<stop offset="100%" stop-color="#193b54"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="meadow-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#3c6230"/>' +
+                    '<stop offset="65%" stop-color="#537d3a"/>' +
+                    '<stop offset="100%" stop-color="#6d9242"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                /* 湖区高空飘云 */
+                '<g fill="#fffdf6" opacity="0.74">' +
+                  '<ellipse cx="132" cy="42" rx="34" ry="9"/><ellipse cx="152" cy="37" rx="22" ry="8"/><ellipse cx="114" cy="44" rx="18" ry="6"/>' +
+                  '<ellipse cx="308" cy="34" rx="28" ry="7"/><ellipse cx="326" cy="30" rx="18" ry="6"/>' +
+                "</g>" +
+                /* 英格兰湖区层叠远山（Ullswater Fells） */
+                '<path d="M0 116 Q82 78 164 102 T332 86 T480 108 L480 138 L0 138 Z" fill="#6f8da0" opacity="0.62"/>' +
+                '<path d="M0 124 Q94 94 196 112 T384 98 T480 118 L480 142 L0 142 Z" fill="#527468" opacity="0.82"/>' +
+                /* 右侧碧波湖面与湖山碎金倒影 */
+                '<path d="M168 124 L480 124 L480 220 L118 220 Z" fill="url(#lake-' + uid + ')"/>' +
+                '<path d="M210 132 Q284 148 378 134 T480 142 L480 166 Q370 156 266 168 Z" fill="#5b8074" opacity="0.34"/>' +
+                '<g stroke="#ffe89e" stroke-linecap="round" opacity="0.72">' +
+                  '<line x1="296" y1="138" x2="364" y2="138" stroke-width="1.6"/>' +
+                  '<line x1="312" y1="146" x2="394" y2="146" stroke-width="1.4"/>' +
+                  '<line x1="286" y1="156" x2="372" y2="156" stroke-width="1.2"/>' +
+                  '<line x1="330" y1="168" x2="412" y2="168" stroke-width="1.1"/>' +
+                  '<line x1="264" y1="180" x2="352" y2="180" stroke-width="1.0" opacity="0.55"/>' +
+                "</g>" +
+                /* 左侧半弧形缓坡草地与鹅卵石岸线 */
+                '<path d="M0 118 Q132 126 224 146 Q188 176 232 220 L0 220 Z" fill="url(#meadow-' + uid + ')"/>' +
+                '<path d="M222 146 Q188 176 232 220 L246 220 Q204 176 234 148 Z" fill="#9ea69c" opacity="0.55"/>' +
+                /* 湖畔古橡树苍劲枝干与春绿树冠 */
+                '<path d="M56 178 Q58 134 48 98 M54 132 Q84 114 106 102 M50 118 Q26 104 12 96" fill="none" stroke="#473a2d" stroke-width="4.2" stroke-linecap="round"/>' +
+                '<g fill="#4c7a36" opacity="0.88">' +
+                  '<circle cx="48" cy="86" r="24"/><circle cx="76" cy="92" r="20"/><circle cx="24" cy="94" r="18"/><circle cx="96" cy="102" r="15"/>' +
+                "</g>" +
+                '<g fill="#7bb04a" opacity="0.62">' +
+                  '<circle cx="56" cy="80" r="14"/><circle cx="82" cy="88" r="12"/><circle cx="32" cy="86" r="11"/>' +
+                "</g>" +
+                /* 万朵金黄水仙花海点缀草坡（银河星带般沿湾绵延） */
+                '<g fill="#f8d248">' +
+                  '<circle cx="36" cy="184" r="3.4"/><circle cx="54" cy="176" r="3.2"/><circle cx="74" cy="188" r="3.6"/>' +
+                  '<circle cx="94" cy="172" r="3.2"/><circle cx="116" cy="184" r="3.8"/><circle cx="138" cy="174" r="3.4"/>' +
+                  '<circle cx="156" cy="188" r="3.6"/><circle cx="176" cy="178" r="3.2"/><circle cx="192" cy="196" r="3.8"/>' +
+                  '<circle cx="64" cy="162" r="2.8"/><circle cx="88" cy="158" r="2.6"/><circle cx="112" cy="164" r="2.8"/>' +
+                  '<circle cx="136" cy="156" r="2.6"/><circle cx="162" cy="162" r="2.8"/><circle cx="184" cy="154" r="2.4"/>' +
+                  '<circle cx="122" cy="146" r="2.2"/><circle cx="148" cy="144" r="2.2"/><circle cx="172" cy="142" r="2.0"/>' +
+                  '<circle cx="24" cy="198" r="3.6"/><circle cx="86" cy="202" r="3.8"/><circle cx="144" cy="204" r="3.8"/>' +
+                "</g>" +
+                '<g fill="#ff9e1b">' +
+                  '<circle cx="36" cy="184" r="1.4"/><circle cx="74" cy="188" r="1.5"/><circle cx="116" cy="184" r="1.6"/>' +
+                  '<circle cx="156" cy="188" r="1.5"/><circle cx="192" cy="196" r="1.6"/><circle cx="86" cy="202" r="1.6"/>' +
+                  '<circle cx="144" cy="204" r="1.6"/><circle cx="138" cy="174" r="1.4"/>' +
+                "</g>" +
+                /* 高空盘旋飞鸟剪影 */
+                '<path d="M236 56 Q242 51 248 56 Q254 51 260 56 M268 44 Q273 40 278 44 Q283 40 288 44" fill="none" stroke="#243546" stroke-width="1.3" stroke-opacity="0.72"/>' +
               "</svg>"
             );
 

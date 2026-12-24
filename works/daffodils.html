@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>I Wandered Lonely as a Cloud · 水仙花 · 英格兰湖区 3D 数字展馆</title>
+<style>
+  :root {
+    --glass: rgba(18, 28, 38, 0.52);
+    --glass-hi: rgba(28, 42, 56, 0.74);
+    --line: rgba(246, 236, 198, 0.30);
+    --line-on: rgba(248, 212, 92, 0.88);
+    --text: #faf7ef;
+    --muted: rgba(240, 238, 226, 0.86);
+    --gold: #f6cf56;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #9ec0d8;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(14px, env(safe-area-inset-top)) 20px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: linear-gradient(180deg, rgba(14, 24, 34, 0.68) 0%, rgba(14, 24, 34, 0.32) 60%, rgba(14, 24, 34, 0) 100%);
+    z-index: 12; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 12px; pointer-events: auto; min-width: 0;
+  }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 19px; font-weight: 600; letter-spacing: 0.06em; color: #fffdf5;
+    text-shadow: 0 2px 12px rgba(8, 16, 26, 0.88), 0 1px 3px rgba(8, 16, 26, 0.78); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 12px; color: #f4f1e4; letter-spacing: 0.12em;
+    text-shadow: 0 1px 10px rgba(8, 16, 26, 0.90), 0 1px 3px rgba(8, 16, 26, 0.80);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13.5px; letter-spacing: 0.08em;
+    padding: 7px 15px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.26s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(10, 20, 30, 0.22);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #fffef8;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(248, 212, 92, 0.26);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-on); color: #fffdf5;
+    background: linear-gradient(135deg, rgba(188, 138, 28, 0.86), rgba(118, 92, 26, 0.88));
+    box-shadow: 0 0 20px rgba(246, 207, 86, 0.36);
+  }
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.72;
+    transition: height 0.2s ease;
+  }
+  #audioBtn.on .audio-bars span { animation: dfBar 0.9s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.22s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.44s; }
+  @keyframes dfBar { from { height: 3px; opacity: 0.65; } to { height: 11px; opacity: 1; } }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 40;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(18, 28, 38, 0.82); border: 1px solid rgba(246, 207, 86, 0.42);
+    color: #fffaf0; font-size: 12.5px; letter-spacing: 0.10em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 右侧浅色宣纸/米白羊皮纸风中英双语研习工作台（严格对标 guiqulai.html） */
+  #scholar-drawer {
+    position: fixed; top: 64px; right: 18px; bottom: 96px; width: 376px; max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 12px;
+    border: 1px solid rgba(114, 102, 79, 0.46);
+    background: linear-gradient(160deg, rgba(251, 247, 238, 0.94), rgba(241, 234, 218, 0.92));
+    box-shadow: 0 14px 36px rgba(10, 18, 28, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    overflow: hidden; z-index: 22; color: #2a241b; font-family: var(--serif); user-select: text;
+    transition: transform 0.34s var(--ease), opacity 0.28s ease;
+  }
+  #scholar-drawer.is-collapsed, body.pure #scholar-drawer { opacity: 0; pointer-events: none; transform: translateX(28px); }
+  .scholar-header { flex-shrink: 0; padding: 12px 14px 10px; border-bottom: 1px solid rgba(114, 102, 79, 0.26); background: rgba(245, 239, 225, 0.88); }
+  .scholar-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .scholar-title { font-size: 14px; font-weight: 700; color: #2b2317; letter-spacing: 0.02em; line-height: 1.38; }
+  .scholar-subtitle { margin-top: 2px; font-size: 11px; font-family: var(--sans); color: #6c5e48; letter-spacing: 0.02em; line-height: 1.42; }
+  .scholar-close-btn { flex-shrink: 0; border: 1px solid rgba(114, 102, 79, 0.38); background: rgba(255, 252, 244, 0.88); color: #3a2f20; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-family: var(--sans); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+  .scholar-close-btn:hover { background: rgba(45, 106, 79, 0.14); border-color: rgba(45, 106, 79, 0.48); }
+  .scholar-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+  .legend-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; font-size: 11px; font-family: var(--sans); cursor: pointer; opacity: 0.42; transition: all 0.2s ease; background: rgba(255, 255, 255, 0.72); color: #2a241b; }
+  .legend-chip.is-on { opacity: 1; }
+  .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .legend-chip.cat-vocab { border-color: rgba(31, 109, 104, 0.44); } .legend-chip.cat-vocab .legend-dot { background: #1f6d68; }
+  .legend-chip.cat-etym { border-color: rgba(182, 121, 24, 0.48); } .legend-chip.cat-etym .legend-dot { background: #b67918; }
+  .legend-chip.cat-rhetoric { border-color: rgba(164, 52, 42, 0.48); } .legend-chip.cat-rhetoric .legend-dot { background: #a4342a; }
+  .scholar-body { flex: 1; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: rgba(114, 102, 79, 0.36) transparent; touch-action: pan-y; }
+  .scholar-para { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(114, 102, 79, 0.22); background: rgba(255, 252, 245, 0.72); cursor: pointer; transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease; }
+  .scholar-para:hover { border-color: rgba(46, 107, 98, 0.48); background: rgba(255, 252, 245, 0.94); }
+  .scholar-para.is-active { border-color: rgba(46, 107, 98, 0.76); background: rgba(255, 253, 248, 0.98); box-shadow: 0 4px 14px rgba(34, 66, 61, 0.14); }
+  .scholar-para-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px dashed rgba(114, 102, 79, 0.26); }
+  .scholar-para-title { font-size: 12px; font-weight: 700; color: #215c54; letter-spacing: 0.04em; }
+  .scholar-lens-group { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+  .scholar-lens-btn { border: 1px solid rgba(46, 107, 98, 0.40); background: rgba(46, 107, 98, 0.10); color: #1f544d; border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-family: var(--sans); cursor: pointer; transition: all 0.18s ease; }
+  .scholar-lens-btn:hover, .scholar-lens-btn.is-active-lens { background: #2b6e65; color: #f8f4ea; }
+  .scholar-para-en { font-size: 13px; line-height: 1.76; color: #231e17; font-family: Georgia, "Times New Roman", serif; }
+  .scholar-para-en .poem-line { display: block; }
+  .scholar-para-zh { margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(114, 102, 79, 0.24); font-size: 12px; line-height: 1.72; color: #5b4f3d; letter-spacing: 0.03em; }
+  .stanza-dusk-tip { margin-top: 7px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(182, 121, 24, 0.40); background: rgba(214, 152, 54, 0.12); color: #7c4d0e; font-size: 11px; font-family: var(--sans); cursor: pointer; transition: all 0.2s ease; }
+  .stanza-dusk-tip:hover { background: rgba(182, 121, 24, 0.22); border-color: rgba(182, 121, 24, 0.65); }
+  .hl-term { display: inline; font: inherit; letter-spacing: inherit; color: inherit; background: transparent; border: none; padding: 0 2px; margin: 0 0.5px; border-radius: 3px; cursor: pointer; transition: background 0.18s ease, box-shadow 0.18s ease; }
+  .hl-term.cat-vocab { background: rgba(31, 109, 104, 0.13); border-bottom: 1.8px solid rgba(31, 109, 104, 0.74); color: #144946; }
+  .hl-term.cat-etym { background: rgba(196, 138, 34, 0.16); border-bottom: 1.8px solid rgba(182, 121, 24, 0.78); color: #7c4f08; }
+  .hl-term.cat-rhetoric { background: rgba(164, 52, 42, 0.13); border-bottom: 1.8px solid rgba(164, 52, 42, 0.78); color: #7e2119; }
+  .hl-term:hover, .hl-term.is-selected { filter: brightness(0.94); box-shadow: 0 0 0 2px rgba(46, 107, 98, 0.28); }
+  #scholar-drawer.hide-vocab .hl-term.cat-vocab,
+  #scholar-drawer.hide-etym .hl-term.cat-etym,
+  #scholar-drawer.hide-rhetoric .hl-term.cat-rhetoric { background: transparent; border-bottom-color: transparent; color: inherit; cursor: inherit; pointer-events: none; }
+  .scholar-popover { flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 9px; border: 1px solid rgba(114, 102, 79, 0.46); background: rgba(252, 249, 241, 0.98); box-shadow: 0 8px 24px rgba(42, 32, 18, 0.22); animation: dfPop 0.2s ease; }
+  @keyframes dfPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .popover-word-wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .popover-word { font-size: 14.5px; font-weight: 700; color: #262018; font-family: Georgia, "Times New Roman", serif; }
+  .popover-phonetic { font-size: 11px; font-family: var(--sans); color: #6c604c; }
+  .popover-close { border: none; background: rgba(114, 102, 79, 0.16); color: #262018; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; line-height: 1; }
+  .popover-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+  .popover-badge { font-size: 10.5px; font-family: var(--sans); font-weight: 600; padding: 2px 7px; border-radius: 4px; color: #fffaf0; }
+  .popover-badge.cat-vocab { background: #1f6d68; }
+  .popover-badge.cat-etym { background: #b67918; }
+  .popover-badge.cat-rhetoric { background: #a4342a; }
+  .popover-subtag { font-size: 10.5px; font-family: var(--sans); color: #5a4e3a; background: rgba(114, 102, 79, 0.12); padding: 2px 7px; border-radius: 4px; }
+  .popover-note { font-size: 12px; line-height: 1.66; font-family: var(--sans); color: #2c2822; }
+  .popover-note b { color: #241d14; }
+  .popover-note .p-row { margin-top: 3px; }
+  .popover-note .p-row:first-child { margin-top: 0; }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 25;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.82; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #bottom {
+    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 12;
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+    width: min(980px, 96vw); pointer-events: none;
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  #quote {
+    text-align: center; padding: 7px 18px; border-radius: 16px;
+    background: rgba(16, 26, 36, 0.50);
+    border: 1px solid rgba(246, 236, 198, 0.26);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+    transition: opacity 0.3s ease;
+    max-width: 100%;
+  }
+  #quote .en {
+    display: block; font-style: italic; font-size: 13.5px; color: #fffaf0;
+    letter-spacing: 0.03em; line-height: 1.45;
+  }
+  #quote .zh {
+    display: block; font-size: 12px; color: rgba(242, 234, 210, 0.88);
+    letter-spacing: 0.10em; margin-top: 2px;
+  }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    padding: 6px; border-radius: 999px;
+    background: rgba(16, 26, 36, 0.56);
+    border: 1px solid rgba(246, 236, 198, 0.28);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(10, 18, 28, 0.32);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(circle at 50% 42%, #7ea9c8 0%, #4d7898 58%, #2e4c64 100%);
+    transition: opacity 0.72s var(--ease), visibility 0.72s var(--ease);
+  }
+  #loader b {
+    font-size: 24px; font-weight: 500; font-style: italic; letter-spacing: 0.08em;
+    color: #fffaf0; text-shadow: 0 2px 16px rgba(16, 32, 48, 0.45);
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.22em;
+    color: rgba(248, 240, 214, 0.90);
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    #topbar { padding: 10px 12px 8px; }
+    #title h1 { font-size: 14.5px; }
+    #title span { display: none; }
+    .top-actions { gap: 5px; }
+    .btn { font-size: 11.8px; padding: 6px 10px; letter-spacing: 0.04em; }
+    #quote { padding: 6px 12px; }
+    #quote .en { font-size: 11.6px; }
+    #quote .zh { font-size: 10.8px; }
+    .cam-bar { gap: 5px; padding: 5px; }
+    #scholar-drawer { top: 56px; left: 12px; right: 12px; bottom: 14px; width: auto; max-width: none; z-index: 35; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="I Wandered Lonely as a Cloud 水仙花 3D 交互数字展馆场景"></canvas>
+<div id="loader">
+  <b>I Wandered Lonely as a Cloud</b>
+  <i>水仙花 · 英格兰湖区春日湾岸</i>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html">← 返回</a>
+    <div id="title">
+      <h1>I Wandered Lonely as a Cloud</h1>
+      <span>水仙花 · 威廉·华兹华斯 · 英格兰湖区（Ullswater）</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起中英双语研习工作台">双语研习</button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="湖区微风、湖水拍岸与林间鸟鸣（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel">声音开关</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面与面板（H）">纯净视图（H）</button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<!-- 右侧浅色宣纸/羊皮纸风中英双语研习工作台 -->
+<aside id="scholar-drawer" class="hud" aria-label="《I Wandered Lonely as a Cloud》中英双语研习工作台">
+  <div class="scholar-header">
+    <div class="scholar-title-row">
+      <div>
+        <div class="scholar-title">《I Wandered Lonely as a Cloud》（水仙花）</div>
+        <div class="scholar-subtitle">点击诗节联动 3D 运镜 · 点击高亮词条查看释义、词根与修辞</div>
+      </div>
+      <button type="button" class="scholar-close-btn" id="scholarCloseBtn" title="收起研习面板">收起</button>
+    </div>
+    <div class="scholar-legend" id="scholar-legend">
+      <button type="button" class="legend-chip cat-vocab is-on" data-cat="vocab" aria-pressed="true"><span class="legend-dot"></span><span>核心词汇</span></button>
+      <button type="button" class="legend-chip cat-etym is-on" data-cat="etym" aria-pressed="true"><span class="legend-dot"></span><span>词根·词源</span></button>
+      <button type="button" class="legend-chip cat-rhetoric is-on" data-cat="rhetoric" aria-pressed="true"><span class="legend-dot"></span><span>浪漫主义修辞</span></button>
+    </div>
+  </div>
+  <div class="scholar-body" id="scholar-body"></div>
+  <div class="scholar-popover" id="scholar-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">“I wandered lonely as a cloud that floats on high o’er vales and hills…”</span>
+    <span class="zh">我独自漫游，如一朵浮云，高高飘荡在山谷与丘陵之上</span>
+  </div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="timeBar" role="group" aria-label="双天时氛围切换">
+      <button type="button" class="btn active" data-time="0">晴春朗日</button>
+      <button type="button" class="btn" data-time="1">云影黄昏</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">湖区全景</button>
+      <button type="button" class="btn" data-cam="1">万朵水仙</button>
+      <button type="button" class="btn" data-cam="2">微风碧波</button>
+      <button type="button" class="btn" data-cam="3">树下花影</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性伪随机与 Smooth FBM 数学工具
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 18020415; // 1802年4月15日，华兹华斯兄妹在 Ullswater Glencoyne Bay 邂逅漫岸水仙
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fz);
+}
+function smoothFbm(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.02;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、场景、晴朗春日布光与 PMREM 天空草地反射环境
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+// 英格兰湖区清澈淡青白春雾，让远山与水面自然隐入天际，无黑布孤岛
+const FOG_COLOR = new THREE.Color(0xcde0ec);
+scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0046);
+
+// 主春日斜阳光方向：位于湖面东偏东北上空，从侧前方斜照花海与树荫，同时在湖面撒落碎金波光
+const SUN_DIR = V3(0.50, 0.48, -0.72).normalize();
+
+// 程序化晴空 + 暖绿草地反射 PMREM 环境贴图，确保树荫下花朵明丽通透、无死黑
+(function buildEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        float y = vP.y;
+        vec3 sky = mix(vec3(0.80, 0.89, 0.94), vec3(0.42, 0.68, 0.90), smoothstep(0.0, 0.78, max(y, 0.0)));
+        vec3 gnd = mix(vec3(0.56, 0.66, 0.44), vec3(0.42, 0.50, 0.34), smoothstep(0.0, -0.75, min(y, 0.0)));
+        vec3 col = y >= 0.0 ? sky : gnd;
+        col += vec3(1.0, 0.94, 0.80) * pow(max(dot(vP, normalize(vec3(0.50, 0.48, -0.72))), 0.0), 5.0) * 0.45;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    })
+  );
+  envScene.add(envDome);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  scene.environment = rt.texture;
+  scene.environmentIntensity = 0.58;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+})();
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.22, 900);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.maxPolarAngle = Math.PI * 0.488;
+controls.minPolarAngle = 0.08;
+controls.minDistance = 2.4;
+controls.maxDistance = 72.0;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.88;
+controls.panSpeed = 0.65;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 英格兰湖区春日晴空穹顶 Shader（天青天顶 -> 粉蓝中空 -> 淡青白薄雾天际 + 高空丝云）
+const skyUniforms = {
+  uTime: { value: 0 },
+  uSunDir: { value: SUN_DIR.clone() },
+  uTop: { value: new THREE.Color(0x4682be) },
+  uMid: { value: new THREE.Color(0x88b9dc) },
+  uHorizon: { value: new THREE.Color(0xd2e4ee) },
+  uWarmHorizon: { value: new THREE.Color(0xf4ead4) },
+  uGround: { value: new THREE.Color(0xb8cbd4) },
+};
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: skyUniforms,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uSunDir, uTop, uMid, uHorizon, uWarmHorizon, uGround;
+    varying vec3 vDir;
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbmC(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = p * 2.04 + vec2(3.7, 1.9);
+        a *= 0.5;
+      }
+      return v;
+    }
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      float sunAz = smoothstep(-0.3, 0.92, dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))));
+      vec3 hor = mix(uHorizon, uWarmHorizon, sunAz * 0.42 * exp(-abs(h) * 4.2));
+      vec3 col = mix(hor, uMid, smoothstep(0.0, 0.26, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.22, 0.84, max(h, 0.0)));
+      if (h < 0.0) {
+        col = mix(hor, uGround, smoothstep(0.0, -0.25, h));
+      }
+      // 柔和漂浮高空云带
+      if (h > 0.02) {
+        vec2 cuv = d.xz / (h + 0.26) * 0.95 + vec2(uTime * 0.007, uTime * 0.003);
+        float cl = fbmC(cuv * 1.45);
+        float mask = smoothstep(0.50, 0.80, cl) * smoothstep(0.03, 0.22, h) * smoothstep(0.92, 0.34, h);
+        vec3 cloudCol = mix(vec3(0.93, 0.96, 0.99), vec3(1.0, 0.97, 0.90), sunAz * 0.55);
+        col = mix(col, cloudCol, mask * 0.52);
+      }
+      float sd = max(dot(d, uSunDir), 0.0);
+      col += vec3(1.0, 0.95, 0.80) * pow(sd, 9.0) * 0.18;
+      col += vec3(1.0, 0.98, 0.90) * pow(sd, 150.0) * 0.45;
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(560, 40, 24), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 通透明亮防死黑布光体系
+// 1) 主春日斜阳 DirectionalLight
+const sunLight = new THREE.DirectionalLight(0xfff2d6, 2.02);
+sunLight.position.copy(SUN_DIR).multiplyScalar(68);
+sunLight.target.position.set(-2, 1.2, -2);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(sunLight.shadow.camera, { left: -34, right: 34, top: 32, bottom: -32, near: 12, far: 155 });
+sunLight.shadow.bias = -0.00045;
+sunLight.shadow.normalBias = 0.036;
+scene.add(sunLight, sunLight.target);
+
+// 2) 抬高 HemisphereLight（晴空天蓝 + 草地暖绿反光），树荫下水仙依然明丽通透
+const hemiLight = new THREE.HemisphereLight(0xbbe0fa, 0x8ea862, 1.38);
+scene.add(hemiLight);
+
+// 3) 侧前方柔和晴空补光（避免背光面发黑发灰）
+const fillLight = new THREE.DirectionalLight(0xd6ebff, 0.62);
+fillLight.position.set(-30, 24, 28);
+scene.add(fillLight);
+
+// 4) 柔和基底环境光
+const ambientLight = new THREE.AmbientLight(0xdce8f0, 0.24);
+scene.add(ambientLight);
+
+/* =========================================================================
+   3. 英格兰湖区半弧形湖湾与统一 Smooth FBM 高度场 terrainH(x, z)
+      所有地形、花海、鹅卵石、苔岩、古树严格共享此高度场，100% 贴地零悬空
+   ========================================================================= */
+const WATER_Y = 0.0;
+
+// 平滑半弧形湖湾水岸线 x = shoreX(z)
+// 左侧 (x < shoreX(z)) 为缓坡草地与树林，右侧 (x > shoreX(z)) 为开阔湖湾
+function shoreX(z) {
+  const bayIndent = -11.5 * Math.exp(-((z - 1.5) * (z - 1.5)) / (23.0 * 23.0));
+  const farHeadland = 15.2 * Math.exp(-((z + 32.0) * (z + 32.0)) / (20.5 * 20.5));
+  const nearHeadland = 9.2 * Math.exp(-((z - 28.0) * (z - 28.0)) / (22.0 * 22.0));
+  const meander = 2.0 * Math.sin(z * 0.082 + 0.35) + 0.95 * Math.cos(z * 0.165 - 0.55);
+  return 4.5 + bayIndent + farHeadland + nearHeadland + meander;
+}
+
+function landDist(x, z) {
+  return shoreX(z) - x; // >0 陆地草坡，<0 湖床水下
+}
+
+function terrainH(x, z) {
+  const d = landDist(x, z);
+  const nBroad = smoothFbm(x * 0.028 + 4.2, z * 0.028 - 2.7, 4) - 0.5;
+  const nSoft = smoothFbm(x * 0.075 - 1.9, z * 0.075 + 5.1, 3) - 0.5;
+
+  let h;
+  if (d < 0) {
+    // 水下鹅卵石浅滩平缓过渡至深湖床（浅水区可见水底苔石）
+    const w = -d;
+    h = -3.85 * (1.0 - Math.exp(-w * 0.135)) + nSoft * 0.14 * sstep(0.0, 2.5, w);
+  } else {
+    // 0..2.2m：平滑鹅卵石水岸；2.2..16m：开阔起伏的水仙花海缓坡；>16m：湖区缓丘牧场
+    const beachRise = 0.34 * sstep(0.0, 2.3, d);
+    const meadowRise = 0.145 * Math.max(0, d - 1.2) + 0.0048 * Math.pow(Math.max(0, d - 3.0), 1.65);
+    const hillBoost = 5.5 * sstep(22.0, 62.0, d);
+    const undul = (nBroad * 1.45 + nSoft * 0.36) * sstep(0.8, 7.0, d);
+    h = beachRise + meadowRise + hillBoost + undul;
+  }
+
+  // 远岸平滑弧形柔和抬升（光滑并集消除两坡交界 V 形折痕，让湖水自然衔接远山丘陵）
+  const farEastBank = sstep(68.0, 128.0, x);
+  const farNorthBank = sstep(-70.0, -126.0, z);
+  const farCoast = 1.0 - (1.0 - farEastBank) * (1.0 - farNorthBank * 0.92);
+  if (farCoast > 0.001) {
+    const smoothCoast = farCoast * farCoast * (3.0 - 2.0 * farCoast);
+    const farHills = 2.4 + smoothCoast * (11.2 + (nBroad + 0.5) * 8.5 + nSoft * 2.0);
+    h = lerp(h, farHills, smoothCoast);
+  }
+
+  return h;
+}
+
+function terrainNormal(x, z) {
+  const e = 0.35;
+  const hx = terrainH(x + e, z) - terrainH(x - e, z);
+  const hz = terrainH(x, z + e) - terrainH(x, z - e);
+  return V3(-hx, 2 * e, -hz).normalize();
+}
+
+/* =========================================================================
+   4. 高分辨率 Canvas PBR 回退贴图 + Nano Banana 无缝贴图异步升级
+      路径：./textures/daffodils/{grass,pebble,bark}_albedo.png
+   ========================================================================= */
+const TEXTURE_STATUS = {
+  grass: 'canvas-fallback',
+  pebble: 'canvas-fallback',
+  bark: 'canvas-fallback',
+};
+
+function makeCanvasTex(w, h, draw, rep = [1, 1], srgb = true) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  draw(ctx, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = MAX_ANISO;
+  return { tex: t, canvas: cv };
+}
+
+function derivePBRMaps(source, rep, roughMin = 0.74, roughMax = 0.92, dim = 384) {
+  const c = document.createElement('canvas');
+  c.width = c.height = dim;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, dim, dim);
+  let data;
+  try {
+    data = ctx.getImageData(0, 0, dim, dim).data;
+  } catch {
+    return null;
+  }
+  const bC = document.createElement('canvas'); bC.width = bC.height = dim;
+  const rC = document.createElement('canvas'); rC.width = rC.height = dim;
+  const bCtx = bC.getContext('2d'), rCtx = rC.getContext('2d');
+  const bImg = bCtx.createImageData(dim, dim), rImg = rCtx.createImageData(dim, dim);
+  for (let i = 0; i < dim * dim; i++) {
+    const k = i * 4;
+    const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
+    const bv = clamp(Math.round(lum * 255), 0, 255);
+    const rv = clamp(Math.round(lerp(roughMax, roughMin, clamp(lum * 1.1, 0, 1)) * 255), 184, 242);
+    bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bv; bImg.data[k + 3] = 255;
+    rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rv; rImg.data[k + 3] = 255;
+  }
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  const wrap = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep[0], rep[1]);
+    t.anisotropy = MAX_ANISO;
+    t.colorSpace = THREE.NoColorSpace;
+    return t;
+  };
+  return { bumpMap: wrap(bC), roughnessMap: wrap(rC) };
+}
+
+seed(1802);
+// 回退 1：湖区微润春草地（grass_albedo.png）
+const FB_GRASS = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#5e7e40';
+  g.fillRect(0, 0, w, h);
+  // 柔和土壤与苔绿斑块
+  for (let i = 0; i < 160; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 44;
+    const grad = g.createRadialGradient(x, y, 2, x, y, r);
+    const col = rnd() < 0.25 ? 'rgba(98,86,62,0.22)' : rnd() < 0.62 ? 'rgba(116,148,68,0.24)' : 'rgba(66,98,44,0.24)';
+    grad.addColorStop(0, col);
+    grad.addColorStop(1, 'rgba(94,126,64,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // 细腻草叶纹理与零星三叶草点缀
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const len = 5 + rnd() * 11, ang = (rnd() - 0.5) * 1.4 - Math.PI * 0.5;
+    g.strokeStyle = rnd() < 0.45 ? 'rgba(132,164,74,0.42)' : rnd() < 0.8 ? 'rgba(78,112,48,0.44)' : 'rgba(156,178,90,0.34)';
+    g.lineWidth = 0.8 + rnd() * 1.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.stroke();
+  }
+}, [22, 22], true);
+
+// 回退 2：湖岸浅灰鹅卵石与苔岩（pebble_albedo.png）
+const FB_PEBBLE = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#737874';
+  g.fillRect(0, 0, w, h);
+  // 苔藓缝隙底色
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(84,104,64,0.24)';
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, 10 + rnd() * 28, 0, Math.PI * 2); g.fill();
+  }
+  // 密布圆润湖岸河卵石
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const rx = 6 + rnd() * 16, ry = 5 + rnd() * 12, rot = rnd() * Math.PI;
+    const tone = 112 + Math.floor(rnd() * 68);
+    const warm = Math.floor((rnd() - 0.45) * 18);
+    g.save();
+    g.translate(x, y); g.rotate(rot);
+    g.fillStyle = `rgb(${tone + warm},${tone + 2},${tone - warm * 0.4 + 4})`;
+    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(54,60,56,0.38)';
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.restore();
+  }
+}, [1, 1], true);
+
+// 回退 3：湖畔英国橡树自然树皮（bark_albedo.png）
+const FB_BARK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#625649';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 420; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const bw = 2 + rnd() * 8, bh = 36 + rnd() * 110;
+    const v = rnd();
+    g.fillStyle = v < 0.35 ? 'rgba(56,48,40,0.48)' : v < 0.78 ? 'rgba(116,104,88,0.38)' : 'rgba(92,110,72,0.26)';
+    g.fillRect(x, y, bw, bh);
+  }
+  for (let i = 0; i < 65; i++) {
+    g.fillStyle = 'rgba(112,130,84,0.22)';
+    g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 8 + rnd() * 18, 14 + rnd() * 34, 0, 0, Math.PI * 2); g.fill();
+  }
+}, [2.2, 3.6], true);
+
+// 银桦树干程序化细纹贴图（用于湖畔点缀的英国桦树）
+const TEX_BIRCH = makeCanvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#d9d4c8';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(190,184,172,0.32)';
+    g.fillRect(0, rnd() * h, w, 2 + rnd() * 8);
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    g.fillStyle = rnd() < 0.7 ? 'rgba(66,60,54,0.68)' : 'rgba(104,96,82,0.45)';
+    g.fillRect(x, y, 8 + rnd() * 28, 1.4 + rnd() * 2.8);
+  }
+}, [1.5, 4.5], true);
+
+// 橡树与桦树嫩绿叶簇 Alpha 贴图（绘制精细分裂橡叶与嫩枝剪影，拒绝球体/圆锥玩具树）
+const TEX_OAK_LEAF = makeCanvasTex(512, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  // 细枝脉络
+  g.strokeStyle = '#5c5342';
+  g.lineWidth = 4.5;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(w * 0.5, h * 0.96); g.quadraticCurveTo(w * 0.48, h * 0.55, w * 0.52, h * 0.16); g.stroke();
+  const drawOakLeaf = (cx, cy, ang, sc, col1, col2) => {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(ang);
+    g.scale(sc, sc);
+    const grad = g.createLinearGradient(0, 30, 0, -68);
+    grad.addColorStop(0, col1);
+    grad.addColorStop(1, col2);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(0, 22);
+    // 典型波状裂片英国橡树叶轮廓
+    g.bezierCurveTo(-18, 16, -26, 2, -16, -6);
+    g.bezierCurveTo(-30, -14, -32, -32, -18, -36);
+    g.bezierCurveTo(-24, -48, -16, -64, 0, -70);
+    g.bezierCurveTo(16, -64, 24, -48, 18, -36);
+    g.bezierCurveTo(32, -32, 30, -14, 16, -6);
+    g.bezierCurveTo(26, 2, 18, 16, 0, 22);
+    g.closePath();
+    g.fill();
+    // 叶脉
+    g.strokeStyle = 'rgba(205,228,124,0.45)';
+    g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(0, 20); g.lineTo(0, -60); g.stroke();
+    g.restore();
+  };
+  const palette = [
+    ['#4f7e34', '#86b84e'],
+    ['#5d8d3b', '#9bc85a'],
+    ['#6c9c42', '#add668'],
+    ['#44702e', '#76a646'],
+  ];
+  const spots = [
+    [0.50, 0.24, 0.0, 1.35], [0.32, 0.34, -0.58, 1.25], [0.68, 0.34, 0.56, 1.25],
+    [0.24, 0.52, -0.92, 1.30], [0.76, 0.52, 0.90, 1.30], [0.40, 0.48, -0.35, 1.22],
+    [0.60, 0.48, 0.36, 1.22], [0.28, 0.70, -1.10, 1.18], [0.72, 0.70, 1.08, 1.18],
+    [0.44, 0.68, -0.42, 1.15], [0.56, 0.68, 0.40, 1.15], [0.50, 0.42, 0.08, 1.28],
+    [0.36, 0.22, -0.30, 1.05], [0.64, 0.22, 0.32, 1.05], [0.18, 0.42, -0.78, 0.98],
+    [0.82, 0.42, 0.76, 0.98], [0.50, 0.80, 0.04, 1.08],
+  ];
+  spots.forEach(([px, py, ang, sc], idx) => {
+    const [c1, c2] = palette[idx % palette.length];
+    drawOakLeaf(px * w, py * h, ang + (rnd() - 0.5) * 0.16, sc, c1, c2);
+  });
+}, [1, 1], true);
+TEX_OAK_LEAF.tex.wrapS = TEX_OAK_LEAF.tex.wrapT = THREE.ClampToEdgeWrapping;
+
+const grassPBR = derivePBRMaps(FB_GRASS.canvas, [22, 22], 0.78, 0.92, 384);
+const pebblePBR = derivePBRMaps(FB_PEBBLE.canvas, [3.2, 3.2], 0.74, 0.90, 384);
+const barkPBR = derivePBRMaps(FB_BARK.canvas, [2.2, 3.6], 0.82, 0.92, 384);
+
+/* =========================================================================
+   5. 地形网格（平滑草坡 + 鹅卵石水岸双材质混合 Shader）
+   ========================================================================= */
+const terrainUniforms = {
+  uPebbleMap: { value: FB_PEBBLE.tex },
+  uWaterY: { value: WATER_Y },
+};
+
+const terrainMat = new THREE.MeshStandardMaterial({
+  map: FB_GRASS.tex,
+  bumpMap: grassPBR?.bumpMap || null,
+  bumpScale: 0.16,
+  roughnessMap: grassPBR?.roughnessMap || null,
+  roughness: 0.86,
+  metalness: 0.0,
+  color: 0xeaf0dc,
+});
+
+terrainMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uPebbleMap = terrainUniforms.uPebbleMap;
+  shader.uniforms.uWaterY = terrainUniforms.uWaterY;
+
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+      varying vec3 vWPos;
+      varying vec3 vWNorm;`)
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vWNorm = normalize(mat3(modelMatrix) * objectNormal);`);
+
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform sampler2D uPebbleMap;
+      uniform float uWaterY;
+      varying vec3 vWPos;
+      varying vec3 vWNorm;
+      float tHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float tNoise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x),
+          mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }`)
+    .replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        // 多尺度平铺消除大草坡重复感
+        vec2 gUv1 = vWPos.xz * 0.135;
+        vec2 gUv2 = vWPos.xz * 0.042 + vec2(3.1, 7.4);
+        vec3 grassCol = mix(
+          texture2D(map, gUv1).rgb,
+          texture2D(map, gUv2).rgb * vec3(1.03, 1.04, 0.96),
+          0.35
+        );
+        // 湖岸鹅卵石与苔岩无缝贴图
+        vec3 pebbleCol = texture2D(uPebbleMap, vWPos.xz * 0.24).rgb;
+
+        float nBlend = (tNoise(vWPos.xz * 0.28) - 0.5) * 0.34 + (tNoise(vWPos.xz * 0.72) - 0.5) * 0.14;
+        float hRel = vWPos.y - uWaterY;
+        // 水下与岸线 0~0.75m 鹅卵石自然过渡至湿润春草坡
+        float grassMask = smoothstep(0.16, 0.88, hRel + nBlend);
+        // 较陡坡面隐约露苔岩质感
+        float steepRock = smoothstep(0.84, 0.62, vWNorm.y) * 0.45;
+        vec3 surf = mix(pebbleCol * vec3(0.98, 0.99, 0.96), grassCol, grassMask * (1.0 - steepRock));
+
+        // 草坡色彩自然起伏（春日嫩草阳坡 + 微微暖绿层次）
+        float meadowPatch = tNoise(vWPos.xz * 0.065 + vec2(1.7, 4.3));
+        vec3 meadowTint = mix(vec3(0.92, 0.97, 0.88), vec3(1.06, 1.04, 0.90), meadowPatch);
+        surf *= mix(vec3(1.0), meadowTint, grassMask);
+
+        // 水线湿润带微暗润泽过渡（杜绝生硬切边）
+        float wetBand = 1.0 - smoothstep(-0.10, 0.36, hRel + nBlend * 0.25);
+        surf *= mix(1.0, 0.78, wetBand);
+
+        diffuseColor.rgb *= surf;
+      #endif
+    `)
+    .replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      float hWet = vWPos.y - uWaterY;
+      float wetR = 1.0 - smoothstep(-0.08, 0.26, hWet);
+      roughnessFactor = mix(clamp(roughnessFactor, 0.76, 0.92), 0.56, wetR * 0.65);
+    `);
+};
+terrainMat.customProgramCacheKey = () => 'daffodils_lake_terrain_v1';
+
+const TERRAIN_W = 220;
+const TERRAIN_D = 220;
+const TERRAIN_SEG = IS_MOBILE ? 168 : 236;
+const terrainGeo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, TERRAIN_SEG, TERRAIN_SEG);
+terrainGeo.rotateX(-Math.PI * 0.5);
+const tPos = terrainGeo.attributes.position;
+const TERRAIN_CX = 16;
+const TERRAIN_CZ = -12;
+for (let i = 0; i < tPos.count; i++) {
+  const wx = tPos.getX(i) + TERRAIN_CX;
+  const wz = tPos.getZ(i) + TERRAIN_CZ;
+  tPos.setXYZ(i, wx, terrainH(wx, wz), wz);
+}
+terrainGeo.computeVertexNormals();
+const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+terrainMesh.receiveShadow = true;
+terrainMesh.castShadow = false;
+scene.add(terrainMesh);
+
+/* =========================================================================
+   6. 湖畔古树（英国橡树 + 银桦树）与青灰圆石（防阻挡镜头与花海冲突）
+   ========================================================================= */
+const MAT_BARK = new THREE.MeshStandardMaterial({
+  map: FB_BARK.tex,
+  bumpMap: barkPBR?.bumpMap || null,
+  bumpScale: 0.26,
+  roughnessMap: barkPBR?.roughnessMap || null,
+  roughness: 0.88,
+  metalness: 0.0,
+  color: 0xd8cec0,
+});
+
+const MAT_BIRCH = new THREE.MeshStandardMaterial({
+  map: TEX_BIRCH.tex,
+  roughness: 0.84,
+  metalness: 0.0,
+  color: 0xece8de,
+});
+
+const MAT_ROCK = new THREE.MeshStandardMaterial({
+  map: FB_PEBBLE.tex,
+  bumpMap: pebblePBR?.bumpMap || null,
+  bumpScale: 0.24,
+  roughnessMap: pebblePBR?.roughnessMap || null,
+  roughness: 0.86,
+  metalness: 0.0,
+  color: 0xb6beb8,
+});
+// 岩石顶面自然覆青苔 Shader
+MAT_ROCK.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRNorm;')
+    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRNorm = normalize(mat3(modelMatrix) * objectNormal);');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRNorm;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float moss = smoothstep(0.46, 0.85, vRNorm.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.76, 0.94, 0.64) + vec3(0.05, 0.09, 0.02), moss * 0.62);`);
+};
+MAT_ROCK.customProgramCacheKey = () => 'daffodils_moss_rock_v1';
+
+// 统一记录树干与岩石禁区，确保万朵水仙与草丛不穿模
+const OBSTACLES = []; // { x, z, r }
+
+// 共享风场时间 uniform
+const windUniforms = { uTime: { value: 0 } };
+
+// 收集所有树的叶簇位置，统一用 1 个 InstancedMesh 渲染，兼顾蓬松层次与高帧率
+const leafClusters = [];
+
+function buildRecursiveTree(spec) {
+  const { x, z, scale = 1.0, style = 'oak', seedVal = 101 } = spec;
+  seed(seedVal);
+  const baseY = terrainH(x, z);
+  OBSTACLES.push({ x, z, r: (style === 'oak' ? 1.55 : 0.95) * scale });
+
+  const treeGroup = new THREE.Group();
+  const barkMat = style === 'birch' ? MAT_BIRCH : MAT_BARK;
+  const up = V3(0, 1, 0);
+
+  function addBranchTube(pts, rStart, rEnd, radialSeg = 10) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tubularSeg = Math.max(8, pts.length * 4);
+    const geo = new THREE.TubeGeometry(curve, tubularSeg, 1.0, radialSeg, false);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const v = V3();
+    for (let i = 0; i <= tubularSeg; i++) {
+      const t = i / tubularSeg;
+      const center = curve.getPointAt(t);
+      // 根部微膨大、末端平滑收细
+      const flare = (rStart > 0.35 && t < 0.25) ? 1.0 + 0.38 * Math.pow(1.0 - t / 0.25, 2.0) : 1.0;
+      const rad = lerp(rStart, rEnd, Math.pow(t, 0.85)) * flare;
+      for (let j = 0; j <= radialSeg; j++) {
+        const idx = i * (radialSeg + 1) + j;
+        v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(rad).add(center);
+        pos.setXYZ(idx, v.x, v.y, v.z);
+        uv.setY(idx, uv.getY(idx) * 2.2);
+      }
+    }
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, barkMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    treeGroup.add(mesh);
+  }
+
+  // 地表抓地粗根（深入地形以下 0.45m 彻底防悬空）
+  const rootCount = style === 'oak' ? 5 : 3;
+  for (let i = 0; i < rootCount; i++) {
+    const ang = (i / rootCount) * Math.PI * 2 + (rnd() - 0.5) * 0.45;
+    const reach = (style === 'oak' ? 1.65 : 0.95) * scale * (0.85 + rnd() * 0.35);
+    const rx = x + Math.cos(ang) * reach;
+    const rz = z + Math.sin(ang) * reach;
+    const rPts = [
+      V3(x, baseY + 0.65 * scale, z),
+      V3(x + Math.cos(ang) * reach * 0.48, terrainH(x + Math.cos(ang) * reach * 0.48, z + Math.sin(ang) * reach * 0.48) + 0.16 * scale, z + Math.sin(ang) * reach * 0.48),
+      V3(rx, terrainH(rx, rz) - 0.32, rz),
+    ];
+    addBranchTube(rPts, 0.24 * scale, 0.06 * scale, 6);
+  }
+
+  // 递归分叉枝干生成
+  function grow(origin, dir, len, radius, depth, maxDepth) {
+    const mid1 = origin.clone().addScaledVector(dir, len * 0.38);
+    mid1.x += (rnd() - 0.5) * len * 0.18;
+    mid1.z += (rnd() - 0.5) * len * 0.18;
+    mid1.y += (style === 'oak' ? 0.04 : 0.09) * len;
+
+    const mid2 = origin.clone().addScaledVector(dir, len * 0.72);
+    mid2.x += (rnd() - 0.5) * len * 0.22;
+    mid2.z += (rnd() - 0.5) * len * 0.22;
+
+    const tip = origin.clone().addScaledVector(dir, len);
+    tip.x += (rnd() - 0.5) * len * 0.16;
+    tip.z += (rnd() - 0.5) * len * 0.16;
+
+    const endR = radius * (depth === 0 ? 0.62 : 0.56);
+    addBranchTube([origin, mid1, mid2, tip], radius, endR, depth === 0 ? 14 : depth === 1 ? 8 : 6);
+
+    if (depth >= maxDepth) {
+      // 在末梢生成自然圆润、层次丰盈的嫩绿叶簇
+      const clusterNum = style === 'oak' ? 8 : 5;
+      for (let k = 0; k < clusterNum; k++) {
+        const off = V3((rnd() - 0.5) * 2.2, (rnd() - 0.28) * 1.65, (rnd() - 0.5) * 2.2).multiplyScalar(scale);
+        leafClusters.push({
+          pos: tip.clone().add(off),
+          scale: (style === 'oak' ? 1.38 + rnd() * 0.90 : 1.05 + rnd() * 0.65) * scale,
+          style,
+          heightFrac: clamp((tip.y - baseY) / (11.5 * scale), 0.15, 1.0),
+        });
+      }
+      return;
+    }
+
+    // 中高层枝干亦点缀饱满内冠叶簇，塑造圆拱形英国古橡树树冠（拒绝平顶伞状）
+    if (depth >= 1 && style === 'oak') {
+      const innerNum = depth === 1 ? 3 : 4;
+      for (let k = 0; k < innerNum; k++) {
+        const anchor = k % 2 === 0 ? mid2 : tip;
+        leafClusters.push({
+          pos: anchor.clone().add(V3((rnd() - 0.5) * 1.8, (0.1 + rnd() * 1.25), (rnd() - 0.5) * 1.8).multiplyScalar(scale)),
+          scale: (1.35 + rnd() * 0.72) * scale,
+          style,
+          heightFrac: clamp((anchor.y - baseY + 0.8) / (11.5 * scale), 0.20, 1.0),
+        });
+      }
+    } else if (depth >= 2) {
+      for (let k = 0; k < 2; k++) {
+        leafClusters.push({
+          pos: mid2.clone().add(V3((rnd() - 0.5) * 1.4, (rnd() - 0.2) * 1.0, (rnd() - 0.5) * 1.4).multiplyScalar(scale)),
+          scale: (1.15 + rnd() * 0.55) * scale,
+          style,
+          heightFrac: clamp((mid2.y - baseY) / (10.5 * scale), 0.15, 1.0),
+        });
+      }
+    }
+
+    const children = depth === 0 ? (style === 'oak' ? 5 : 3) : (depth === 1 ? 3 : 2);
+    const baseAz = rnd() * Math.PI * 2;
+    for (let c = 0; c < children; c++) {
+      const isCrownLeader = (depth === 0 && c === 0 && style === 'oak');
+      const az = baseAz + (c / children) * Math.PI * 2 + (rnd() - 0.5) * 0.58;
+      const spread = isCrownLeader
+        ? 0.16 + rnd() * 0.12
+        : style === 'oak'
+          ? (depth === 0 ? 0.52 + rnd() * 0.28 : 0.44 + rnd() * 0.34)
+          : (depth === 0 ? 0.34 + rnd() * 0.22 : 0.36 + rnd() * 0.26);
+      const childDir = dir.clone();
+      const horiz = V3(Math.cos(az), 0, Math.sin(az));
+      childDir.lerp(horiz, spread);
+      // 中心主冠枝昂扬挺拔，侧枝错落舒展，形成自然圆顶英国橡树剪影
+      const upBias = isCrownLeader ? 0.42 : (style === 'oak' ? (depth === 0 ? 0.20 + (c % 2) * 0.12 : 0.14) : 0.26);
+      childDir.y = clamp(childDir.y + upBias, 0.18, 0.96);
+      childDir.normalize();
+      const spawnPt = (depth === 0 && c === 1) ? mid2.clone() : tip.clone();
+      const lenScale = isCrownLeader ? (0.88 + rnd() * 0.12) : (0.66 + rnd() * 0.20);
+      grow(
+        spawnPt,
+        childDir,
+        len * lenScale,
+        endR * (isCrownLeader ? 0.92 : (0.82 + rnd() * 0.14)),
+        depth + 1,
+        maxDepth
+      );
+    }
+  }
+
+  const trunkStart = V3(x, baseY - 0.45, z);
+  const trunkDir = V3(
+    (style === 'oak' ? 0.08 : 0.04) * (rnd() > 0.35 ? 1 : -1),
+    1.0,
+    (rnd() - 0.5) * 0.10
+  ).normalize();
+  const trunkLen = (style === 'oak' ? 3.55 : 4.4) * scale;
+  const trunkRad = (style === 'oak' ? 0.52 : 0.25) * scale;
+  grow(trunkStart, trunkDir, trunkLen, trunkRad, 0, 3);
+
+  scene.add(treeGroup);
+}
+
+// 5 株姿态舒展的湖畔英国橡树与银桦树（依山伴湾，烘托“Beneath the trees”）
+[
+  { x: -10.2, z: 5.4,   scale: 1.24, style: 'oak',   seedVal: 211 }, // 主古橡树（大冠舒展覆盖“树下花影”斑驳光影）
+  { x: -12.6, z: -13.2, scale: 1.08, style: 'oak',   seedVal: 212 }, // 中景湖畔橡树
+  { x: -2.8,  z: -24.2, scale: 1.04, style: 'birch', seedVal: 203 }, // 湖湾北侧优雅银桦
+  { x: -15.4, z: 18.8,  scale: 1.10, style: 'oak',   seedVal: 214 }, // 南坡外缘橡树
+  { x: 5.2,   z: -33.2, scale: 0.98, style: 'oak',   seedVal: 215 }, // 远景岬角橡树
+].forEach(buildRecursiveTree);
+
+// 构建交叉弧面叶簇几何体（3 片微曲交叉叶卡组成空气感蓬松叶团）
+function createLeafClusterGeo() {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  let vOff = 0;
+
+  const cards = [
+    { ry: 0.0,               rx: 0.62,  rz: 0.14,  dy: 0.02,  sc: 1.02 },
+    { ry: Math.PI / 3,       rx: -0.58, rz: 0.22,  dy: 0.06,  sc: 0.96 },
+    { ry: (2 * Math.PI) / 3, rx: 1.18,  rz: -0.18, dy: -0.04, sc: 0.98 },
+  ];
+
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const p = V3();
+  const n = V3();
+
+  cards.forEach((c) => {
+    e.set(c.rx, c.ry, c.rz);
+    q.setFromEuler(e);
+    const w = 0.78 * c.sc, h = 0.78 * c.sc;
+    // 2x2 细分微弯拱面，受光更柔和立体
+    for (let iy = 0; iy <= 2; iy++) {
+      for (let ix = 0; ix <= 2; ix++) {
+        const u = ix / 2, v = iy / 2;
+        const lx = (u - 0.5) * w * 2;
+        const ly = (v - 0.5) * h * 2;
+        const arch = -0.16 * (Math.pow(u - 0.5, 2) + Math.pow(v - 0.5, 2)) * 4.0;
+        p.set(lx, ly + c.dy, arch).applyQuaternion(q);
+        // 半球向外柔和法线，消除硬卡片折痕
+        n.set(lx * 0.55, ly * 0.55 + 0.62, 0.72).normalize().applyQuaternion(q);
+        positions.push(p.x, p.y, p.z);
+        normals.push(n.x, n.y, n.z);
+        uvs.push(u, v);
+      }
+    }
+    for (let iy = 0; iy < 2; iy++) {
+      for (let ix = 0; ix < 2; ix++) {
+        const a = vOff + iy * 3 + ix;
+        const b = a + 1;
+        const d = a + 3;
+        const f = d + 1;
+        indices.push(a, b, f, a, f, d);
+      }
+    }
+    vOff += 9;
+  });
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+const leafMat = new THREE.MeshStandardMaterial({
+  map: TEX_OAK_LEAF.tex,
+  alphaTest: 0.36,
+  side: THREE.DoubleSide,
+  roughness: 0.78,
+  metalness: 0.0,
+  color: 0xffffff,
+});
+leafMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = windUniforms.uTime;
+  shader.uniforms.uSunDir = skyUniforms.uSunDir;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vLWPos;')
+    .replace('#include <project_vertex>', `
+      vec4 mvPosition = vec4( transformed, 1.0 );
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+        vec3 baseW = instanceMatrix[3].xyz;
+      #else
+        vec3 baseW = vec3(0.0);
+      #endif
+      float rustle = sin(uTime * 2.1 + baseW.x * 0.55 + baseW.z * 0.45 + position.x * 2.0) * 0.085;
+      float lift = cos(uTime * 1.7 + baseW.z * 0.62 - baseW.x * 0.38) * 0.045;
+      mvPosition.x += rustle;
+      mvPosition.z += rustle * 0.65;
+      mvPosition.y += lift;
+      vLWPos = mvPosition.xyz;
+      mvPosition = modelViewMatrix * mvPosition;
+      gl_Position = projectionMatrix * mvPosition;
+    `);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nvarying vec3 vLWPos;')
+    .replace('#include <dithering_fragment>', `
+      // 树冠逆光春日嫩叶透光微暖感，绝不死黑
+      vec3 vDir = normalize(cameraPosition - vLWPos);
+      float sss = pow(max(dot(-uSunDir, vDir), 0.0), 3.0) * 0.22 + 0.06;
+      gl_FragColor.rgb += vec3(0.45, 0.56, 0.14) * sss * diffuseColor.rgb;
+      #include <dithering_fragment>
+    `);
+};
+leafMat.customProgramCacheKey = () => 'daffodils_oak_leaves_v1';
+
+const leafMesh = new THREE.InstancedMesh(createLeafClusterGeo(), leafMat, leafClusters.length);
+leafMesh.castShadow = true;
+leafMesh.receiveShadow = true;
+{
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  seed(309);
+  leafClusters.forEach((cl, i) => {
+    dummy.position.copy(cl.pos);
+    dummy.rotation.set((rnd() - 0.5) * 0.6, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.6);
+    const s = cl.scale;
+    dummy.scale.set(s * (0.9 + rnd() * 0.25), s * (0.82 + rnd() * 0.24), s * (0.9 + rnd() * 0.25));
+    dummy.updateMatrix();
+    leafMesh.setMatrixAt(i, dummy.matrix);
+
+    // 上层偏嫩黄春绿，内层偏润泽青绿，保持通透层次
+    if (cl.style === 'birch') {
+      col.setHSL(0.24 + (rnd() - 0.5) * 0.03, 0.48, 0.48 + cl.heightFrac * 0.16);
+    } else {
+      col.setHSL(0.26 + (rnd() - 0.5) * 0.035, 0.44, 0.40 + cl.heightFrac * 0.18 + rnd() * 0.05);
+    }
+    leafMesh.setColorAt(i, col);
+  });
+  leafMesh.instanceMatrix.needsUpdate = true;
+  if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;
+}
+scene.add(leafMesh);
+
+// 卧于草坡与湖岸的青灰圆石（平滑 FBM 塑形，深嵌地面无悬空）
+function buildLakeBoulder(x, z, rx, ry, rz, seedVal) {
+  seed(seedVal);
+  const geo = new THREE.IcosahedronGeometry(1.0, 3);
+  const p = geo.attributes.position;
+  const v = V3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n1 = smoothFbm(v.x * 1.4 + seedVal * 0.17, v.z * 1.4 - v.y * 1.1, 3);
+    const n2 = smoothFbm(v.y * 2.2 - 3.1, v.x * 2.2 + v.z * 1.8, 2);
+    const disp = 0.78 + n1 * 0.34 + n2 * 0.12;
+    // 底部微平，自然卧于草坡
+    const flatBot = v.y < -0.25 ? lerp(1.0, 0.62, sstep(-0.25, -0.95, v.y)) : 1.0;
+    p.setXYZ(i, v.x * rx * disp, v.y * ry * disp * flatBot, v.z * rz * disp);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, MAT_ROCK);
+  const y = terrainH(x, z);
+  mesh.position.set(x, y + ry * 0.24 - 0.16, z);
+  mesh.rotation.set((rnd() - 0.5) * 0.18, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.18);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  OBSTACLES.push({ x, z, r: Math.max(rx, rz) * 1.05 });
+}
+
+[
+  [-6.8,  0.8, 1.30, 0.68, 1.02, 401],
+  [-5.6,  1.9, 0.68, 0.40, 0.62, 402],
+  [-5.8, -9.4, 1.50, 0.78, 1.12, 403],
+  [ 1.4, -15.8, 1.15, 0.58, 0.92, 404],
+  [-2.6, 13.4, 1.25, 0.65, 0.98, 405],
+  [ 4.2, 11.2, 0.92, 0.42, 0.78, 406], // 浅水岸边圆苔石
+  [ 1.8, -5.2, 0.85, 0.38, 0.70, 407], // 水边卧石
+  [ 7.6, -24.5, 1.45, 0.72, 1.18, 408],
+].forEach((b) => buildLakeBoulder(...b));
+
+// 沿湖湾水岸散落精致立体鹅卵石（InstancedMesh），提升近景水岸质感
+(function buildShorePebbles() {
+  const pCount = IS_MOBILE ? 260 : 520;
+  const pGeo = new THREE.IcosahedronGeometry(0.18, 1);
+  pGeo.scale(1.25, 0.54, 0.96);
+  const pMesh = new THREE.InstancedMesh(pGeo, MAT_ROCK, pCount);
+  pMesh.receiveShadow = true;
+  pMesh.castShadow = false;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  seed(512);
+  let placed = 0;
+  for (let tries = 0; tries < pCount * 4 && placed < pCount; tries++) {
+    const z = lerp(-40, 32, rnd());
+    const d = lerp(-1.2, 2.5, rnd()); // 涵盖浅水底至湿润鹅卵石滩
+    const x = shoreX(z) - d;
+    const y = terrainH(x, z);
+    const sc = 0.45 + Math.pow(rnd(), 1.6) * 1.65;
+    dummy.position.set(x, y - 0.03 * sc, z);
+    dummy.rotation.set((rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.4);
+    dummy.scale.set(sc * (0.8 + rnd() * 0.5), sc * (0.65 + rnd() * 0.45), sc * (0.8 + rnd() * 0.5));
+    dummy.updateMatrix();
+    pMesh.setMatrixAt(placed, dummy.matrix);
+    const shade = 0.72 + rnd() * 0.34;
+    col.setRGB(shade * 0.98, shade * 1.0, shade * 0.97);
+    pMesh.setColorAt(placed, col);
+    placed++;
+  }
+  pMesh.count = placed;
+  pMesh.instanceMatrix.needsUpdate = true;
+  if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
+  scene.add(pMesh);
+})();
+
+/* =========================================================================
+   7. 核心视觉中枢：InstancedMesh 万朵摇曳水仙花海 + 鲜绿草丛
+      精致植物学三层同步建模：
+        ① 修长翠绿花茎 + 3 片弧垂剑形水仙叶（stemLeafMesh）
+        ② 舒展六瓣淡黄外花被（petalMesh，两轮交错三瓣）
+        ③ 亮金喇叭状杯形副冠（coronaMesh，带柔和暖金喉部渐变）
+      三层共享完全相同的 instanceMatrix 与世界空间波浪风场 Shader，
+      根部深植土中零悬空，花头随春风层层起伏起舞（sprightly dance）！
+   ========================================================================= */
+
+// 构建水仙茎叶几何体（本地原点 y=0 为入土根基，茎顶花托位于 (0, 0.44, 0)）
+function createDaffodilStemLeavesGeo() {
+  const pos = [], norm = [], col = [], idx = [];
+  let vOff = 0;
+
+  // 1) 修长微弧花茎（4 棱锥柱，4 段弯曲）
+  const segs = 4, sides = 4;
+  const stemH = 0.44;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const cy = t * stemH;
+    const cx = Math.sin(t * Math.PI * 0.55) * 0.016;
+    const cz = t * t * 0.032; // 花茎微向花冠方向低垂弯曲
+    const r = lerp(0.0115, 0.0072, t);
+    const cR = lerp(0.24, 0.36, t), cG = lerp(0.42, 0.62, t), cB = lerp(0.16, 0.22, t);
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const nx = Math.cos(a), nz = Math.sin(a);
+      pos.push(cx + nx * r, cy, cz + nz * r);
+      norm.push(nx, 0.15, nz);
+      col.push(cR, cG, cB);
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < sides; j++) {
+      const nj = (j + 1) % sides;
+      const a = vOff + i * sides + j;
+      const b = vOff + i * sides + nj;
+      const c = vOff + (i + 1) * sides + j;
+      const d = vOff + (i + 1) * sides + nj;
+      idx.push(a, b, d, a, d, c);
+    }
+  }
+  vOff += (segs + 1) * sides;
+
+  // 2) 3 片修长弧形剑状水仙叶，自基部优雅斜展
+  const leafConfigs = [
+    { ang: 0.4,  len: 0.37, arch: 0.14, w: 0.022 },
+    { ang: 2.55, len: 0.33, arch: 0.13, w: 0.020 },
+    { ang: 4.55, len: 0.35, arch: 0.15, w: 0.021 },
+  ];
+  leafConfigs.forEach((lf) => {
+    const ca = Math.cos(lf.ang), sa = Math.sin(lf.ang);
+    const px = -sa, pz = ca;
+    const lSegs = 3;
+    for (let i = 0; i <= lSegs; i++) {
+      const t = i / lSegs;
+      const out = t * lf.arch + t * t * 0.05;
+      const ly = t * lf.len * (1.0 - 0.16 * t * t);
+      const hw = lf.w * (1.0 - 0.85 * t * t) * 0.5;
+      const cR = lerp(0.22, 0.38, t), cG = lerp(0.42, 0.65, t), cB = lerp(0.16, 0.24, t);
+      if (i < lSegs) {
+        pos.push(ca * out - px * hw, ly, sa * out - pz * hw);
+        norm.push(ca * 0.45, 0.82, sa * 0.45);
+        col.push(cR, cG, cB);
+
+        pos.push(ca * out + px * hw, ly, sa * out + pz * hw);
+        norm.push(ca * 0.45, 0.82, sa * 0.45);
+        col.push(cR, cG, cB);
+      } else {
+        // 叶尖汇聚单点
+        pos.push(ca * out, ly, sa * out);
+        norm.push(ca * 0.5, 0.80, sa * 0.5);
+        col.push(cR * 1.06, cG * 1.06, cB);
+      }
+    }
+    // 两侧带三角面
+    for (let i = 0; i < lSegs - 1; i++) {
+      const a = vOff + i * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, b, d, a, d, c);
+    }
+    const tipBase = vOff + (lSegs - 1) * 2;
+    idx.push(tipBase, tipBase + 1, tipBase + 2);
+    vOff += lSegs * 2 + 1;
+  });
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 花头公共朝向变换（略微颔首斜仰，如自然水仙向阳绽放）
+const HEAD_ORIGIN = V3(0.015, 0.44, 0.032);
+const HEAD_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0, 0));
+
+// 构建舒展六瓣淡黄外花被（两轮 3+3 交错对称，自然微卷舒展）
+function createDaffodilPetalsGeo() {
+  const pos = [], col = [], idx = [];
+  let vOff = 0;
+  const p = V3();
+
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + 0.18;
+    const isOuter = i % 2 === 0;
+    const pLen = isOuter ? 0.118 : 0.110;
+    const pWid = isOuter ? 0.045 : 0.041;
+    const zOff = isOuter ? -0.005 : 0.003; // 外轮稍靠后，内轮稍靠前，立体层次逼真
+
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const rx = -sa, ry = ca;
+
+    // 5 顶点雕琢花瓣：基部、左腰、右腰、中部隆起、叶尖（饱润明亮水仙鹅黄，强光下不泛白）
+    const localPts = [
+      [0.0,  0.008, zOff,          0.88, 0.64, 0.04], // 0 基部偏暖金
+      [-pWid, pLen * 0.46, zOff + 0.014, 0.96, 0.79, 0.12], // 1 左瓣缘
+      [ pWid, pLen * 0.46, zOff + 0.014, 0.96, 0.79, 0.12], // 2 右瓣缘
+      [0.0,  pLen * 0.52, zOff + 0.004, 0.93, 0.74, 0.08], // 3 花瓣中脊微兜
+      [0.0,  pLen,        zOff + 0.022, 0.99, 0.86, 0.22], // 4 瓣尖柔和淡金黄
+    ];
+
+    localPts.forEach(([u, v, z, cr, cg, cb]) => {
+      // 围绕花心平面放射展开，略微向前杯状兜起
+      const lx = ca * v + rx * u;
+      const ly = sa * v + ry * u;
+      const lz = z;
+      p.set(lx, ly, lz).applyQuaternion(HEAD_QUAT).add(HEAD_ORIGIN);
+      pos.push(p.x, p.y, p.z);
+      col.push(cr, cg, cb);
+    });
+
+    idx.push(
+      vOff + 0, vOff + 1, vOff + 3,
+      vOff + 0, vOff + 3, vOff + 2,
+      vOff + 1, vOff + 4, vOff + 3,
+      vOff + 3, vOff + 4, vOff + 2
+    );
+    vOff += 5;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 构建亮金喇叭杯状副冠（带荷叶波浪褶皱杯口 + 暖橙金杯底）
+function createDaffodilCoronaGeo() {
+  const pos = [], col = [], idx = [];
+  const sides = 7;
+  const rings = [
+    { z: 0.002, r: 0.020, ruffle: 0.000, c: [0.70, 0.34, 0.01] }, // 深暖琥珀金杯喉
+    { z: 0.036, r: 0.029, ruffle: 0.001, c: [0.92, 0.54, 0.02] }, // 饱满暖金杯壁
+    { z: 0.072, r: 0.044, ruffle: 0.006, c: [0.98, 0.66, 0.05] }, // 亮金荷叶波浪杯口
+  ];
+  const p = V3();
+
+  rings.forEach((ring, ri) => {
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const ruf = ri === 2 ? Math.sin(j * 3.0) * ring.ruffle : 0;
+      const r = ring.r + ruf;
+      p.set(Math.cos(a) * r, Math.sin(a) * r, ring.z + ruf * 0.5)
+        .applyQuaternion(HEAD_QUAT)
+        .add(HEAD_ORIGIN);
+      pos.push(p.x, p.y, p.z);
+      col.push(ring.c[0], ring.c[1], ring.c[2]);
+    }
+  });
+
+  // 闭合杯底中心点（防止从正面看穿空）
+  p.set(0, 0, 0.006).applyQuaternion(HEAD_QUAT).add(HEAD_ORIGIN);
+  const centerIdx = rings.length * sides;
+  pos.push(p.x, p.y, p.z);
+  col.push(0.76, 0.44, 0.03);
+
+  for (let ri = 0; ri < rings.length - 1; ri++) {
+    for (let j = 0; j < sides; j++) {
+      const nj = (j + 1) % sides;
+      const a = ri * sides + j;
+      const b = ri * sides + nj;
+      const c = (ri + 1) * sides + j;
+      const d = (ri + 1) * sides + nj;
+      idx.push(a, b, d, a, d, c);
+    }
+  }
+  for (let j = 0; j < sides; j++) {
+    const nj = (j + 1) % sides;
+    idx.push(centerIdx, nj, j);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 为水仙三层材质注入完全同步的世界空间春风波浪摆动 + 花瓣春日透光
+function attachDaffodilWind(mat, key, translucency = 0.0) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.uniforms.uSunDir = skyUniforms.uSunDir;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime;
+        varying vec3 vDFPos;
+        varying float vDFH;`)
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+          vec3 wBase = instanceMatrix[3].xyz;
+        #else
+          vec3 wBase = vec3(0.0);
+        #endif
+        float hFrac = clamp(transformed.y / 0.46, 0.0, 1.35);
+        float bend = pow(hFrac, 1.52);
+        float headExtra = smoothstep(0.32, 0.48, transformed.y);
+        // 连绵波浪式春风拂过花海
+        float wave1 = sin(wBase.x * 0.20 - wBase.z * 0.14 - uTime * 1.90);
+        float wave2 = sin(wBase.x * 0.44 + wBase.z * 0.32 - uTime * 2.95 + 1.3);
+        float gust = 0.56 + 0.44 * sin(wBase.x * 0.095 - wBase.z * 0.068 - uTime * 0.72);
+        float phase = fract(sin(dot(wBase.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
+        float toss = sin(uTime * 3.55 + phase) * headExtra * 0.032;
+        float sway = (wave1 * 0.088 + wave2 * 0.034) * gust + toss;
+        vec2 wDir = normalize(vec2(0.84, 0.54));
+        vec2 pDir = vec2(-wDir.y, wDir.x);
+        vec2 disp = wDir * (sway + 0.022 * gust) * bend
+                  + pDir * (wave2 * 0.026 + cos(uTime * 3.05 + phase) * headExtra * 0.020) * bend;
+        mvPosition.x += disp.x;
+        mvPosition.z += disp.y;
+        mvPosition.y -= 0.48 * dot(disp, disp);
+        vDFPos = mvPosition.xyz;
+        vDFH = hFrac;
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;
+      `);
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform vec3 uSunDir;
+        varying vec3 vDFPos;
+        varying float vDFH;`)
+      .replace('#include <dithering_fragment>', `
+        // 根部轻柔环境遮蔽，顶部花瓣在春日阳光与树荫散射中保持通透明亮
+        gl_FragColor.rgb *= mix(0.76, 1.04, smoothstep(0.0, 0.55, vDFH));
+        ${translucency > 0 ? `
+        vec3 viewD = normalize(cameraPosition - vDFPos);
+        float backLit = pow(max(dot(-uSunDir, viewD), 0.0), 2.5);
+        gl_FragColor.rgb += vec3(1.0, 0.88, 0.30) * (${translucency.toFixed(3)} * (0.45 + 0.95 * backLit));
+        ` : ''}
+        #include <dithering_fragment>
+      `);
+  };
+  mat.customProgramCacheKey = () => key;
+}
+
+const daffodilStemMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.82,
+  metalness: 0.0,
+  side: THREE.DoubleSide,
+});
+attachDaffodilWind(daffodilStemMat, 'df_stem_wind_v1', 0.0);
+
+const daffodilPetalMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.78,
+  metalness: 0.0,
+  side: THREE.DoubleSide,
+});
+attachDaffodilWind(daffodilPetalMat, 'df_petal_wind_v2', 0.055);
+
+const daffodilCoronaMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.75,
+  metalness: 0.0,
+  side: THREE.DoubleSide,
+});
+attachDaffodilWind(daffodilCoronaMat, 'df_corona_wind_v2', 0.065);
+
+// 生成“连绵万朵、沿湖湾一路延伸至树荫”的水仙花海分布
+const DAFFODIL_TARGET = IS_MOBILE ? 4800 : 10200;
+const dfMatrices = [];
+const dfStemColors = [];
+const dfPetalColors = [];
+const dfCoronaColors = [];
+
+(function scatterDaffodils() {
+  seed(10000);
+  const dummy = new THREE.Object3D();
+  const up = V3(0, 1, 0);
+  const qSlope = new THREE.Quaternion();
+  const qSpin = new THREE.Quaternion();
+  const qLean = new THREE.Quaternion();
+  const cStem = new THREE.Color();
+  const cPetal = new THREE.Color();
+  const cCorona = new THREE.Color();
+
+  function isBlocked(x, z) {
+    for (let i = 0; i < OBSTACLES.length; i++) {
+      const o = OBSTACLES[i];
+      const dx = x - o.x, dz = z - o.z;
+      if (dx * dx + dz * dz < o.r * o.r) return true;
+    }
+    return false;
+  }
+
+  let attempts = 0;
+  const maxAttempts = DAFFODIL_TARGET * 14;
+  while (dfMatrices.length < DAFFODIL_TARGET && attempts < maxAttempts) {
+    attempts++;
+    // 沿整条湖湾弧岸从南前景(+26)绵延至北远岬角(-46)
+    const uZ = rnd();
+    const z = uZ < 0.78 ? lerp(-28, 25, rnd()) : lerp(-48, -26, rnd());
+    // 距水岸距离：紧邻鹅卵石滩上沿(1.5m)一路蔓延至树荫草坡(17.5m)，近岸与林下更稠密
+    const dBand = Math.pow(rnd(), 1.38) * 17.2 + 1.35;
+    const x = shoreX(z) - dBand;
+
+    // 自然丛生漂移密度场（形成“如银河星带沿湾绵延”的波状花海带，偶露绿草呼吸缝隙）
+    const drift1 = smoothFbm(x * 0.11 + 2.3, z * 0.09 - 1.7, 3);
+    const drift2 = smoothFbm(x * 0.28 - 5.1, z * 0.25 + 3.4, 2);
+    // 树荫周围特别繁茂（呼应 Beneath the trees）
+    const underOak = Math.exp(-((x + 11.0) * (x + 11.0) + (z - 4.5) * (z - 4.5)) / 52.0) * 0.34;
+    const density = drift1 * 0.72 + drift2 * 0.36 + underOak;
+    if (density < 0.42 && rnd() > 0.16) continue;
+
+    // 围绕主聚落点衍生 2~5 朵自然花簇（野生水仙成丛生长）
+    const clumpSize = Math.min(2 + Math.floor(rnd() * 4), DAFFODIL_TARGET - dfMatrices.length);
+    for (let k = 0; k < clumpSize; k++) {
+      const ang = rnd() * Math.PI * 2;
+      const rad = k === 0 ? 0 : (0.09 + rnd() * 0.36);
+      const fx = x + Math.cos(ang) * rad;
+      const fz = z + Math.sin(ang) * rad;
+      const fd = landDist(fx, fz);
+      if (fd < 1.25 || isBlocked(fx, fz)) continue;
+
+      const fy = terrainH(fx, fz);
+      if (fy < 0.24) continue;
+
+      const nrm = terrainNormal(fx, fz);
+      // 30% 顺应地形坡度 + 自然生长偏斜
+      const blendedUp = up.clone().lerp(nrm, 0.30).normalize();
+      qSlope.setFromUnitVectors(up, blendedUp);
+
+      // 花头多微向阳光与湖面方向展颜，并保留丰富随机朝向
+      const faceBay = Math.atan2(0.75 + (rnd() - 0.5) * 1.4, -0.35 + (rnd() - 0.5) * 1.5);
+      qSpin.setFromAxisAngle(up, faceBay + (rnd() - 0.5) * 1.9);
+      qLean.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.24, 0, (rnd() - 0.5) * 0.24));
+
+      // 根部稳稳入土 -0.04m，100% 贴地无悬空
+      dummy.position.set(fx, fy - 0.04, fz);
+      dummy.quaternion.copy(qSlope).multiply(qSpin).multiply(qLean);
+      const sc = 0.86 + rnd() * 0.52;
+      dummy.scale.set(sc * (0.94 + rnd() * 0.14), sc * (0.90 + rnd() * 0.26), sc * (0.94 + rnd() * 0.14));
+      dummy.updateMatrix();
+      dfMatrices.push(dummy.matrix.clone());
+
+      // 细腻自然植物色差
+      const vShade = 0.88 + rnd() * 0.22;
+      cStem.setRGB(vShade * 0.96, vShade * 1.02, vShade * 0.94);
+      const warm = rnd();
+      cPetal.setRGB(1.0, lerp(0.93, 1.02, warm), lerp(0.84, 1.02, warm));
+      cCorona.setRGB(1.0, lerp(0.88, 1.02, warm), lerp(0.75, 1.0, warm));
+      dfStemColors.push(cStem.clone());
+      dfPetalColors.push(cPetal.clone());
+      dfCoronaColors.push(cCorona.clone());
+    }
+  }
+})();
+
+const dfCount = dfMatrices.length;
+const dfStemMesh = new THREE.InstancedMesh(createDaffodilStemLeavesGeo(), daffodilStemMat, dfCount);
+const dfPetalMesh = new THREE.InstancedMesh(createDaffodilPetalsGeo(), daffodilPetalMat, dfCount);
+const dfCoronaMesh = new THREE.InstancedMesh(createDaffodilCoronaGeo(), daffodilCoronaMat, dfCount);
+
+for (let i = 0; i < dfCount; i++) {
+  dfStemMesh.setMatrixAt(i, dfMatrices[i]);
+  dfPetalMesh.setMatrixAt(i, dfMatrices[i]);
+  dfCoronaMesh.setMatrixAt(i, dfMatrices[i]);
+  dfStemMesh.setColorAt(i, dfStemColors[i]);
+  dfPetalMesh.setColorAt(i, dfPetalColors[i]);
+  dfCoronaMesh.setColorAt(i, dfCoronaColors[i]);
+}
+[dfStemMesh, dfPetalMesh, dfCoronaMesh].forEach((m) => {
+  m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  m.receiveShadow = true;
+  m.castShadow = false;
+  m.frustumCulled = false;
+  scene.add(m);
+});
+
+// 穿插于花海与岸坡的鲜嫩春草丛（InstancedMesh），让草地柔软丰茂
+(function buildMeadowGrassTufts() {
+  const pos = [], col = [], idx = [];
+  let vOff = 0;
+  const blades = 5;
+  for (let b = 0; b < blades; b++) {
+    const a = (b / blades) * Math.PI * 2 + 0.3;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const px = -sa, pz = ca;
+    const h = 0.22 + (b % 3) * 0.055;
+    const lean = 0.075 + (b % 2) * 0.04;
+    const w = 0.022;
+    pos.push(
+      ca * 0.02 - px * w, 0, sa * 0.02 - pz * w,
+      ca * 0.02 + px * w, 0, sa * 0.02 + pz * w,
+      ca * (lean * 0.55) - px * w * 0.55, h * 0.55, sa * (lean * 0.55) - pz * w * 0.55,
+      ca * (lean * 0.55) + px * w * 0.55, h * 0.55, sa * (lean * 0.55) + pz * w * 0.55,
+      ca * lean, h, sa * lean
+    );
+    col.push(
+      0.24, 0.42, 0.16,  0.24, 0.42, 0.16,
+      0.38, 0.60, 0.22,  0.38, 0.60, 0.22,
+      0.52, 0.74, 0.28
+    );
+    idx.push(vOff, vOff + 1, vOff + 3, vOff, vOff + 3, vOff + 2, vOff + 2, vOff + 3, vOff + 4);
+    vOff += 5;
+  }
+  const gGeo = new THREE.BufferGeometry();
+  gGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  gGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  gGeo.setIndex(idx);
+  gGeo.computeVertexNormals();
+
+  const gMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.85,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  attachDaffodilWind(gMat, 'df_grass_wind_v1', 0.04);
+
+  const gCount = IS_MOBILE ? 2200 : 4400;
+  const gMesh = new THREE.InstancedMesh(gGeo, gMat, gCount);
+  const dummy = new THREE.Object3D();
+  const c = new THREE.Color();
+  seed(777);
+  let placed = 0;
+  for (let t = 0; t < gCount * 3 && placed < gCount; t++) {
+    const z = lerp(-44, 28, rnd());
+    const d = lerp(1.1, 22.0, Math.pow(rnd(), 1.15));
+    const x = shoreX(z) - d;
+    const y = terrainH(x, z);
+    if (y < 0.20) continue;
+    dummy.position.set(x, y - 0.03, z);
+    dummy.rotation.set((rnd() - 0.5) * 0.2, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.2);
+    const sc = 0.8 + rnd() * 0.85;
+    dummy.scale.set(sc, sc * (0.8 + rnd() * 0.5), sc);
+    dummy.updateMatrix();
+    gMesh.setMatrixAt(placed, dummy.matrix);
+    const shade = 0.86 + rnd() * 0.28;
+    c.setRGB(shade * 0.96, shade * 1.03, shade * 0.90);
+    gMesh.setColorAt(placed, c);
+    placed++;
+  }
+  gMesh.count = placed;
+  gMesh.instanceMatrix.needsUpdate = true;
+  if (gMesh.instanceColor) gMesh.instanceColor.needsUpdate = true;
+  gMesh.receiveShadow = true;
+  gMesh.frustumCulled = false;
+  scene.add(gMesh);
+})();
+
+/* =========================================================================
+   8. 自定义 GLSL 波光湖面 Shader
+      “The waves beside them danced; but they out-did the sparkling waves in glee”
+      多层微风涟漪 + Fresnel 天空云影反射 + 碎金阳光高光 + 水深浅滩清澈过渡
+   ========================================================================= */
+const waterUniforms = {
+  uTime: windUniforms.uTime,
+  uSunDir: skyUniforms.uSunDir,
+  uFogColor: { value: FOG_COLOR.clone() },
+  uFogDensity: { value: scene.fog.density },
+  uSkyTop: { value: new THREE.Color(0x4a86c2) },
+  uSkyHorizon: { value: new THREE.Color(0xd6e6f0) },
+  uShallowColor: { value: new THREE.Color(0x5ea2a8) },
+  uDeepColor: { value: new THREE.Color(0x245878) },
+};
+
+const waterGeo = new THREE.PlaneGeometry(240, 240, IS_MOBILE ? 96 : 148, IS_MOBILE ? 96 : 148);
+waterGeo.rotateX(-Math.PI * 0.5);
+const wPos = waterGeo.attributes.position;
+const wDepth = new Float32Array(wPos.count);
+const WATER_CX = 48;
+const WATER_CZ = -14;
+for (let i = 0; i < wPos.count; i++) {
+  const wx = wPos.getX(i) + WATER_CX;
+  const wz = wPos.getZ(i) + WATER_CZ;
+  wPos.setXYZ(i, wx, WATER_Y, wz);
+  wDepth[i] = WATER_Y - terrainH(wx, wz); // >0 水深，<=0 陆地
+}
+waterGeo.setAttribute('aDepth', new THREE.BufferAttribute(wDepth, 1));
+
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: waterUniforms,
+  vertexShader: `
+    attribute float aDepth;
+    uniform float uTime;
+    varying vec3 vWorldPos;
+    varying float vDepth;
+    void main() {
+      vec3 p = position;
+      float waveMask = smoothstep(0.0, 0.85, aDepth);
+      float w1 = sin(p.x * 0.42 + p.z * 0.28 - uTime * 1.85) * 0.032;
+      float w2 = cos(p.x * 0.78 - p.z * 0.56 - uTime * 2.35) * 0.018;
+      p.y += (w1 + w2) * waveMask;
+      vWorldPos = (modelMatrix * vec4(p, 1.0)).xyz;
+      vDepth = aDepth;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uSunDir;
+    uniform vec3 uFogColor;
+    uniform float uFogDensity;
+    uniform vec3 uSkyTop;
+    uniform vec3 uSkyHorizon;
+    uniform vec3 uShallowColor;
+    uniform vec3 uDeepColor;
+    varying vec3 vWorldPos;
+    varying float vDepth;
+
+    float wHash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+    float wNoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x),
+        mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    // 5 层方向微风涟漪高度函数，用于解析求导法线
+    float waveHeight(vec2 p, float t) {
+      float h = 0.0;
+      h += sin(dot(p, vec2(0.55, 0.34)) - t * 1.95) * 0.34;
+      h += sin(dot(p, vec2(-0.36, 0.74)) - t * 2.45 + 1.2) * 0.24;
+      h += sin(dot(p, vec2(1.18, -0.62)) - t * 3.15 + 2.5) * 0.14;
+      h += (wNoise(p * 1.15 + vec2(-t * 0.65, -t * 0.38)) - 0.5) * 0.36;
+      h += (wNoise(p * 2.75 + vec2(t * 0.52, -t * 0.82)) - 0.5) * 0.20;
+      return h;
+    }
+
+    void main() {
+      if (vDepth <= 0.005) discard;
+      vec2 p = vWorldPos.xz;
+      float dist = length(cameraPosition - vWorldPos);
+      // 远处适度衰减高频噪波防摩尔纹闪烁
+      float detailFade = 1.0 / (1.0 + dist * 0.018);
+
+      float e = 0.14;
+      float h0 = waveHeight(p, uTime);
+      float hx = waveHeight(p + vec2(e, 0.0), uTime);
+      float hz = waveHeight(p + vec2(0.0, e), uTime);
+      float slopeScale = mix(0.06, 0.155, smoothstep(0.02, 0.9, vDepth)) * detailFade;
+      vec3 N = normalize(vec3((h0 - hx) / e * slopeScale, 1.0, (h0 - hz) / e * slopeScale));
+
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float NdotV = max(dot(N, V), 0.001);
+      // 物理 Fresnel 反射系数
+      float fresnel = clamp(0.03 + 0.97 * pow(1.0 - NdotV, 4.4), 0.03, 0.92);
+
+      // 反射晴空与柔和白云倒影
+      vec3 R = reflect(-V, N);
+      float rY = clamp(R.y, 0.0, 1.0);
+      vec3 skyRefl = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.65, rY));
+      float rCloud = wNoise(R.xz / (rY + 0.35) * 1.4 + vec2(uTime * 0.012, 0.0));
+      skyRefl = mix(skyRefl, vec3(0.97, 0.98, 0.99), smoothstep(0.56, 0.82, rCloud) * 0.36);
+      // 西岸草坡与水仙花海在近岸水面的隐约柔金绿倒影
+      float shoreGlow = exp(-vDepth * 0.85) * smoothstep(-0.2, 0.65, -R.x);
+      skyRefl = mix(skyRefl, vec3(0.54, 0.68, 0.42), shoreGlow * 0.28);
+
+      // 水体清澈浅滩到深湖青蓝渐变
+      float deepT = smoothstep(0.05, 2.35, vDepth);
+      vec3 waterBody = mix(uShallowColor, uDeepColor, deepT);
+      // 波峰透亮翡翠微光
+      waterBody += vec3(0.06, 0.14, 0.14) * smoothstep(0.15, 0.7, h0) * (1.0 - deepT * 0.5);
+
+      vec3 col = mix(waterBody, skyRefl, fresnel * 0.86);
+
+      // 碎金阳光高光（“sparkling waves”双层高光：宽幅暖金粼光 + 灵动碎钻闪点）
+      vec3 H = normalize(uSunDir + V);
+      float NdotH = max(dot(N, H), 0.0);
+      float broadGlint = pow(NdotH, 36.0) * 0.42;
+      float crispSparkle = pow(NdotH, 320.0) * 2.25;
+      float microSparkle = pow(max(dot(normalize(N + vec3(0.0, 0.35, 0.0)), H), 0.0), 110.0) * 0.45;
+      col += vec3(1.0, 0.95, 0.78) * (broadGlint + crispSparkle + microSparkle) * smoothstep(0.04, 0.45, vDepth);
+
+      // 轻柔岸边拍浪白沫涟漪
+      float lap = sin(vDepth * 16.0 - uTime * 2.6 + wNoise(p * 1.4) * 3.2);
+      float foam = smoothstep(0.28, 0.03, vDepth) * smoothstep(0.15, 0.85, lap) * 0.46;
+      col = mix(col, vec3(0.95, 0.98, 1.0), foam);
+
+      // 与 scene.fog 严丝合缝匹配的大气指数雾
+      float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+      col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+      // 水岸 0~0.24m 平滑透明，透出清晰水底鹅卵石
+      float alpha = smoothstep(0.01, 0.24, vDepth) * mix(0.76, 0.97, deepT);
+      gl_FragColor = vec4(col, alpha);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+waterMesh.renderOrder = 2;
+scene.add(waterMesh);
+
+/* =========================================================================
+   9. 湖区 4 层连绵远山（淡青白薄雾隐入天际）+ 缓慢飘移的柔软白云
+      呼应“I wandered lonely as a cloud that floats on high o'er vales and hills”
+   ========================================================================= */
+function buildFellRange({ radius, width, baseH, peakH, freq, seedOff, colorHex, fogScale = 1.0, startAng, endAng }) {
+  const segU = 128, segV = 16;
+  const pos = [], norm = [], idx = [];
+  for (let iv = 0; iv <= segV; iv++) {
+    const tv = iv / segV; // 0 内坡脚 -> 0.52 山脊 -> 1 外坡脚
+    const profile = Math.sin(tv * Math.PI);
+    const ridge = Math.pow(profile, 0.88);
+    const r = radius + (tv - 0.5) * width;
+    for (let iu = 0; iu <= segU; iu++) {
+      const tu = iu / segU;
+      const ang = lerp(startAng, endAng, tu);
+      const wx = Math.cos(ang) * r + 14;
+      const wz = Math.sin(ang) * r - 10;
+      const n1 = smoothFbm(Math.cos(ang) * freq + seedOff, Math.sin(ang) * freq - seedOff, 4);
+      const n2 = smoothFbm(wx * 0.014 + seedOff * 2.1, wz * 0.014, 3);
+      const endFade = sstep(0.0, 0.12, tu) * sstep(1.0, 0.88, tu);
+      const y = -4.0 + (baseH + (n1 * 0.72 + n2 * 0.28) * peakH) * ridge * endFade;
+      pos.push(wx, y, wz);
+      norm.push(0, 1, 0);
+    }
+  }
+  for (let iv = 0; iv < segV; iv++) {
+    for (let iu = 0; iu < segU; iu++) {
+      const a = iv * (segU + 1) + iu;
+      const b = a + 1;
+      const c = a + (segU + 1);
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    roughness: 0.92,
+    metalness: 0.0,
+    fog: true,
+  });
+  // 山坡海拔微渐变（山麓青润草木 -> 山脊湖区石楠灰青 -> 淡白薄雾空气透视）
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vFH;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFH = (modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFH;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float mist = smoothstep(-2.0, 28.0, vFH);
+        diffuseColor.rgb = mix(diffuseColor.rgb * 0.90, mix(diffuseColor.rgb, vec3(0.84, 0.90, 0.95), ${ (0.28 * fogScale).toFixed(2) }), mist);`);
+  };
+  mat.customProgramCacheKey = () => `daffodils_fell_${colorHex}_${fogScale}`;
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  scene.add(mesh);
+}
+
+// 4 层层叠舒缓的湖区远山（Helvellyn / Place Fell 意象）
+buildFellRange({ radius: 138, width: 58, baseH: 8,  peakH: 22, freq: 2.2, seedOff: 1.4, colorHex: 0x6f8c74, fogScale: 0.7, startAng: -Math.PI * 1.15, endAng: Math.PI * 0.35 });
+buildFellRange({ radius: 192, width: 74, baseH: 14, peakH: 34, freq: 2.7, seedOff: 5.8, colorHex: 0x7c97a0, fogScale: 1.0, startAng: -Math.PI * 1.35, endAng: Math.PI * 0.65 });
+buildFellRange({ radius: 256, width: 92, baseH: 20, peakH: 46, freq: 3.1, seedOff: 11.2, colorHex: 0x94aec0, fogScale: 1.35, startAng: -Math.PI * 1.5,  endAng: Math.PI * 0.85 });
+buildFellRange({ radius: 328, width: 108, baseH: 26, peakH: 54, freq: 2.5, seedOff: 19.6, colorHex: 0xb2c8d8, fogScale: 1.65, startAng: -Math.PI * 1.6,  endAng: Math.PI * 1.1 });
+
+// 3D 缓慢飘移的柔软白云（噪波雕琢自然积云轮廓，呼应“I wandered lonely as a cloud”）
+const cloudUniforms = {
+  uSunDir: skyUniforms.uSunDir,
+  uShadowCol: { value: new THREE.Color(0.75, 0.84, 0.92) },
+  uBrightCol: { value: new THREE.Color(1.0, 0.99, 0.96) },
+};
+const cloudMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  fog: false,
+  uniforms: cloudUniforms,
+  vertexShader: `
+    varying vec3 vNorm;
+    varying vec3 vView;
+    varying vec3 vWPos;
+    varying float vLocalY;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vNorm = normalize(mat3(modelMatrix) * normal);
+      vView = normalize(cameraPosition - wp.xyz);
+      vWPos = wp.xyz;
+      vLocalY = position.y;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    uniform vec3 uShadowCol;
+    uniform vec3 uBrightCol;
+    varying vec3 vNorm;
+    varying vec3 vView;
+    varying vec3 vWPos;
+    varying float vLocalY;
+    float cHash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+    float cNoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x),
+        mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float cFbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * cNoise(p);
+        p = p * 2.05 + vec2(2.3, 4.1);
+        a *= 0.5;
+      }
+      return v;
+    }
+    void main() {
+      float ndv = max(dot(normalize(vNorm), normalize(vView)), 0.0);
+      float wisp = cFbm(vWPos.xy * 0.14 + vWPos.zy * 0.09);
+      float softEdge = smoothstep(0.16, 0.72, ndv + (wisp - 0.5) * 0.42);
+      float sunLit = dot(normalize(vNorm), uSunDir) * 0.5 + 0.5;
+      float topGrad = smoothstep(-0.55, 0.75, vLocalY + (wisp - 0.5) * 0.35);
+      vec3 col = mix(uShadowCol, uBrightCol, clamp(topGrad * 0.62 + sunLit * 0.46, 0.0, 1.0));
+      gl_FragColor = vec4(col, softEdge * 0.62);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+
+const driftingClouds = [];
+(function buildDriftingClouds() {
+  seed(808);
+  const puffGeo = new THREE.SphereGeometry(1.0, 16, 12);
+  const cloudCount = 13;
+  for (let i = 0; i < cloudCount; i++) {
+    const grp = new THREE.Group();
+    const puffs = 8 + Math.floor(rnd() * 5);
+    for (let j = 0; j < puffs; j++) {
+      const m = new THREE.Mesh(puffGeo, cloudMat);
+      const t = j / (puffs - 1) - 0.5;
+      const isPeak = (j % 3 === 1 && Math.abs(t) < 0.35);
+      const sx = (isPeak ? 4.8 : 6.2) + (1.0 - Math.abs(t) * 1.1) * 4.6 + rnd() * 2.8;
+      const sy = (isPeak ? 3.2 : 1.7) + (1.0 - Math.abs(t) * 1.25) * 2.2 + rnd() * 1.4;
+      const sz = 4.0 + rnd() * 3.4;
+      m.position.set(
+        t * 19.5 + (rnd() - 0.5) * 4.5,
+        (isPeak ? 2.4 : 0.2) + (1.0 - Math.abs(t) * 1.4) * 1.5 + (rnd() - 0.5) * 1.3,
+        (rnd() - 0.5) * 4.8
+      );
+      m.scale.set(sx, sy, sz);
+      grp.add(m);
+    }
+    const cx = lerp(-135, 165, i / cloudCount) + (rnd() - 0.5) * 18;
+    const cy = 38 + rnd() * 24;
+    const cz = lerp(-155, -28, rnd());
+    grp.position.set(cx, cy, cz);
+    grp.rotation.y = (rnd() - 0.5) * 0.5;
+    scene.add(grp);
+    driftingClouds.push({ grp, speed: 0.48 + rnd() * 0.42, baseY: cy, phase: rnd() * Math.PI * 2 });
+  }
+})();
+
+// 轻盈微风暖金花絮微光粒子（点缀湖湾春意）
+const moteUniforms = { uTime: windUniforms.uTime };
+(function buildSpringMotes() {
+  const count = IS_MOBILE ? 90 : 180;
+  const pos = new Float32Array(count * 3);
+  const phase = new Float32Array(count);
+  seed(909);
+  for (let i = 0; i < count; i++) {
+    const z = lerp(-26, 22, rnd());
+    const d = lerp(0.5, 16.0, rnd());
+    const x = shoreX(z) - d;
+    const y = terrainH(x, z) + 0.55 + rnd() * 3.4;
+    pos[i * 3] = x;
+    pos[i * 3 + 1] = y;
+    pos[i * 3 + 2] = z;
+    phase[i] = rnd() * Math.PI * 2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: moteUniforms,
+    vertexShader: `
+      attribute float aPhase;
+      uniform float uTime;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.45 + aPhase) * 0.95;
+        p.y += sin(uTime * 0.72 + aPhase * 1.7) * 0.35;
+        p.z += cos(uTime * 0.38 + aPhase * 1.3) * 0.75;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(24.0 / -mv.z, 2.0, 7.5);
+        vAlpha = 0.25 + 0.45 * (0.5 + 0.5 * sin(uTime * 1.6 + aPhase * 2.3));
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float glow = smoothstep(0.5, 0.05, d);
+        gl_FragColor = vec4(1.0, 0.94, 0.68, glow * vAlpha * 0.55);
+      }
+    `,
+  });
+  scene.add(new THREE.Points(geo, mat));
+})();
+
+// 高空盘旋 4 只流线型飞鸟剪影（sin 波柔和扇翅，呼应湖区开阔天际）
+const soaringBirds = [];
+(function buildSoaringBirds() {
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x26323e, side: THREE.DoubleSide });
+  const bodyGeo = new THREE.ConeGeometry(0.06, 0.52, 5);
+  bodyGeo.rotateX(Math.PI * 0.5);
+
+  function createWingGeo(side) {
+    const g = new THREE.BufferGeometry();
+    const s = side;
+    const verts = new Float32Array([
+      0, 0,  0.10,
+      s * 0.46, 0.04, 0.05,
+      0, 0, -0.10,
+      s * 0.46, 0.04, 0.05,
+      s * 0.92, -0.02, -0.08,
+      s * 0.38, 0.01, -0.10,
+    ]);
+    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  const wingGeoL = createWingGeo(-1);
+  const wingGeoR = createWingGeo(1);
+
+  const specs = [
+    { cx: 14, cz: -18, rx: 24, rz: 16, y: 21.5, speed: 0.16, phase: 0.4,  scale: 1.05, flapHz: 3.1 },
+    { cx: 18, cz: -14, rx: 28, rz: 19, y: 24.8, speed: 0.14, phase: 1.9,  scale: 0.96, flapHz: 2.85 },
+    { cx:  6, cz: -24, rx: 21, rz: 14, y: 19.2, speed: 0.18, phase: 3.7,  scale: 0.90, flapHz: 3.35 },
+    { cx: 24, cz: -28, rx: 32, rz: 22, y: 27.2, speed: 0.125, phase: 5.1, scale: 1.12, flapHz: 2.65 },
+  ];
+
+  specs.forEach((sp) => {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo, birdMat);
+    const wingL = new THREE.Mesh(wingGeoL, birdMat);
+    const wingR = new THREE.Mesh(wingGeoR, birdMat);
+    grp.add(body, wingL, wingR);
+    grp.scale.setScalar(sp.scale);
+    scene.add(grp);
+    soaringBirds.push({ grp, wingL, wingR, ...sp });
+  });
+})();
+
+/* =========================================================================
+   10. 异步加载 Nano Banana 无缝贴图并派生 bumpMap / roughnessMap
+       路径：./textures/daffodils/{grass,pebble,bark}_albedo.png
+       若任一张加载失败，自动保持高分辨率 Canvas PBR 贴图
+   ========================================================================= */
+function loadImg(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (location.protocol !== 'file:') img.crossOrigin = 'anonymous';
+    img.onload = () => (img.naturalWidth > 0 ? resolve(img) : reject(new Error('empty')));
+    img.onerror = () => reject(new Error('load failed'));
+    img.src = url;
+  });
+}
+function mkAlbedoTex(img, rep) {
+  const t = new THREE.Texture(img);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = MAX_ANISO;
+  t.needsUpdate = true;
+  return t;
+}
+function applyNanoBananaPBR() {
+  const base = './textures/daffodils/';
+
+  loadImg(base + 'grass_albedo.png').then((img) => {
+    terrainMat.map = mkAlbedoTex(img, [22, 22]);
+    const pbr = derivePBRMaps(img, [22, 22], 0.78, 0.92, 384);
+    if (pbr) {
+      terrainMat.bumpMap = pbr.bumpMap;
+      terrainMat.bumpScale = 0.16;
+      terrainMat.roughnessMap = pbr.roughnessMap;
+    }
+    terrainMat.needsUpdate = true;
+    TEXTURE_STATUS.grass = 'nano-banana';
+  }).catch(() => {});
+
+  loadImg(base + 'pebble_albedo.png').then((img) => {
+    const shoreTex = mkAlbedoTex(img, [1, 1]);
+    terrainUniforms.uPebbleMap.value = shoreTex;
+
+    MAT_ROCK.map = mkAlbedoTex(img, [3.2, 3.2]);
+    const pbr = derivePBRMaps(img, [3.2, 3.2], 0.74, 0.90, 384);
+    if (pbr) {
+      MAT_ROCK.bumpMap = pbr.bumpMap;
+      MAT_ROCK.bumpScale = 0.24;
+      MAT_ROCK.roughnessMap = pbr.roughnessMap;
+    }
+    MAT_ROCK.needsUpdate = true;
+    TEXTURE_STATUS.pebble = 'nano-banana';
+  }).catch(() => {});
+
+  loadImg(base + 'bark_albedo.png').then((img) => {
+    MAT_BARK.map = mkAlbedoTex(img, [2.2, 3.6]);
+    const pbr = derivePBRMaps(img, [2.2, 3.6], 0.82, 0.92, 384);
+    if (pbr) {
+      MAT_BARK.bumpMap = pbr.bumpMap;
+      MAT_BARK.bumpScale = 0.28;
+      MAT_BARK.roughnessMap = pbr.roughnessMap;
+    }
+    MAT_BARK.needsUpdate = true;
+    TEXTURE_STATUS.bark = 'nano-banana';
+  }).catch(() => {});
+}
+applyNanoBananaPBR();
+
+/* =========================================================================
+   11. 4 个平滑切换镜头与诗歌意象字幕
+       「湖区全景」「万朵水仙」「微风碧波」「树下花影」
+   ========================================================================= */
+const CAMERAS = [
+  {
+    name: '湖区全景',
+    pos: V3(23.5, 13.2, 27.5),
+    target: V3(-2.0, 1.6, -4.5),
+    en: '“I wandered lonely as a cloud that floats on high o’er vales and hills…”',
+    zh: '我独自漫游，如一朵浮云，高高飘荡在山谷与丘陵之上',
+  },
+  {
+    name: '万朵水仙',
+    pos: V3(3.2, terrainH(3.2, 15.2) + 1.55, 15.2),
+    target: V3(-4.6, terrainH(-4.6, -7.2) + 0.55, -7.2),
+    en: '“Ten thousand saw I at a glance, tossing their heads in sprightly dance.”',
+    zh: '一眼望去万朵齐放，沿湖湾连绵起伏，在春风中欢快起舞',
+  },
+  {
+    name: '微风碧波',
+    pos: V3(4.6, 2.35, 19.2),
+    target: V3(14.5, 0.75, -18.5),
+    en: '“The waves beside them danced; but they out-did the sparkling waves in glee.”',
+    zh: '湖畔碧波亦随之轻舞，却不及水仙烂漫欢愉',
+  },
+  {
+    name: '树下花影',
+    pos: V3(-14.6, terrainH(-14.6, 13.8) + 2.35, 13.8),
+    target: V3(1.8, 2.75, -2.2),
+    en: '“Beside the lake, beneath the trees, fluttering and dancing in the breeze.”',
+    zh: '依偎在湖畔，隐映在古树荫下，随微风翩跹起舞',
+  },
+];
+
+let activeCam = 0;
+let camAnim = null;
+const camBtns = [...document.querySelectorAll('#camBar [data-cam]')];
+const quoteEn = document.querySelector('#quote .en');
+const quoteZh = document.querySelector('#quote .zh');
+
+function goCam(index, instant = false) {
+  const c = CAMERAS[index] || CAMERAS[0];
+  activeCam = index;
+  camBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+  quoteEn.textContent = c.en;
+  quoteZh.textContent = c.zh;
+  if (typeof syncStanzaActive === 'function') syncStanzaActive(index);
+
+  if (instant) {
+    camAnim = null;
+    camera.position.copy(c.pos);
+    controls.target.copy(c.target);
+    controls.update();
+    return;
+  }
+  camAnim = {
+    t: 0,
+    dur: 1.45,
+    p0: camera.position.clone(),
+    t0: controls.target.clone(),
+    p1: c.pos.clone(),
+    t1: c.target.clone(),
+  };
+}
+
+camBtns.forEach((btn) => {
+  btn.addEventListener('click', () => goCam(Number(btn.dataset.cam)));
+});
+controls.addEventListener('start', () => { camAnim = null; });
+
+// 纯净视图（H 快捷键）与吐司提示
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+}
+
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure(force) {
+  const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', next);
+  pureBtn.setAttribute('aria-pressed', String(next));
+}
+pureBtn.addEventListener('click', () => togglePure(true));
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+/* =========================================================================
+   11.5 ACESFilmicToneMapping + 克制 UnrealBloomPass + 双天时氛围平滑切换
+        「晴春朗日」（默认） / 「云影黄昏」
+   ========================================================================= */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.24,
+  0.38,
+  0.86
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+const MOOD_SUNNY = {
+  sunDir: SUN_DIR.clone(),
+  sunCol: new THREE.Color(0xfff2d6),
+  sunInt: 2.02,
+  hemiSky: new THREE.Color(0xbbe0fa),
+  hemiGnd: new THREE.Color(0x8ea862),
+  hemiInt: 1.38,
+  fillCol: new THREE.Color(0xd6ebff),
+  fillInt: 0.62,
+  ambCol: new THREE.Color(0xdce8f0),
+  ambInt: 0.24,
+  fogCol: new THREE.Color(0xcde0ec),
+  fogDensity: 0.0046,
+  skyTop: new THREE.Color(0x4682be),
+  skyMid: new THREE.Color(0x88b9dc),
+  skyHor: new THREE.Color(0xd2e4ee),
+  skyWarmHor: new THREE.Color(0xf4ead4),
+  skyGnd: new THREE.Color(0xb8cbd4),
+  waterSkyTop: new THREE.Color(0x4a86c2),
+  waterSkyHor: new THREE.Color(0xd6e6f0),
+  waterShallow: new THREE.Color(0x5ea2a8),
+  waterDeep: new THREE.Color(0x245878),
+  cloudShadow: new THREE.Color(0.75, 0.84, 0.92),
+  cloudBright: new THREE.Color(1.0, 0.99, 0.96),
+  exposure: 1.04,
+  bloomStr: 0.22,
+  envInt: 0.58,
+};
+
+const MOOD_DUSK = {
+  sunDir: V3(0.62, 0.21, -0.75).normalize(),
+  sunCol: new THREE.Color(0xffb46e),
+  sunInt: 1.88,
+  hemiSky: new THREE.Color(0x9c88b8),
+  hemiGnd: new THREE.Color(0x7c6844),
+  hemiInt: 1.14,
+  fillCol: new THREE.Color(0xc4a8d8),
+  fillInt: 0.56,
+  ambCol: new THREE.Color(0xbca8be),
+  ambInt: 0.28,
+  fogCol: new THREE.Color(0xc8a4a6),
+  fogDensity: 0.0052,
+  skyTop: new THREE.Color(0x363a64),
+  skyMid: new THREE.Color(0x7e6b8e),
+  skyHor: new THREE.Color(0xd8a898),
+  skyWarmHor: new THREE.Color(0xf7be7c),
+  skyGnd: new THREE.Color(0x8c7678),
+  waterSkyTop: new THREE.Color(0x444472),
+  waterSkyHor: new THREE.Color(0xdca892),
+  waterShallow: new THREE.Color(0x5a727e),
+  waterDeep: new THREE.Color(0x22324c),
+  cloudShadow: new THREE.Color(0x8e7998),
+  cloudBright: new THREE.Color(0xfad2a4),
+  exposure: 1.00,
+  bloomStr: 0.26,
+  envInt: 0.48,
+};
+
+let moodTarget = 0;
+let moodMix = 0;
+const _tmpSun = V3();
+const timeBtns = [...document.querySelectorAll('#timeBar [data-time]')];
+
+function applyMood(m) {
+  _tmpSun.lerpVectors(MOOD_SUNNY.sunDir, MOOD_DUSK.sunDir, m).normalize();
+  skyUniforms.uSunDir.value.copy(_tmpSun);
+  sunLight.position.copy(_tmpSun).multiplyScalar(68);
+  sunLight.color.lerpColors(MOOD_SUNNY.sunCol, MOOD_DUSK.sunCol, m);
+  sunLight.intensity = lerp(MOOD_SUNNY.sunInt, MOOD_DUSK.sunInt, m);
+
+  hemiLight.color.lerpColors(MOOD_SUNNY.hemiSky, MOOD_DUSK.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_SUNNY.hemiGnd, MOOD_DUSK.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_SUNNY.hemiInt, MOOD_DUSK.hemiInt, m);
+
+  fillLight.color.lerpColors(MOOD_SUNNY.fillCol, MOOD_DUSK.fillCol, m);
+  fillLight.intensity = lerp(MOOD_SUNNY.fillInt, MOOD_DUSK.fillInt, m);
+
+  ambientLight.color.lerpColors(MOOD_SUNNY.ambCol, MOOD_DUSK.ambCol, m);
+  ambientLight.intensity = lerp(MOOD_SUNNY.ambInt, MOOD_DUSK.ambInt, m);
+
+  scene.fog.color.lerpColors(MOOD_SUNNY.fogCol, MOOD_DUSK.fogCol, m);
+  scene.fog.density = lerp(MOOD_SUNNY.fogDensity, MOOD_DUSK.fogDensity, m);
+  waterUniforms.uFogColor.value.copy(scene.fog.color);
+  waterUniforms.uFogDensity.value = scene.fog.density;
+
+  skyUniforms.uTop.value.lerpColors(MOOD_SUNNY.skyTop, MOOD_DUSK.skyTop, m);
+  skyUniforms.uMid.value.lerpColors(MOOD_SUNNY.skyMid, MOOD_DUSK.skyMid, m);
+  skyUniforms.uHorizon.value.lerpColors(MOOD_SUNNY.skyHor, MOOD_DUSK.skyHor, m);
+  skyUniforms.uWarmHorizon.value.lerpColors(MOOD_SUNNY.skyWarmHor, MOOD_DUSK.skyWarmHor, m);
+  skyUniforms.uGround.value.lerpColors(MOOD_SUNNY.skyGnd, MOOD_DUSK.skyGnd, m);
+
+  waterUniforms.uSkyTop.value.lerpColors(MOOD_SUNNY.waterSkyTop, MOOD_DUSK.waterSkyTop, m);
+  waterUniforms.uSkyHorizon.value.lerpColors(MOOD_SUNNY.waterSkyHor, MOOD_DUSK.waterSkyHor, m);
+  waterUniforms.uShallowColor.value.lerpColors(MOOD_SUNNY.waterShallow, MOOD_DUSK.waterShallow, m);
+  waterUniforms.uDeepColor.value.lerpColors(MOOD_SUNNY.waterDeep, MOOD_DUSK.waterDeep, m);
+
+  cloudUniforms.uShadowCol.value.lerpColors(MOOD_SUNNY.cloudShadow, MOOD_DUSK.cloudShadow, m);
+  cloudUniforms.uBrightCol.value.lerpColors(MOOD_SUNNY.cloudBright, MOOD_DUSK.cloudBright, m);
+
+  renderer.toneMappingExposure = lerp(MOOD_SUNNY.exposure, MOOD_DUSK.exposure, m);
+  bloomPass.strength = lerp(MOOD_SUNNY.bloomStr, MOOD_DUSK.bloomStr, m);
+  scene.environmentIntensity = lerp(MOOD_SUNNY.envInt, MOOD_DUSK.envInt, m);
+}
+
+function setMood(index, instant = false) {
+  moodTarget = index ? 1 : 0;
+  timeBtns.forEach((b, i) => b.classList.toggle('active', i === moodTarget));
+  if (instant) {
+    moodMix = moodTarget;
+    applyMood(moodMix);
+  } else {
+    showToast(moodTarget === 0 ? '已切换：晴春朗日 · 明快生机' : '已切换：云影黄昏 · 琥珀暮色');
+  }
+}
+timeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setMood(Number(btn.dataset.time)));
+});
+applyMood(0);
+
+/* =========================================================================
+   11.6 右侧中英双语研习工作台（严格对标 guiqulai.html）
+   ========================================================================= */
+const GLOSSARY = {
+  'as-a-cloud': {
+    word: 'as a cloud',
+    phonetic: 'Simile · 明喻',
+    cat: 'rhetoric',
+    subtag: '明喻 · 浪漫主义抒情起点',
+    meaning: '如一朵浮云',
+    etym: '以 as 引出明喻（Simile），将漂泊的诗人喻为高悬山谷之上的孤云。',
+    note: '开篇即确立高空俯瞰视角，既渲染诗人起初的疏离孤寂，也为后文“蓦然俯见万朵水仙”铺垫视觉落差。',
+  },
+  vales: {
+    word: 'vales',
+    phonetic: '/veɪlz/ · n. (poetic)',
+    cat: 'vocab',
+    subtag: '诗歌雅词 · 山谷',
+    meaning: '山谷、溪谷（valley 的诗歌雅称）',
+    etym: '源自古法语 val < 拉丁语 vallis（山谷），常见于英格兰浪漫主义田园诗。',
+    note: '与 hills 对举成双，勾勒英格兰湖区（Ullswater）层叠起伏的牧场与丘壑。',
+  },
+  host: {
+    word: 'host',
+    phonetic: '/həʊst/ · n.',
+    cat: 'vocab',
+    subtag: '核心词汇 · 浩荡花群',
+    meaning: '一大群、浩荡的队伍（常含“天使之群 / 军阵”之恢宏感）',
+    etym: '源自拉丁语 hostis（大军、群集），诗歌中特指成片盛放的繁盛景象。',
+    note: '紧接 crowd 之后再以 host 升级意象，赋予湖畔水仙如金色队列般明亮夺目的阵势。',
+  },
+  fluttering: {
+    word: 'fluttering',
+    phonetic: '/ˈflʌtərɪŋ/ · v-ing',
+    cat: 'vocab',
+    subtag: '核心词汇 · 轻盈振颤',
+    meaning: '轻盈飘动、如蝶翼般振颤',
+    etym: '源自古英语 floterian（飘浮、拍翅），拟声拟态俱佳。',
+    note: '与 dancing 并置（拟人手法），精准捕捉春日微风拂过薄瓣水仙时的灵动律动。',
+  },
+  'as-the-stars': {
+    word: 'as the stars',
+    phonetic: 'Simile · 明喻',
+    cat: 'rhetoric',
+    subtag: '明喻 · 宇宙星河意象',
+    meaning: '宛若繁星',
+    etym: '继首节 as a cloud 后的第二处核心明喻，将地面花海升华为漫天星河。',
+    note: '借由天地通感，把英格兰湖湾的一带金黄水仙延伸至宇宙尺度的永恒光辉。',
+  },
+  continuous: {
+    word: 'continuous',
+    phonetic: '/kənˈtɪnjuəs/ · adj.',
+    cat: 'etym',
+    subtag: '词根 con- + ten- (hold)',
+    meaning: '连绵不绝的、绵延不断的',
+    etym: '词根 con-（共同）+ tenere（握持、延续）→ 紧紧相连而不中断。',
+    note: '居第二节句首重音，配合后文 never-ending line，凸显花海沿湖湾无尽铺展的空间张力。',
+  },
+  'milky-way': {
+    word: 'milky way',
+    phonetic: '/ˌmɪlki ˈweɪ/ · n.',
+    cat: 'etym',
+    subtag: '词源 Lat. via lactea',
+    meaning: '银河、天河',
+    etym: '直译自拉丁语 via lactea（乳汁之路），源自希腊语 galaxias（乳白星带）。',
+    note: '以璀璨银河喻金色花带，呼应“湖畔万朵”在阳光下连片闪耀的视觉奇观。',
+  },
+  margin: {
+    word: 'margin',
+    phonetic: '/ˈmɑːdʒɪn/ · n.',
+    cat: 'vocab',
+    subtag: '核心词汇 · 水岸边缘',
+    meaning: '（湖湾、水域的）边缘、岸际',
+    etym: '源自拉丁语 margo（边界、边缘），此处特指 Ullswater 湖湾的弧形鹅卵石岸线。',
+    note: '精准交代水仙的生长地带——紧贴湖湾浅滩与草坡交界处一路绵延。',
+  },
+  'ten-thousand': {
+    word: 'Ten thousand saw I at a glance',
+    phonetic: 'Hyperbole & Inversion · 夸张与倒装',
+    cat: 'rhetoric',
+    subtag: '夸张修辞 · 宾语前置倒装',
+    meaning: '一眼望去便见万朵齐放',
+    etym: '夸张（Hyperbole）+ 诗律倒装（Ten thousand 置于主谓 saw I 之前）。',
+    note: '以“万朵”极言繁盛，将数量前置强化扑面而来的惊艳冲击，呼应本馆万朵水仙 InstancedMesh。',
+  },
+  glance: {
+    word: 'glance',
+    phonetic: '/ɡlɑːns/ · n.',
+    cat: 'vocab',
+    subtag: '核心词汇 · 惊鸿一瞥',
+    meaning: '一瞥、匆匆一眼',
+    etym: '词组 at a glance（一眼之间、顷刻间），与全诗末句 dance 押韵。',
+    note: '仅凭刹那回眸即收尽万朵春色，反衬花海之盛与自然之美的瞬时震撼。',
+  },
+  'tossing-heads': {
+    word: 'Tossing their heads in sprightly dance',
+    phonetic: 'Personification · 拟人',
+    cat: 'rhetoric',
+    subtag: '拟人修辞 · 灵动花姿',
+    meaning: '扬起花首，跳起轻快明朗的舞蹈',
+    etym: '将花冠拟作“heads”，将随风摆动拟作“tossing / dance”。',
+    note: '赋予草木以欢欣昂扬的生命意志，与前文“孤独浮云”形成鲜明情绪逆转。',
+  },
+  sprightly: {
+    word: 'sprightly',
+    phonetic: '/ˈspraɪtli/ · adj.',
+    cat: 'etym',
+    subtag: '词源 sprite < Lat. spiritus',
+    meaning: '轻快活泼的、生气勃勃的',
+    etym: '源自 sprite（精灵）< 拉丁语 spiritus（气息、精神），本义“如精灵般灵动”。',
+    note: '一字点活春日花海的神采，正对应本场景「晴春朗日」的明丽氛围。',
+  },
+  'waves-danced': {
+    word: 'The waves beside them danced',
+    phonetic: 'Personification · 拟人',
+    cat: 'rhetoric',
+    subtag: '拟人 · 水花竞舞',
+    meaning: '身旁的湖波也随之轻舞',
+    etym: '拟人化碧波（danced / sparkling waves），并与水仙形成“竞舞”对照（out-did）。',
+    note: '湖水碎金涟漪与岸上金黄花浪相互呼应，展现万物同欢的浪漫主义自然观。',
+  },
+  glee: {
+    word: 'glee',
+    phonetic: '/ɡliː/ · n.',
+    cat: 'vocab',
+    subtag: '核心词汇 · 澄澈欢愉',
+    meaning: '欢欣、雀跃、由衷的喜悦',
+    etym: '源自古英语 glēo（音乐、娱乐、欢愉），常带有清澈明朗的抒情色彩。',
+    note: '水仙在欢愉神采上“胜过闪耀的波光”，将自然景致升华为纯粹的情感共鸣。',
+  },
+  jocund: {
+    word: 'jocund',
+    phonetic: '/ˈdʒɒkənd/ · adj.',
+    cat: 'etym',
+    subtag: '词源 Lat. iucundus (pleasant)',
+    meaning: '欢快的、愉悦宜人的',
+    etym: '源自拉丁语 iucundus（令人愉快的），与 joke 同源，诗歌中多形容明快陪伴。',
+    note: 'jocund company（欢快的伴侣）彻底消解了首行 lonely 的孤寂，人与自然融为一体。',
+  },
+  oft: {
+    word: 'oft',
+    phonetic: '/ɒft/ · adv. (poetic)',
+    cat: 'vocab',
+    subtag: '诗歌雅词 · 常常',
+    meaning: '常常、屡屡（often 的诗歌古雅形式）',
+    etym: '源自古英语 oft，单音节精炼利落，契合抑扬格四音步诗律。',
+    note: '由“往昔湖畔邂逅”自然转入“日后无数次追忆”，开启全诗最深邃的哲思尾声。',
+  },
+  pensive: {
+    word: 'pensive',
+    phonetic: '/ˈpensɪv/ · adj.',
+    cat: 'etym',
+    subtag: '词根 pend-/pens- (weigh)',
+    meaning: '沉思的、略带淡淡忧思的',
+    etym: '源自法语 pensif < 拉丁语 pensare（反复称量、思索），与 ponder 同源。',
+    note: '与 vacant（放空）并置，勾勒出黄昏独处时静谧内省的心境，呼应「云影黄昏」天时。',
+  },
+  'inward-eye': {
+    word: 'inward eye',
+    phonetic: 'Romantic Poetics · 浪漫主义诗观',
+    cat: 'rhetoric',
+    subtag: '核心诗学 · 静中追忆',
+    meaning: '心灵之眼、内在想象力',
+    etym: '华兹华斯在《抒情歌谣集》序言中提出名言：“Poetry is emotion recollected in tranquillity（诗是平静中追忆的情感）”。',
+    note: '“inward eye”即是记忆与想象的灵眸——纵然身离湖区，昔日花海仍能在独处沉思间熠熠重现。',
+  },
+  bliss: {
+    word: 'bliss',
+    phonetic: '/blɪs/ · n.',
+    cat: 'vocab',
+    subtag: '核心词汇 · 极乐清福',
+    meaning: '至福、纯粹的精神喜悦',
+    etym: '源自古英语 blīþs（喜乐），与 blithe（无忧无虑的）同源。',
+    note: '与 solitude 连用为“the bliss of solitude”，化孤寂为丰盈的精神馈赠。',
+  },
+  solitude: {
+    word: 'solitude',
+    phonetic: '/ˈsɒlɪtjuːd/ · n.',
+    cat: 'etym',
+    subtag: '词根 sol- (alone) + -itude',
+    meaning: '独处、静谧的孤寂',
+    etym: '源自拉丁语 solitudo（solus 独自 + -tudo 状态后缀），中性而富有沉思美感。',
+    note: '与首行略带飘零感的 lonely 首尾遥相呼应，完成了从“孤单漂泊”到“独处至乐”的境界升华。',
+  },
+};
+
+const CAT_LABELS = {
+  vocab: '核心词汇',
+  etym: '词根·词源',
+  rhetoric: '浪漫主义修辞',
+};
+
+const STANZAS = [
+  {
+    id: 0,
+    title: 'Stanza 1 · 湖畔邂逅',
+    lensLabel: '镜1 湖区全景',
+    cam: 0,
+    enHtml: [
+      'I wandered lonely <button type="button" class="hl-term cat-rhetoric" data-term="as-a-cloud">as a cloud</button>',
+      'That floats on high o’er <button type="button" class="hl-term cat-vocab" data-term="vales">vales</button> and hills,',
+      'When all at once I saw a crowd,',
+      'A <button type="button" class="hl-term cat-vocab" data-term="host">host</button>, of golden daffodils;',
+      'Beside the lake, beneath the trees,',
+      '<button type="button" class="hl-term cat-vocab" data-term="fluttering">Fluttering</button> and dancing in the breeze.',
+    ],
+    zh: '我独自漫游，如一朵浮云，高高飘荡在山谷与丘陵之上；忽而一眼望见簇簇繁花，一片浩荡的金黄水仙；依偎在湖畔，隐映在树荫下，随微风翩跹起舞。',
+  },
+  {
+    id: 1,
+    title: 'Stanza 2 · 银河万朵',
+    lensLabel: '镜2 万朵水仙',
+    cam: 1,
+    enHtml: [
+      '<button type="button" class="hl-term cat-etym" data-term="continuous">Continuous</button> <button type="button" class="hl-term cat-rhetoric" data-term="as-the-stars">as the stars</button> that shine',
+      'And twinkle on the <button type="button" class="hl-term cat-etym" data-term="milky-way">milky way</button>,',
+      'They stretched in never-ending line',
+      'Along the <button type="button" class="hl-term cat-vocab" data-term="margin">margin</button> of a bay:',
+      '<button type="button" class="hl-term cat-rhetoric" data-term="ten-thousand">Ten thousand saw I</button> at a <button type="button" class="hl-term cat-vocab" data-term="glance">glance</button>,',
+      '<button type="button" class="hl-term cat-rhetoric" data-term="tossing-heads">Tossing their heads</button> in <button type="button" class="hl-term cat-etym" data-term="sprightly">sprightly</button> dance.',
+    ],
+    zh: '连绵不绝，宛若银河间闪烁生辉的繁星，沿着湖湾的水岸延伸成无尽的金带；一瞥之间便见万朵齐放，扬起花首，在轻快明朗的舞步中摇曳。',
+  },
+  {
+    id: 2,
+    title: 'Stanza 3 · 微风碧波',
+    lensLabel: '镜3 微风碧波',
+    cam: 2,
+    enHtml: [
+      '<button type="button" class="hl-term cat-rhetoric" data-term="waves-danced">The waves beside them danced</button>; but they',
+      'Out-did the sparkling waves in <button type="button" class="hl-term cat-vocab" data-term="glee">glee</button>:',
+      'A poet could not but be gay,',
+      'In such a <button type="button" class="hl-term cat-etym" data-term="jocund">jocund</button> company:',
+      'I gazed—and gazed—but little thought',
+      'What wealth the show to me had brought:',
+    ],
+    zh: '身旁的碧波也随之轻舞，却不及水仙烂漫欢愉；置身于如此明快欣然的伴侣之间，诗人怎能不心怀喜悦？我凝望又凝望，彼时尚未料到，这幕春景予我何等丰厚的心灵珍藏。',
+  },
+  {
+    id: 3,
+    title: 'Stanza 4 · 静中追忆',
+    lensLabel: '镜4 树下花影',
+    cam: 3,
+    duskTip: true,
+    enHtml: [
+      'For <button type="button" class="hl-term cat-vocab" data-term="oft">oft</button>, when on my couch I lie',
+      'In vacant or in <button type="button" class="hl-term cat-etym" data-term="pensive">pensive</button> mood,',
+      'They flash upon that <button type="button" class="hl-term cat-rhetoric" data-term="inward-eye">inward eye</button>',
+      'Which is the <button type="button" class="hl-term cat-vocab" data-term="bliss">bliss</button> of <button type="button" class="hl-term cat-etym" data-term="solitude">solitude</button>;',
+      'And then my heart with pleasure fills,',
+      'And dances with the daffodils.',
+    ],
+    zh: '因为每当我闲卧榻上，处于放空或沉思的心境，它们便闪现于心灵之眼——那正是独处时的至福清欢；于是我的心满溢欣喜，与水仙一同翩然起舞。',
+  },
+];
+
+const scholarDrawer = document.getElementById('scholar-drawer');
+const scholarBody = document.getElementById('scholar-body');
+const scholarPopover = document.getElementById('scholar-popover');
+const studyBtn = document.getElementById('studyBtn');
+const scholarCloseBtn = document.getElementById('scholarCloseBtn');
+const legendChips = [...document.querySelectorAll('#scholar-legend .legend-chip')];
+
+function toggleStudy(force) {
+  const collapsed = typeof force === 'boolean' ? !force : !scholarDrawer.classList.contains('is-collapsed');
+  scholarDrawer.classList.toggle('is-collapsed', collapsed);
+  studyBtn.classList.toggle('on', !collapsed);
+  studyBtn.setAttribute('aria-pressed', String(!collapsed));
+}
+studyBtn.addEventListener('click', () => toggleStudy());
+scholarCloseBtn.addEventListener('click', () => toggleStudy(false));
+
+legendChips.forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const cat = chip.dataset.cat;
+    const nextOn = !chip.classList.contains('is-on');
+    chip.classList.toggle('is-on', nextOn);
+    chip.setAttribute('aria-pressed', String(nextOn));
+    scholarDrawer.classList.toggle(`hide-${cat}`, !nextOn);
+  });
+});
+
+let selectedTermBtn = null;
+function openTerm(termKey, btnEl = null) {
+  const info = GLOSSARY[termKey];
+  if (!info) return;
+  if (selectedTermBtn) selectedTermBtn.classList.remove('is-selected');
+  selectedTermBtn = btnEl || scholarBody.querySelector(`.hl-term[data-term="${termKey}"]`);
+  if (selectedTermBtn) selectedTermBtn.classList.add('is-selected');
+
+  scholarPopover.hidden = false;
+  scholarPopover.innerHTML = `
+    <div class="popover-head">
+      <div class="popover-word-wrap">
+        <span class="popover-word">${info.word}</span>
+        <span class="popover-phonetic">${info.phonetic}</span>
+      </div>
+      <button type="button" class="popover-close" aria-label="关闭释义">×</button>
+    </div>
+    <div class="popover-badges">
+      <span class="popover-badge cat-${info.cat}">${CAT_LABELS[info.cat]}</span>
+      <span class="popover-subtag">${info.subtag}</span>
+    </div>
+    <div class="popover-note">
+      <div class="p-row"><b>中文释义：</b>${info.meaning}</div>
+      <div class="p-row"><b>词根 / 用法：</b>${info.etym}</div>
+      <div class="p-row"><b>修辞赏析：</b>${info.note}</div>
+    </div>
+  `;
+  scholarPopover.querySelector('.popover-close')?.addEventListener('click', () => {
+    scholarPopover.hidden = true;
+    if (selectedTermBtn) selectedTermBtn.classList.remove('is-selected');
+    selectedTermBtn = null;
+  });
+}
+
+function renderStanzas() {
+  scholarBody.innerHTML = STANZAS.map((st) => `
+    <section class="scholar-para${st.cam === activeCam ? ' is-active' : ''}" data-cam="${st.cam}">
+      <div class="scholar-para-head">
+        <span class="scholar-para-title">${st.title}</span>
+        <div class="scholar-lens-group">
+          <button type="button" class="scholar-lens-btn${st.cam === activeCam ? ' is-active-lens' : ''}" data-cam="${st.cam}">${st.lensLabel}</button>
+        </div>
+      </div>
+      <div class="scholar-para-en">${st.enHtml.map((l) => `<span class="poem-line">${l}</span>`).join('')}</div>
+      <div class="scholar-para-zh">${st.zh}</div>
+      ${st.duskTip ? '<button type="button" class="stanza-dusk-tip" data-switch-dusk="1">✦ 建议切换至「云影黄昏」，体味静中追忆</button>' : ''}
+    </section>
+  `).join('');
+
+  scholarBody.querySelectorAll('.scholar-para').forEach((sec) => {
+    sec.addEventListener('click', (e) => {
+      const termBtn = e.target.closest('.hl-term');
+      if (termBtn) {
+        e.stopPropagation();
+        openTerm(termBtn.dataset.term, termBtn);
+        return;
+      }
+      const duskBtn = e.target.closest('[data-switch-dusk]');
+      if (duskBtn) {
+        e.stopPropagation();
+        goCam(3);
+        setMood(1);
+        return;
+      }
+      const camIdx = Number(sec.dataset.cam);
+      goCam(camIdx);
+    });
+  });
+}
+
+function syncStanzaActive(camIdx) {
+  scholarBody.querySelectorAll('.scholar-para').forEach((sec) => {
+    const on = Number(sec.dataset.cam) === camIdx;
+    sec.classList.toggle('is-active', on);
+    const lbtn = sec.querySelector('.scholar-lens-btn');
+    if (lbtn) lbtn.classList.toggle('is-active-lens', on);
+  });
+}
+
+renderStanzas();
+if (IS_MOBILE) toggleStudy(false);
+
+/* =========================================================================
+   11.7 Web Audio 湖区微风声景（M 键切换）
+        春日微风拂草 + 轻柔舒缓湖水拍岸 + 极克制的清脆林间鸟鸣
+   ========================================================================= */
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
+let audioCtx = null;
+let masterGain = null;
+let audioOn = false;
+let birdTimer = null;
+
+function createNoiseBuffer(ctx, durationSec = 4) {
+  const len = Math.floor(ctx.sampleRate * durationSec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.997 * b0 + w * 0.029;
+    b1 = 0.985 * b1 + w * 0.032;
+    b2 = 0.950 * b2 + w * 0.048;
+    data[i] = (b0 + b1 + b2 + w * 0.015) * 1.4;
+  }
+  return buf;
+}
+
+function scheduleWoodlandBird() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  // 1~2 声极克制的清脆林间鸟鸣（山雀/知更鸟式轻柔滑音）
+  const notes = Math.random() < 0.55 ? 2 : 3;
+  const baseFreq = 2650 + Math.random() * 950;
+  for (let i = 0; i < notes; i++) {
+    const t0 = now + i * (0.14 + Math.random() * 0.08);
+    const dur = 0.09 + Math.random() * 0.05;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    const fStart = baseFreq * (i % 2 === 0 ? 1.0 : 1.18);
+    const fEnd = fStart * (0.86 + Math.random() * 0.34);
+    osc.frequency.setValueAtTime(fStart, t0);
+    osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.022, t0 + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+  birdTimer = setTimeout(scheduleWoodlandBird, 5200 + Math.random() * 5800);
+}
+
+function initLakeAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const noiseBuf = createNoiseBuffer(audioCtx, 5);
+
+  // 1) 柔和春日微风拂草声（带缓慢 LFO 扫频的带通粉红噪声）
+  const breezeSrc = audioCtx.createBufferSource();
+  breezeSrc.buffer = noiseBuf;
+  breezeSrc.loop = true;
+  const breezeBP = audioCtx.createBiquadFilter();
+  breezeBP.type = 'bandpass';
+  breezeBP.frequency.value = 540;
+  breezeBP.Q.value = 1.35;
+  const breezeGain = audioCtx.createGain();
+  breezeGain.gain.value = 0.22;
+
+  const breezeLfo = audioCtx.createOscillator();
+  breezeLfo.frequency.value = 0.11;
+  const breezeLfoDepth = audioCtx.createGain();
+  breezeLfoDepth.gain.value = 190;
+  breezeLfo.connect(breezeLfoDepth);
+  breezeLfoDepth.connect(breezeBP.frequency);
+
+  breezeSrc.connect(breezeBP);
+  breezeBP.connect(breezeGain);
+  breezeGain.connect(masterGain);
+  breezeSrc.start();
+  breezeLfo.start();
+
+  // 2) 轻柔舒缓的湖水拍岸声（低通滤波 + 舒缓潮汐振幅调制）
+  const lapSrc = audioCtx.createBufferSource();
+  lapSrc.buffer = noiseBuf;
+  lapSrc.loop = true;
+  const lapLP = audioCtx.createBiquadFilter();
+  lapLP.type = 'lowpass';
+  lapLP.frequency.value = 340;
+  lapLP.Q.value = 0.7;
+  const lapGain = audioCtx.createGain();
+  lapGain.gain.value = 0.16;
+
+  const lapLfo = audioCtx.createOscillator();
+  lapLfo.frequency.value = 0.17;
+  const lapLfoGain = audioCtx.createGain();
+  lapLfoGain.gain.value = 0.085;
+  lapLfo.connect(lapLfoGain);
+  lapLfoGain.connect(lapGain.gain);
+
+  lapSrc.connect(lapLP);
+  lapLP.connect(lapGain);
+  lapGain.connect(masterGain);
+  lapSrc.start();
+  lapLfo.start();
+}
+
+function toggleAudio(force) {
+  const next = typeof force === 'boolean' ? force : !audioOn;
+  if (next) {
+    initLakeAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = true;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0.68, now, 0.35);
+    clearTimeout(birdTimer);
+    birdTimer = setTimeout(scheduleWoodlandBird, 2400 + Math.random() * 2000);
+    showToast('湖区微风声景已开启（M 键静音）');
+  } else {
+    audioOn = false;
+    clearTimeout(birdTimer);
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.22);
+    }
+    showToast('声景已静音');
+  }
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  if (audioLabel) audioLabel.textContent = audioOn ? '声景开启' : '声音开关';
+}
+audioBtn.addEventListener('click', () => toggleAudio());
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+});
+
+goCam(0, true);
+
+// 调试与自检接口
+window.__DAFFODILS = {
+  goCam,
+  setMood,
+  togglePure,
+  toggleStudy,
+  toggleAudio,
+  openTerm,
+  get activeCam() { return activeCam; },
+  get moodTarget() { return moodTarget; },
+  get audioOn() { return audioOn; },
+  cameras: CAMERAS.map((c) => c.name),
+  textures: TEXTURE_STATUS,
+  daffodilCount: dfCount,
+  birdCount: soaringBirds.length,
+  terrainH,
+  shoreX,
+};
+
+/* =========================================================================
+   12. 动画循环、响应式窗口适配与优雅开场淡出
+   ========================================================================= */
+const clock = new THREE.Clock();
+let firstFrame = true;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  windUniforms.uTime.value = t;
+  skyUniforms.uTime.value = t;
+
+  // 白云缓慢漂浮于湖区山谷之上
+  for (let i = 0; i < driftingClouds.length; i++) {
+    const cl = driftingClouds[i];
+    cl.grp.position.x += cl.speed * dt;
+    cl.grp.position.y = cl.baseY + Math.sin(t * 0.25 + cl.phase) * 0.45;
+    if (cl.grp.position.x > 185) cl.grp.position.x = -165;
+  }
+
+  // 高空盘旋飞鸟（sin 波柔和扇翅 + 优雅侧倾转弯）
+  for (let i = 0; i < soaringBirds.length; i++) {
+    const b = soaringBirds[i];
+    const ang = t * b.speed + b.phase;
+    const x = b.cx + Math.cos(ang) * b.rx;
+    const z = b.cz + Math.sin(ang) * b.rz;
+    const y = b.y + Math.sin(ang * 2.0) * 1.15;
+    const vx = -Math.sin(ang) * b.rx * b.speed;
+    const vz = Math.cos(ang) * b.rz * b.speed;
+    b.grp.position.set(x, y, z);
+    b.grp.rotation.y = Math.atan2(vx, vz);
+    b.grp.rotation.z = 0.22;
+    const flap = Math.sin(t * b.flapHz * Math.PI * 2 + b.phase * 3.0) * 0.42;
+    b.wingL.rotation.z = flap;
+    b.wingR.rotation.z = -flap;
+  }
+
+  // 双天时氛围平滑过渡
+  if (Math.abs(moodMix - moodTarget) > 0.0005) {
+    moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.4);
+    applyMood(moodMix);
+  }
+
+  // 平滑镜头切换插值
+  if (camAnim) {
+    camAnim.t += dt;
+    const p = clamp(camAnim.t / camAnim.dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, ease);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  // 防止相机穿入地面或湖面下方
+  const minCamY = Math.max(terrainH(camera.position.x, camera.position.z) + 0.55, WATER_Y + 0.48);
+  if (camera.position.y < minCamY) camera.position.y = minCamY;
+
+  controls.update();
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.add('done');
+  }
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+// 2.2s 兜底淡出加载遮罩
+setTimeout(() => {
+  const loader = document.getElementById('loader');
+  if (loader) loader.classList.add('done');
+}, 2200);
+</script>
+</body>
+</html>
