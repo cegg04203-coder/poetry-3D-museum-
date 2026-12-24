@@ -318,13 +318,96 @@
       color: #1c1509;
     }
 
+    /* 分馆分类筛选胶囊栏（全部 / 古诗文馆 / 世界诗歌馆） */
+    .hall-cat-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: clamp(18px, 2.8vw, 28px) 0 14px;
+    }
+
+    .hall-cat-pill {
+      appearance: none;
+      border: 1px solid rgba(214, 178, 110, 0.24);
+      background: rgba(13, 15, 21, 0.78);
+      color: var(--text-secondary);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      padding: 8px 18px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: color 0.24s ease, background 0.24s ease, border-color 0.24s ease, transform 0.2s ease, box-shadow 0.24s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hall-cat-pill:hover {
+      color: var(--gold-bright);
+      border-color: rgba(214, 178, 110, 0.48);
+      background: rgba(214, 178, 110, 0.08);
+    }
+
+    .hall-cat-pill:focus-visible {
+      outline: 2px solid var(--gold-main);
+      outline-offset: 2px;
+    }
+
+    .hall-cat-pill.is-active {
+      color: #14110b;
+      font-weight: 600;
+      background: linear-gradient(135deg, #f3ddb0 0%, #d4ac65 60%, #b98f46 100%);
+      border-color: rgba(255, 241, 208, 0.56);
+      box-shadow: 0 6px 20px rgba(214, 178, 110, 0.26);
+    }
+
+    .hall-cat-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-tertiary);
+      letter-spacing: 0;
+      transition: background 0.24s ease, color 0.24s ease;
+    }
+
+    .hall-cat-pill.is-active .hall-cat-count {
+      background: rgba(20, 17, 11, 0.2);
+      color: #1c1509;
+    }
+
+    .visual-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-badge {
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(95, 160, 150, 0.22);
+      border: 1px solid rgba(142, 224, 209, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: #c8f2ea;
+    }
+
     /* 展厅区域标头 */
     .gallery-meta-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin: clamp(18px, 3vw, 30px) 0 18px;
+      margin: 0 0 18px;
       padding-bottom: 12px;
       border-bottom: 1px solid rgba(214, 178, 110, 0.12);
       font-size: 13px;
@@ -1201,12 +1284,14 @@
 
     <!-- 展厅陈列主体 -->
     <main>
+      <div class="hall-cat-bar" id="hall-cat-bar" role="tablist" aria-label="分馆分类筛选"></div>
+
       <div class="gallery-meta-bar">
         <div class="gallery-meta-left">
           <span class="meta-diamond" aria-hidden="true"></span>
           <span id="current-gallery-label">常设总展厅 · 全部典藏</span>
         </div>
-        <div class="gallery-meta-right" id="gallery-hint">点击任意展厅卡片即刻步入 3D 交互诗境</div>
+        <div class="gallery-meta-right" id="gallery-count">当前展示 0 / 0 件展品</div>
       </div>
 
       <section class="exhibition-grid" id="exhibition-grid" aria-live="polite"></section>
@@ -1262,6 +1347,15 @@
       "use strict";
 
       /* =====================================================================
+       * 分馆分类标签（方便未来按标签迁移拆分）
+       * ===================================================================== */
+      var HALL_CATEGORIES = [
+        { id: "all", label: "全部" },
+        { id: "chinese", label: "古诗文馆" },
+        { id: "world", label: "世界诗歌馆" }
+      ];
+
+      /* =====================================================================
        * 朝代 / 题材筛选分类配置
        * ===================================================================== */
       var CATEGORIES = [
@@ -1290,7 +1384,9 @@
        *   title: "望岳",
        *   author: "杜甫",
        *   dynasty: "唐",
-       *   category: "盛唐气象",
+       *   genre: "盛唐气象",
+       *   category: "chinese",
+       *   lang: "zh",
        *   verse: "会当凌绝顶，一览众山小",
        *   desc: "岱宗青未了 · 泰山云海日出与凌绝顶千峰苍茫",
        *   tags: ["云海日出", "千峰意象", "筹备中"],
@@ -1307,7 +1403,9 @@
           title: "阿房宫赋",
           author: "杜牧",
           dynasty: "唐",
-          category: "中唐悲歌",
+          genre: "中唐悲歌",
+          category: "chinese",
+          lang: "zh",
           verse: "六王毕，四海一",
           desc: "六王毕四海一 · 建筑巨构与楚人一炬三态毁灭",
           tags: ["建筑巨构", "楚人一炬", "三态毁灭"],
@@ -1322,7 +1420,9 @@
           title: "过秦论",
           author: "贾谊",
           dynasty: "汉",
-          category: "汉赋史诗",
+          genre: "汉赋史诗",
+          category: "chinese",
+          lang: "zh",
           verse: "据崤函之固，拥雍州之地",
           desc: "据崤函之固 · 函谷雄关、金人十二与星火燎原",
           tags: ["函谷雄关", "金人十二", "星火燎原"],
@@ -1337,7 +1437,9 @@
           title: "梦游天姥吟留别",
           author: "李白",
           dynasty: "唐",
-          category: "盛唐气象",
+          genre: "盛唐气象",
+          category: "chinese",
+          lang: "zh",
           verse: "天台四万八千丈",
           desc: "天台四万八千丈 · 洞天石扉雷电裂山与金银仙阙",
           tags: ["洞天石扉", "雷电裂山", "金银仙阙"],
@@ -1352,7 +1454,9 @@
           title: "春江花月夜",
           author: "张若虚",
           dynasty: "唐",
-          category: "盛唐气象",
+          genre: "盛唐气象",
+          category: "chinese",
+          lang: "zh",
           verse: "海上明月共潮生",
           desc: "海上明月共潮生 · 潮汐水波与江天一色镜面星河",
           tags: ["潮汐水波", "江天一色", "镜面星河"],
@@ -1367,7 +1471,9 @@
           title: "蜀道难",
           author: "李白",
           dynasty: "唐",
-          category: "盛唐气象",
+          genre: "盛唐气象",
+          category: "chinese",
+          lang: "zh",
           verse: "蜀道之难，难于上青天",
           desc: "难于上青天 · 栈道悬崖与全篇八景垂直史诗",
           tags: ["栈道悬崖", "全篇八景", "垂直史诗"],
@@ -1382,7 +1488,9 @@
           title: "琵琶行",
           author: "白居易",
           dynasty: "唐",
-          category: "中唐悲歌",
+          genre: "中唐悲歌",
+          category: "chinese",
+          lang: "zh",
           verse: "浔阳江头夜送客",
           desc: "浔阳江头夜送客 · 秋江枫荻与银瓶乍破水浆迸",
           tags: ["秋江枫荻", "声景意象", "银瓶乍破"],
@@ -1397,7 +1505,9 @@
           title: "赤壁赋",
           author: "苏轼",
           dynasty: "宋",
-          category: "宋代哲思",
+          genre: "宋代哲思",
+          category: "chinese",
+          lang: "zh",
           verse: "惟江上之清风，与山间之明月",
           desc: "清风明月 · 寒江孤鹤与一叶扁舟三态哲思",
           tags: ["寒江孤鹤", "一叶扁舟", "三态哲思"],
@@ -1412,7 +1522,9 @@
           title: "归去来兮辞",
           author: "陶渊明",
           dynasty: "东晋",
-          category: "魏晋归隐",
+          genre: "魏晋归隐",
+          category: "chinese",
+          lang: "zh",
           verse: "归去来兮，田园将芜胡不归",
           desc: "轻舟归途 · 三径松菊与临清流而赋诗",
           tags: ["轻舟归途", "三径松菊", "临清流而赋诗"],
@@ -1427,7 +1539,9 @@
           title: "项脊轩志",
           author: "归有光",
           dynasty: "明",
-          category: "明清散文",
+          genre: "明清散文",
+          category: "chinese",
+          lang: "zh",
           verse: "庭有枇杷树，今已亭亭如盖矣",
           desc: "室仅方丈 · 南日返照、明月半墙桂影与庭有枇杷岁华",
           tags: ["室仅方丈", "南日返照", "明月半墙", "庭有枇杷"],
@@ -1442,7 +1556,9 @@
           title: "屈原列传",
           author: "司马迁",
           dynasty: "汉",
-          category: "史传文学",
+          genre: "史传文学",
+          category: "chinese",
+          lang: "zh",
           verse: "虽与日月争光可也",
           desc: "行吟泽畔 · 兰芷香草、渔父问对与汨罗怀沙沉江",
           tags: ["行吟泽畔", "香草美人", "举世皆醉", "与日月争光"],
@@ -1457,7 +1573,9 @@
           title: "劝学",
           author: "荀子",
           dynasty: "战国",
-          category: "诸子散文",
+          genre: "诸子散文",
+          category: "chinese",
+          lang: "zh",
           verse: "登高而招，臂非加长也，而见者远",
           desc: "四层登高 · 青桐染靛、古道车舟、积水成渊与金石可镂",
           tags: ["青出于蓝", "善假于物", "积水成渊", "金石可镂"],
@@ -1472,7 +1590,9 @@
           title: "青玉案·元夕",
           author: "辛弃疾",
           dynasty: "南宋",
-          category: "婉约词",
+          genre: "婉约词",
+          category: "chinese",
+          lang: "zh",
           verse: "蓦然回首，那人却在，灯火阑珊处",
           desc: "元夕灯市 · 东风夜放花千树、星如雨落、宝马雕车与灯火阑珊回眸",
           tags: ["花千树", "星如雨", "宝马雕车", "灯火阑珊"],
@@ -1487,7 +1607,9 @@
           title: "扬州慢·淮左名都",
           author: "姜夔",
           dynasty: "南宋",
-          category: "婉约词",
+          genre: "婉约词",
+          category: "chinese",
+          lang: "zh",
           verse: "二十四桥仍在，波心荡，冷月无声",
           desc: "广陵寒水 · 二十四桥、荠麦青青、废池乔木与冷月桥边红药",
           tags: ["二十四桥", "荠麦青青", "冷月无声", "桥边红药"],
@@ -1502,7 +1624,9 @@
           title: "望海潮·东南形胜",
           author: "柳永",
           dynasty: "北宋 · 慢词",
-          category: "婉约词",
+          genre: "婉约词",
+          category: "chinese",
+          lang: "zh",
           verse: "云树绕堤沙，怒涛卷霜雪，天堑无涯",
           desc: "钱塘都会 · 怒涛卷雪长堤、烟柳画桥与重湖荷花三秋桂子",
           tags: ["怒涛卷雪", "烟柳画桥", "重湖叠巘", "十里荷花"],
@@ -1517,7 +1641,9 @@
           title: "将进酒",
           author: "李白",
           dynasty: "盛唐 · 乐府诗",
-          category: "盛唐气象",
+          genre: "盛唐气象",
+          category: "chinese",
+          lang: "zh",
           verse: "黄河之水天上来，奔流到海不复回",
           desc: "盛唐豪饮 · 黄河奔泻飞瀑、临河飞檐高台与明月酒樽",
           tags: ["黄河奔泻", "高堂明镜", "举杯邀饮", "万古愁"],
@@ -1532,7 +1658,9 @@
           title: "离骚（节选）",
           author: "屈原",
           dynasty: "战国 · 楚辞",
-          category: "楚辞浪漫",
+          genre: "楚辞浪漫",
+          category: "chinese",
+          lang: "zh",
           verse: "路漫漫其修远兮，吾将上下而求索",
           desc: "楚风瑰奇 · 临水青石高台、高冠屈原、幽兰芙蓉与云海天路",
           tags: ["高冠佩剑", "香草幽兰", "清潭芰荷", "修远天路"],
@@ -1547,7 +1675,9 @@
           title: "登泰山记",
           author: "姚鼐",
           dynasty: "清代 · 游记散文",
-          category: "明清散文",
+          genre: "明清散文",
+          category: "chinese",
+          lang: "zh",
           verse: "苍山负雪，明烛天南",
           desc: "泰岱观日 · 苍山负雪绝壁、日观古亭雪松与云海五采正赤如丹",
           tags: ["苍山负雪", "日观待日", "五采初破", "正赤如丹"],
@@ -1562,7 +1692,9 @@
           title: "石钟山记",
           author: "苏轼",
           dynasty: "北宋 · 游记散文",
-          category: "宋代哲思",
+          genre: "宋代哲思",
+          category: "chinese",
+          lang: "zh",
           verse: "大石侧立千尺，如猛兽奇鬼",
           desc: "莫夜探幽 · 冷月绝壁石穴、中流多孔钟石与孤舟油灯父子夜游",
           tags: ["绝壁奇鬼", "石穴吞吐", "窾坎镗鞳", "孤舟探幽"],
@@ -1577,7 +1709,9 @@
           title: "种树郭橐驼传",
           author: "柳宗元",
           dynasty: "唐代 · 寓言传记",
-          category: "中唐悲歌",
+          genre: "中唐悲歌",
+          category: "chinese",
+          lang: "zh",
           verse: "能顺木之天，以致其性焉尔",
           desc: "丰乐田园 · 唐代茅舍竹篱、古树苗圃培土与他植者对比之境",
           tags: ["丰乐全景", "顺天育苗", "驼者培土", "他植对比"],
@@ -1592,7 +1726,9 @@
           title: "陈情表",
           author: "李密",
           dynasty: "西晋 · 奏表",
-          category: "魏晋归隐",
+          genre: "魏晋归隐",
+          category: "chinese",
+          lang: "zh",
           verse: "乌鸟私情，愿乞终养",
           desc: "孤院寒灯 · 西晋青砖小院、祖母病榻奉养、门外急诏与乌鸟寒枝",
           tags: ["孤院全景", "形影相吊", "病榻奉养", "门外急诏"],
@@ -1607,7 +1743,9 @@
           title: "五代史伶官传序",
           author: "欧阳修",
           dynasty: "北宋 · 史论散文",
-          category: "宋代哲思",
+          genre: "宋代哲思",
+          category: "chinese",
+          lang: "zh",
           verse: "忧劳可以兴国，逸豫可以亡身",
           desc: "盛衰一念 · 太庙祭坛锦囊三箭、兴国旌旗火盆与荒台伶戏对照之境",
           tags: ["太庙全景", "锦囊三箭", "兴国旌旗", "荒台伶戏"],
@@ -1622,7 +1760,9 @@
           title: "报任安书",
           author: "司马迁",
           dynasty: "西汉 · 书信散文",
-          category: "史传文学",
+          genre: "史传文学",
+          category: "chinese",
+          lang: "zh",
           verse: "究天人之际，通古今之变，成一家之言",
           desc: "幽室著史 · 西汉青砖书斋、竹简漆案、青铜孤灯与寒庭古柏之境",
           tags: ["幽室著书", "竹简千秋", "寒庭孤影", "名山绝响"],
@@ -1637,7 +1777,9 @@
           title: "答司马谏议书",
           author: "王安石",
           dynasty: "北宋 · 书信政论文",
-          category: "宋代哲思",
+          genre: "宋代哲思",
+          category: "chinese",
+          lang: "zh",
           verse: "度义而后动，是而不见可悔故也",
           desc: "孤直变法 · 北宋政事堂书斋、案头手札卷宗、寒窗劲松与孤灯论政之境",
           tags: ["政堂全景", "新法卷宗", "寒窗劲松", "执笔答书"],
@@ -1652,7 +1794,9 @@
           title: "六国论",
           author: "苏洵",
           dynasty: "北宋 · 史论散文",
-          category: "宋代哲思",
+          genre: "宋代哲思",
+          category: "chinese",
+          lang: "zh",
           verse: "以地事秦，犹抱薪救火，薪不尽，火不灭",
           desc: "舆图割地 · 青石高台战国沙盘、抱薪救火青铜鼎、函谷雄关与燕赵残垣",
           tags: ["沙盘全景", "割地赂秦", "抱薪救火", "燕赵悲歌"],
@@ -1667,7 +1811,9 @@
           title: "子路、曾皙、冉有、公西华侍座",
           author: "《论语》",
           dynasty: "春秋 · 语录体散文",
-          category: "诸子散文",
+          genre: "诸子散文",
+          category: "chinese",
+          lang: "zh",
           verse: "浴乎沂，风乎舞雩，咏而归",
           desc: "杏坛问志 · 暮春杏花古坛、四子侍座、二十五弦古瑟、千乘井田宗庙与沂水舞雩之境",
           tags: ["杏坛全景", "千乘知方", "足民井田", "宗庙小相", "风乎舞雩"],
@@ -1682,7 +1828,9 @@
           title: "师说",
           author: "韩愈",
           dynasty: "唐代 · 议论文",
-          category: "中唐悲歌",
+          genre: "中唐悲歌",
+          category: "chinese",
+          lang: "zh",
           verse: "师者，所以传道受业解惑也",
           desc: "盛唐书院 · 国子监讲堂、韩愈赠卷少年李蟠、百工相师、古银杏与明灯传道之境",
           tags: ["书院全景", "传道解惑", "百工相师", "不拘于时"],
@@ -1697,7 +1845,9 @@
           title: "谏太宗十思疏",
           author: "魏徵",
           dynasty: "唐代 · 奏疏",
-          category: "盛唐气象",
+          genre: "盛唐气象",
+          category: "chinese",
+          lang: "zh",
           verse: "求木之长者，必固其根本；欲流之远者，必浚其泉源",
           desc: "固本浚源 · 盛唐丹墀大殿、盘根古柏、石泉御渠、载舟御舟与君臣直谏之境",
           tags: ["贞观全景", "固本浚源", "载舟覆舟", "君臣直谏"],
@@ -3133,11 +3283,27 @@
       /* =====================================================================
        * DOM 引用与状态
        * ===================================================================== */
-      var activeCategory = "全部";
+      function getInitialHallCategory() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var cat = (params.get("cat") || "").toLowerCase();
+          if (cat === "chinese" || cat === "world" || cat === "all") {
+            return cat;
+          }
+        } catch (err) {
+          /* ignore invalid URLSearchParams */
+        }
+        return "all";
+      }
+
+      var activeHallCategory = getInitialHallCategory();
+      var activeGenre = "全部";
+      var hallCatBarEl = document.getElementById("hall-cat-bar");
       var filterBarEl = document.getElementById("filter-bar");
       var gridEl = document.getElementById("exhibition-grid");
       var badgeCountEl = document.getElementById("badge-count-text");
       var currentLabelEl = document.getElementById("current-gallery-label");
+      var galleryCountEl = document.getElementById("gallery-count");
       var upcomingPillsEl = document.getElementById("upcoming-pills");
 
       var modalEl = document.getElementById("upcoming-modal");
@@ -3269,30 +3435,90 @@
       });
 
       /* =====================================================================
-       * 渲染筛选栏
+       * 渲染分馆分类筛选胶囊栏（全部 / 古诗文馆 / 世界诗歌馆）
        * ===================================================================== */
-      function renderFilters() {
-        filterBarEl.innerHTML = "";
-        CATEGORIES.forEach(function (cat) {
+      function getHallItems() {
+        return activeHallCategory === "all"
+          ? EXHIBITIONS
+          : EXHIBITIONS.filter(function (ex) {
+              return ex.category === activeHallCategory;
+            });
+      }
+
+      function syncCategoryQueryParam() {
+        try {
+          var url = new URL(window.location.href);
+          if (activeHallCategory === "all") {
+            url.searchParams.delete("cat");
+          } else {
+            url.searchParams.set("cat", activeHallCategory);
+          }
+          window.history.replaceState(null, "", url.toString());
+        } catch (err) {
+          /* ignore under restricted environments */
+        }
+      }
+
+      function renderHallCategoryBar() {
+        hallCatBarEl.innerHTML = "";
+        HALL_CATEGORIES.forEach(function (hall) {
           var count =
-            cat.id === "全部"
+            hall.id === "all"
               ? EXHIBITIONS.length
               : EXHIBITIONS.filter(function (ex) {
-                  return ex.category === cat.id;
+                  return ex.category === hall.id;
                 }).length;
 
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "filter-btn" + (cat.id === activeCategory ? " is-active" : "");
+          btn.className = "hall-cat-pill" + (hall.id === activeHallCategory ? " is-active" : "");
           btn.setAttribute("role", "tab");
-          btn.setAttribute("aria-selected", cat.id === activeCategory ? "true" : "false");
+          btn.setAttribute("data-cat", hall.id);
+          btn.setAttribute("aria-selected", hall.id === activeHallCategory ? "true" : "false");
+          btn.innerHTML =
+            "<span>" + hall.label + "</span>" +
+            '<span class="hall-cat-count">' + count + "</span>";
+
+          btn.addEventListener("click", function () {
+            if (activeHallCategory === hall.id) return;
+            activeHallCategory = hall.id;
+            activeGenre = "全部";
+            syncCategoryQueryParam();
+            renderHallCategoryBar();
+            renderFilters();
+            renderExhibitions();
+          });
+
+          hallCatBarEl.appendChild(btn);
+        });
+      }
+
+      /* =====================================================================
+       * 渲染筛选栏
+       * ===================================================================== */
+      function renderFilters() {
+        var hallItems = getHallItems();
+        filterBarEl.innerHTML = "";
+        CATEGORIES.forEach(function (cat) {
+          var count =
+            cat.id === "全部"
+              ? hallItems.length
+              : hallItems.filter(function (ex) {
+                  return ex.genre === cat.id;
+                }).length;
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-btn" + (cat.id === activeGenre ? " is-active" : "");
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", cat.id === activeGenre ? "true" : "false");
           btn.innerHTML =
             "<span>" + cat.label + "</span>" +
             '<span class="filter-count">' + count + "</span>";
 
           btn.addEventListener("click", function () {
-            if (activeCategory === cat.id) return;
-            activeCategory = cat.id;
+            if (activeGenre === cat.id) return;
+            activeGenre = cat.id;
             renderFilters();
             renderExhibitions();
           });
@@ -3308,24 +3534,37 @@
         var readyCount = EXHIBITIONS.filter(isWorkReady).length;
         badgeCountEl.textContent = "已收录 " + readyCount + " 境";
 
+        var hallItems = getHallItems();
         var filtered =
-          activeCategory === "全部"
-            ? EXHIBITIONS
-            : EXHIBITIONS.filter(function (item) {
-                return item.category === activeCategory;
+          activeGenre === "全部"
+            ? hallItems
+            : hallItems.filter(function (item) {
+                return item.genre === activeGenre;
               });
 
+        var hallMeta = HALL_CATEGORIES.filter(function (h) {
+          return h.id === activeHallCategory;
+        })[0];
+        var hallLabel = activeHallCategory === "all" ? "常设总展厅 · 全部典藏" : hallMeta.label;
+
         currentLabelEl.textContent =
-          activeCategory === "全部"
-            ? "常设总展厅 · 全部典藏（" + filtered.length + " 境）"
-            : activeCategory + " · 专题陈列（" + filtered.length + " 境）";
+          activeGenre === "全部"
+            ? hallLabel + "（" + filtered.length + " 境）"
+            : hallLabel + " · " + activeGenre + "（" + filtered.length + " 境）";
+
+        if (galleryCountEl) {
+          galleryCountEl.textContent = "当前展示 " + filtered.length + " / " + EXHIBITIONS.length + " 件展品";
+        }
 
         gridEl.innerHTML = "";
 
         if (!filtered.length) {
           var empty = document.createElement("div");
           empty.className = "empty-state";
-          empty.textContent = "该专题展厅正在筹备策展中，敬请期待。";
+          empty.textContent =
+            activeHallCategory === "world"
+              ? "世界诗歌馆正在筹备策展中，敬请期待。"
+              : "该专题展厅正在筹备策展中，敬请期待。";
           gridEl.appendChild(empty);
           return;
         }
@@ -3369,8 +3608,13 @@
               '<div class="visual-vignette" aria-hidden="true"></div>' +
               '<div class="visual-top-bar">' +
                 '<span class="hall-number">' + item.hallNo + "</span>" +
-                '<span class="category-tag' + (ready ? "" : " upcoming-tag") + '">' +
-                  (ready ? item.category : "布展筹备中") +
+                '<span class="visual-top-right">' +
+                  (item.category === "world" || (item.lang && item.lang !== "zh")
+                    ? '<span class="lang-badge">' + (item.lang ? item.lang.toUpperCase() : "WORLD") + "</span>"
+                    : "") +
+                  '<span class="category-tag' + (ready ? "" : " upcoming-tag") + '">' +
+                    (ready ? (item.genre || (item.category === "world" ? "世界诗歌" : "古诗文")) : "布展筹备中") +
+                  "</span>" +
                 "</span>" +
               "</div>" +
               '<div class="visual-verse-overlay">' +
@@ -3578,6 +3822,7 @@
       }
 
       /* 初始化 */
+      renderHallCategoryBar();
       renderFilters();
       renderExhibitions();
       renderUpcomingShelf();
