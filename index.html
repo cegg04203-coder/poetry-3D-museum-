@@ -1631,6 +1631,21 @@
           artwork: "baorenanshu"
         },
         {
+          id: "liuguolun",
+          hallNo: "第贰拾叁境",
+          seal: "薪",
+          title: "六国论",
+          author: "苏洵",
+          dynasty: "北宋 · 史论散文",
+          category: "宋代哲思",
+          verse: "以地事秦，犹抱薪救火，薪不尽，火不灭",
+          desc: "舆图割地 · 青石高台战国沙盘、抱薪救火青铜鼎、函谷雄关与燕赵残垣",
+          tags: ["沙盘全景", "割地赂秦", "抱薪救火", "燕赵悲歌"],
+          href: "works/liuguolun.html",
+          ready: true,
+          artwork: "liuguolun"
+        },
+        {
           id: "dasimajianyishu",
           hallNo: "第贰拾叁境",
           seal: "义",
@@ -2799,6 +2814,68 @@
                 '<rect x="289" y="108" width="6" height="14" rx="1" fill="#f3e8d0"/>' +
                 '<path d="M292 107 Q287 96 292 86 Q297 96 292 107 Z" fill="#ffe49c"/>' +
                 '<circle cx="292" cy="98" r="16" fill="#ffb34c" opacity="0.34"/>' +
+              "</svg>"
+            );
+
+          case "liuguolun":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  /* 左赤金暮色（暴秦烽火）右冷钢蓝（燕赵残垣）冷暖对撞 */
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="1" y2="0.45">' +
+                    '<stop offset="0%" stop-color="#3c1f1a"/>' +
+                    '<stop offset="48%" stop-color="#2a2d3c"/>' +
+                    '<stop offset="100%" stop-color="#142132"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="fire-' + uid + '" cx="28%" cy="62%" r="40%">' +
+                    '<stop offset="0%" stop-color="#ff8c38" stop-opacity="0.72"/>' +
+                    '<stop offset="46%" stop-color="#c93e1c" stop-opacity="0.28"/>' +
+                    '<stop offset="100%" stop-color="#1b202d" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<radialGradient id="fissure-' + uid + '" cx="48%" cy="76%" r="28%">' +
+                    '<stop offset="0%" stop-color="#ff5622" stop-opacity="0.58"/>' +
+                    '<stop offset="100%" stop-color="#142132" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#fire-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#fissure-' + uid + ')"/>' +
+                /* 关中连绵远山、远峰烽燧狼烟与高空盘旋飞鸟 */
+                '<path d="M0 132 Q84 96 168 118 T344 108 T480 126 L480 220 L0 220 Z" fill="#171e2b" opacity="0.76"/>' +
+                '<rect x="118" y="96" width="8" height="14" fill="#2d2624"/>' +
+                '<circle cx="122" cy="95" r="2.2" fill="#ff782c"/>' +
+                '<path d="M122 92 Q132 76 146 64 T168 42" fill="none" stroke="#a68c7e" stroke-opacity="0.34" stroke-width="3.2" stroke-linecap="round"/>' +
+                '<path d="M262 46 Q270 40 278 45 Q286 40 294 44" fill="none" stroke="#d8c8b6" stroke-opacity="0.62" stroke-width="1.3" stroke-linecap="round"/>' +
+                '<path d="M312 60 Q319 55 326 59 Q333 55 340 58" fill="none" stroke="#a6c2de" stroke-opacity="0.58" stroke-width="1.2" stroke-linecap="round"/>' +
+                /* 西侧巍峨函谷关城楼与玄黑秦旗 */
+                '<rect x="26" y="106" width="66" height="62" fill="#252122" stroke="#9e6d4d" stroke-opacity="0.45" stroke-width="1"/>' +
+                '<path d="M20 106 L59 84 L98 106 Z" fill="#1b1c22" stroke="#c9955e" stroke-opacity="0.55" stroke-width="1.1"/>' +
+                '<path d="M32 90 L59 74 L86 90 Z" fill="#16181f" stroke="#d8a86a" stroke-opacity="0.62" stroke-width="1"/>' +
+                '<rect x="52" y="138" width="16" height="30" rx="8" fill="#100d0e"/>' +
+                '<line x1="88" y1="106" x2="88" y2="66" stroke="#c99c62" stroke-width="1.3"/>' +
+                '<path d="M88 70 L108 74 L104 94 L88 90 Z" fill="#1e222b" stroke="#b84228" stroke-width="0.9"/>' +
+                /* 青石高台与战国浮雕舆图沙盘（秦地暗红裂隙 + 东侧六国碎裂板块） */
+                '<path d="M44 168 L436 168 L462 220 L18 220 Z" fill="#1b232e" stroke="#8a96a6" stroke-opacity="0.28" stroke-width="1"/>' +
+                '<polygon points="158,154 342,154 358,176 142,176" fill="#2e353b" stroke="#b69462" stroke-width="1.4"/>' +
+                /* 沙盘西侧秦地暗红地脉裂隙 */
+                '<polygon points="154,158 238,158 232,172 148,172" fill="#252831"/>' +
+                '<path d="M168 166 L192 162 L212 168 L230 161" fill="none" stroke="#ff541e" stroke-width="1.6" stroke-linecap="round"/>' +
+                /* 沙盘东侧割裂分离的六国板块 */
+                '<polygon points="248,159 288,159 284,171 244,171" fill="#5e6b78" stroke="#9eb2c6" stroke-opacity="0.45" stroke-width="0.8"/>' +
+                '<polygon points="296,158 340,158 348,171 294,171" fill="#4f5c68" stroke="#9eb2c6" stroke-opacity="0.45" stroke-width="0.8"/>' +
+                /* 抱薪救火青铜大方鼎与跃动烈焰、稀疏火星 */
+                '<path d="M108 158 L138 158 L133 172 L113 172 Z" fill="#424a42" stroke="#c89b5e" stroke-width="1.1"/>' +
+                '<path d="M112 158 Q116 132 123 120 Q130 134 134 158 Z" fill="#ff741e" opacity="0.86"/>' +
+                '<path d="M117 158 Q121 140 123 132 Q126 142 129 158 Z" fill="#ffe082" opacity="0.92"/>' +
+                '<g fill="#ffcf72">' +
+                  '<circle cx="120" cy="112" r="1.5" opacity="0.9"/><circle cx="131" cy="104" r="1.2" opacity="0.8"/>' +
+                  '<circle cx="126" cy="94" r="1.1" opacity="0.72"/><circle cx="138" cy="86" r="1.0" opacity="0.62"/>' +
+                "</g>" +
+                /* 东侧燕赵长城残垣、斜插折戟与苏洵凭吊剪影 */
+                '<path d="M388 168 L388 134 L406 142 L422 126 L448 136 L448 168 Z" fill="#1c2736" stroke="#8aa8c8" stroke-opacity="0.38" stroke-width="1"/>' +
+                '<line x1="378" y1="168" x2="394" y2="124" stroke="#8fa6bc" stroke-width="1.4"/>' +
+                '<circle cx="358" cy="150" r="3.2" fill="#18202c" stroke="#c2d8f0" stroke-opacity="0.55" stroke-width="0.7"/>' +
+                '<path d="M352 168 L355 154 L361 154 L364 168 Z" fill="#18202c" stroke="#c2d8f0" stroke-opacity="0.45" stroke-width="0.7"/>' +
               "</svg>"
             );
 
