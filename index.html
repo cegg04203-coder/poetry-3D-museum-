@@ -1676,6 +1676,21 @@
           artwork: "shizuo"
         },
         {
+          id: "shishuo",
+          hallNo: "第贰拾陆境",
+          seal: "师",
+          title: "师说",
+          author: "韩愈",
+          dynasty: "唐代 · 议论文",
+          category: "中唐悲歌",
+          verse: "师者，所以传道受业解惑也",
+          desc: "盛唐书院 · 国子监讲堂、韩愈赠卷少年李蟠、百工相师、古银杏与明灯传道之境",
+          tags: ["书院全景", "传道解惑", "百工相师", "不拘于时"],
+          href: "works/shishuo.html",
+          ready: true,
+          artwork: "shishuo"
+        },
+        {
           id: "shisishu",
           hallNo: "第贰拾陆境",
           seal: "思",
@@ -2778,6 +2793,63 @@
                   '<circle cx="318" cy="146" r="6"/><circle cx="330" cy="146" r="6"/><circle cx="324" cy="136" r="6"/>' +
                 "</g>" +
                 '<path d="M294 134 Q288 118 298 104 Q306 90 296 76" fill="none" stroke="#c8d4e0" stroke-opacity="0.32" stroke-width="1.4" stroke-linecap="round"/>' +
+              "</svg>"
+            );
+
+          case "shishuo":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#142336"/>' +
+                    '<stop offset="52%" stop-color="#243a50"/>' +
+                    '<stop offset="100%" stop-color="#121a22"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="lantern-' + uid + '" cx="48%" cy="54%" r="44%">' +
+                    '<stop offset="0%" stop-color="#ffcf7c" stop-opacity="0.62"/>' +
+                    '<stop offset="46%" stop-color="#d88f46" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#121a22" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#lantern-' + uid + ')"/>' +
+                /* 终南远山与长安夜岚 */
+                '<path d="M0 124 Q88 92 184 114 T368 98 T480 122 L480 170 L0 170 Z" fill="#182736" opacity="0.80"/>' +
+                /* 盛唐国子监书院讲堂台基与宽阔石阶 */
+                '<path d="M98 152 L334 152 L348 178 L84 178 Z" fill="#232c33" stroke="#cfc6b2" stroke-opacity="0.46" stroke-width="1"/>' +
+                '<path d="M184 152 L248 152 L256 178 L176 178 Z" fill="#323b42" stroke="#dcd3be" stroke-opacity="0.42" stroke-width="0.9"/>' +
+                /* 盛唐歇山大屋顶与暗朱木柱 */
+                '<path d="M92 98 Q216 68 340 98 L322 108 L110 108 Z" fill="#26313a" stroke="#e5c78a" stroke-opacity="0.68" stroke-width="1.2"/>' +
+                '<g stroke="#b86b56" stroke-opacity="0.76" stroke-width="2.6">' +
+                  '<line x1="126" y1="108" x2="126" y2="152"/><line x1="176" y1="108" x2="176" y2="152"/>' +
+                  '<line x1="256" y1="108" x2="256" y2="152"/><line x1="306" y1="108" x2="306" y2="152"/>' +
+                "</g>" +
+                /* 堂檐木匾“师道”与暖黄宫灯 */
+                '<rect x="196" y="109" width="40" height="14" rx="2" fill="#2e1b14" stroke="#eccd86" stroke-width="1"/>' +
+                '<circle cx="164" cy="118" r="5" fill="#ffd27d" opacity="0.90"/>' +
+                '<circle cx="268" cy="118" r="5" fill="#ffd27d" opacity="0.90"/>' +
+                '<circle cx="386" cy="134" r="4.5" fill="#ffd27d" opacity="0.86"/>' +
+                /* 门外清冷长安坊墙与半敞仪门轮廓 */
+                '<rect x="358" y="122" width="122" height="54" fill="#1b2633" stroke="#9db2c4" stroke-opacity="0.34" stroke-width="0.9"/>' +
+                /* 右侧古银杏苍劲枝干与金黄叶簇 */
+                '<path d="M368 176 Q362 130 344 96 M358 134 Q382 114 398 102 M350 112 Q326 98 312 92" fill="none" stroke="#4a382c" stroke-width="2.8" stroke-linecap="round"/>' +
+                '<g fill="#ecc45e">' +
+                  '<circle cx="342" cy="88" r="9" opacity="0.82"/><circle cx="364" cy="84" r="8.5" opacity="0.78"/>' +
+                  '<circle cx="384" cy="96" r="7.5" opacity="0.74"/><circle cx="322" cy="96" r="7" opacity="0.72"/>' +
+                  '<circle cx="308" cy="126" r="2" opacity="0.75"/><circle cx="332" cy="142" r="1.8" opacity="0.72"/>' +
+                "</g>" +
+                /* 前景展开《师说》书卷与卷轴 */
+                '<rect x="148" y="186" width="144" height="18" rx="3" fill="#e9dfc6" stroke="#b9965c" stroke-width="1.1"/>' +
+                '<rect x="142" y="183" width="7" height="24" rx="2" fill="#6b3e2e"/>' +
+                '<rect x="291" y="183" width="7" height="24" rx="2" fill="#6b3e2e"/>' +
+                '<g stroke="#3d3124" stroke-opacity="0.55" stroke-width="1">' +
+                  '<line x1="274" y1="190" x2="274" y2="200"/><line x1="262" y1="190" x2="262" y2="200"/>' +
+                  '<line x1="250" y1="190" x2="250" y2="200"/><line x1="238" y1="190" x2="238" y2="200"/>' +
+                  '<line x1="226" y1="190" x2="226" y2="200"/><line x1="214" y1="190" x2="214" y2="200"/>' +
+                "</g>" +
+                '<rect x="162" y="192" width="5" height="7" fill="#a83c32" opacity="0.85"/>' +
+                /* 高空飞鸟剪影 */
+                '<path d="M126 54 Q134 48 142 54 Q150 48 158 54" fill="none" stroke="#f0dfc0" stroke-width="1.3" stroke-opacity="0.76"/>' +
               "</svg>"
             );
 
