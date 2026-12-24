@@ -395,7 +395,7 @@ scene.fog = new THREE.FogExp2(0xc4d6e0, 0.0029);
   pmrem.dispose();
 })();
 
-const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.15, 1100);
+const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.3, 1100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.068;
@@ -913,6 +913,7 @@ const MAT = {
     bumpMap: stonePBR?.bumpMap || null, bumpScale: 0.16,
     roughnessMap: stonePBR?.roughnessMap || null, roughness: 0.86, metalness: 0.0,
     color: 0xe6e8e8,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   }),
   // 阶陛、基台护壁、青石御渠石块
   stoneBlock: new THREE.MeshStandardMaterial({
@@ -1400,18 +1401,18 @@ function buildDougong(parent, x, y, z, scale = 1.0) {
   const root = new THREE.Group();
   scene.add(root);
 
-  // 1. 下层须弥座基台（y: -0.9 ~ TIER1_Y=2.40，深埋地形绝不悬空）
-  addMesh(root, new THREE.BoxGeometry(30.4, 3.30, 17.6), MAT.stoneBlock, 0, TIER1_Y - 1.65, -6.0);
-  // 下层基台顶面青石铺地盖板
+  // 1. 下层须弥座基台（y: -0.9 ~ TIER1_Y-0.16，顶面承接青石盖板避免共面闪烁）
+  addMesh(root, new THREE.BoxGeometry(30.4, 3.14, 17.6), MAT.stoneBlock, 0, TIER1_Y - 1.73, -6.0);
+  // 下层基台顶面青石铺地盖板（y: TIER1_Y-0.16 ~ TIER1_Y=2.40）
   addMesh(root, new THREE.BoxGeometry(30.8, 0.16, 18.0), MAT.danqiStone, 0, TIER1_Y - 0.08, -6.0);
 
-  // 2. 上层主丹墀高台（y: TIER1_Y-0.1 ~ DANQI_Y=3.55）
-  addMesh(root, new THREE.BoxGeometry(27.2, 1.28, 14.8), MAT.stoneBlock, 0, DANQI_Y - 0.64, -6.6);
-  // 宽阔青石丹墀主地坪
+  // 2. 上层主丹墀高台（y: TIER1_Y-0.1 ~ DANQI_Y-0.14，顶面承接丹墀地坪避免共面闪烁）
+  addMesh(root, new THREE.BoxGeometry(27.2, 1.14, 14.8), MAT.stoneBlock, 0, DANQI_Y - 0.71, -6.6);
+  // 宽阔青石丹墀主地坪（y: DANQI_Y-0.14 ~ DANQI_Y=3.55）
   addMesh(root, new THREE.BoxGeometry(27.4, 0.14, 15.0), MAT.danqiStone, 0, DANQI_Y - 0.07, -6.6);
 
-  // 3. 临水前庭青石驳岸广场（z ∈ [4.2, 6.8], y: -1.2 ~ COURT_Y=1.15，严密承接御阶并面向太液池）
-  addMesh(root, new THREE.BoxGeometry(24.0, 2.35, 3.4), MAT.stoneBlock, -1.0, COURT_Y - 1.175, 5.15);
+  // 3. 临水前庭青石驳岸广场（z ∈ [4.2, 6.8], y: -1.2 ~ COURT_Y=1.15，基座避让盖板顶面）
+  addMesh(root, new THREE.BoxGeometry(24.0, 2.21, 3.4), MAT.stoneBlock, -1.0, COURT_Y - 1.245, 5.15);
   addMesh(root, new THREE.BoxGeometry(24.4, 0.14, 3.6), MAT.danqiStone, -1.0, COURT_Y - 0.07, 5.15);
   // 临水码头低矮石缘（左右留开阔亲水视野）
   buildBalustrade(root, -12.8, 6.72, -3.2, 6.72, COURT_Y, 2.4);
@@ -1472,8 +1473,8 @@ function buildDougong(parent, x, y, z, scale = 1.0) {
   // 6. 出檐深远的盛唐朱柱大殿前廊（z ∈ [-13.6, -5.8]，面阔七间开敞宏伟）
   const hall = new THREE.Group();
   root.add(hall);
-  // 殿堂台基（高出丹墀 0.50m，三级石阶承接）
-  addMesh(hall, new THREE.BoxGeometry(22.6, 0.56, 8.2), MAT.stoneBlock, 0, HALL_Y - 0.28, -9.8);
+  // 殿堂台基（高出丹墀 0.50m，基座顶面避让盖板避免共面闪烁，三级石阶承接）
+  addMesh(hall, new THREE.BoxGeometry(22.6, 0.46, 8.2), MAT.stoneBlock, 0, HALL_Y - 0.33, -9.8);
   addMesh(hall, new THREE.BoxGeometry(22.8, 0.10, 8.4), MAT.danqiStone, 0, HALL_Y - 0.05, -9.8);
   for (let i = 0; i < 3; i++) {
     const sy = lerp(HALL_Y, DANQI_Y, (i + 1) / 3);
