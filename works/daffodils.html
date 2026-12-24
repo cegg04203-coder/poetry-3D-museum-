@@ -311,6 +311,7 @@
       <button type="button" class="btn" data-cam="1">万朵水仙</button>
       <button type="button" class="btn" data-cam="2">微风碧波</button>
       <button type="button" class="btn" data-cam="3">树下花影</button>
+      <button type="button" class="btn" data-cam="4">水底世界</button>
     </nav>
   </div>
 </footer>
@@ -563,9 +564,12 @@ function terrainH(x, z) {
 
   let h;
   if (d < 0) {
-    // 水下鹅卵石浅滩平缓过渡至深湖床（浅水区可见水底苔石）
+    // 水下鹅卵石浅滩平滑延伸至清澈起伏的湖心深床（保持近岸浅滩连贯，湖心自然下潜至 ~5.6m）
     const w = -d;
-    h = -3.85 * (1.0 - Math.exp(-w * 0.135)) + nSoft * 0.14 * sstep(0.0, 2.5, w);
+    const shallowSlope = -3.85 * (1.0 - Math.exp(-w * 0.135));
+    const deepBasin = -1.95 * sstep(3.2, 22.0, w);
+    const bedUndul = (nBroad * 0.58 + nSoft * 0.24) * sstep(1.2, 8.5, w);
+    h = shallowSlope + deepBasin + bedUndul;
   } else {
     // 0..2.2m：平滑鹅卵石水岸；2.2..16m：开阔起伏的水仙花海缓坡；>16m：湖区缓丘牧场
     const beachRise = 0.34 * sstep(0.0, 2.3, d);
@@ -800,8 +804,34 @@ const pebblePBR = derivePBRMaps(FB_PEBBLE.canvas, [3.2, 3.2], 0.74, 0.90, 384);
 const barkPBR = derivePBRMaps(FB_BARK.canvas, [2.2, 3.6], 0.82, 0.92, 384);
 
 /* =========================================================================
-   5. 地形网格（平滑草坡 + 鹅卵石水岸双材质混合 Shader）
+   5. 地形网格（平滑草坡 + 鹅卵石水岸 + 清澈水底湖床与动态 GLSL 焦散）
    ========================================================================= */
+// 共享水下环境与动态焦散 Uniforms（湖床、水下鹅卵石/苔岩、水草、光柱、气泡共享）
+const uwUniforms = {
+  uTime: { value: 0 },
+  uSunDir: skyUniforms.uSunDir,
+  uWaterY: { value: WATER_Y },
+  uUnderwaterMix: { value: 0.0 },
+  uMoodMix: { value: 0.0 },
+};
+
+// 柔和流动的双层水波焦散 GLSL 函数（模拟阳光穿透湖面涟漪在湖底投下的碎金光网）
+const CAUSTIC_GLSL = `
+float lakeCaustics(vec2 p, float t) {
+  vec2 uv1 = p * 0.42 + vec2(t * 0.16, -t * 0.12);
+  vec2 uv2 = p * 0.58 + vec2(-t * 0.14, t * 0.18);
+  float w1 = sin(uv1.x * 2.15 + sin(uv1.y * 1.85 + t * 0.88))
+           + cos(uv1.y * 2.05 + cos(uv1.x * 1.75 - t * 0.74));
+  float w2 = sin(uv2.x * 2.35 - cos(uv2.y * 2.15 + t * 1.08))
+           + cos(uv2.y * 2.25 + sin(uv2.x * 1.85 + t * 0.70));
+  float r1 = pow(clamp(1.0 - abs(w1 * 0.46), 0.0, 1.0), 3.1);
+  float r2 = pow(clamp(1.0 - abs(w2 * 0.46), 0.0, 1.0), 3.1);
+  float fine = pow(clamp(1.0 - abs(sin(p.x * 1.35 + p.y * 0.98 - t * 0.95)
+               * cos(p.x * 0.88 - p.y * 1.45 + t * 0.82)), 0.0, 1.0), 4.0);
+  return clamp(r1 * 0.62 + r2 * 0.62 + r1 * r2 * 1.35 + fine * 0.28, 0.0, 1.85);
+}
+`;
+
 const terrainUniforms = {
   uPebbleMap: { value: FB_PEBBLE.tex },
   uWaterY: { value: WATER_Y },
@@ -820,6 +850,9 @@ const terrainMat = new THREE.MeshStandardMaterial({
 terrainMat.onBeforeCompile = (shader) => {
   shader.uniforms.uPebbleMap = terrainUniforms.uPebbleMap;
   shader.uniforms.uWaterY = terrainUniforms.uWaterY;
+  shader.uniforms.uTime = uwUniforms.uTime;
+  shader.uniforms.uUnderwaterMix = uwUniforms.uUnderwaterMix;
+  shader.uniforms.uMoodMix = uwUniforms.uMoodMix;
 
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
@@ -833,6 +866,9 @@ terrainMat.onBeforeCompile = (shader) => {
     .replace('#include <common>', `#include <common>
       uniform sampler2D uPebbleMap;
       uniform float uWaterY;
+      uniform float uTime;
+      uniform float uUnderwaterMix;
+      uniform float uMoodMix;
       varying vec3 vWPos;
       varying vec3 vWNorm;
       float tHash(vec2 p) {
@@ -846,7 +882,8 @@ terrainMat.onBeforeCompile = (shader) => {
           mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x),
           f.y
         );
-      }`)
+      }
+      ${CAUSTIC_GLSL}`)
     .replace('#include <map_fragment>', `
       #ifdef USE_MAP
         // 多尺度平铺消除大草坡重复感
@@ -859,6 +896,7 @@ terrainMat.onBeforeCompile = (shader) => {
         );
         // 湖岸鹅卵石与苔岩无缝贴图
         vec3 pebbleCol = texture2D(uPebbleMap, vWPos.xz * 0.24).rgb;
+        vec3 pebbleFine = texture2D(uPebbleMap, vWPos.xz * 0.58 + vec2(4.2, 1.7)).rgb;
 
         float nBlend = (tNoise(vWPos.xz * 0.28) - 0.5) * 0.34 + (tNoise(vWPos.xz * 0.72) - 0.5) * 0.14;
         float hRel = vWPos.y - uWaterY;
@@ -868,6 +906,22 @@ terrainMat.onBeforeCompile = (shader) => {
         float steepRock = smoothstep(0.84, 0.62, vWNorm.y) * 0.45;
         vec3 surf = mix(pebbleCol * vec3(0.98, 0.99, 0.96), grassCol, grassMask * (1.0 - steepRock));
 
+        // 水底河床清润青灰/暖褐砂石与鹅卵石自然过渡（仅作用于水面以下，绝不改动陆地）
+        if (hRel < 0.08) {
+          float uwDepth = max(-hRel, 0.0);
+          float uwMask = smoothstep(0.08, -0.25, hRel);
+          float siltPatch = tNoise(vWPos.xz * 0.16 + vec2(2.4, -3.1));
+          float ripple = sin(vWPos.x * 2.15 + vWPos.z * 0.75 + nBlend * 4.2) * 0.5 + 0.5;
+          vec3 warmSand = mix(vec3(0.46, 0.43, 0.35), vec3(0.35, 0.41, 0.39), siltPatch);
+          vec3 deepSilt = mix(vec3(0.20, 0.33, 0.35), vec3(0.26, 0.37, 0.32), siltPatch);
+          vec3 bedBase = mix(mix(pebbleCol, pebbleFine, 0.38) * vec3(0.76, 0.80, 0.76), warmSand, 0.44 + ripple * 0.12);
+          float depthT = smoothstep(0.35, 4.8, uwDepth);
+          bedBase = mix(bedBase, deepSilt * (0.86 + 0.24 * pebbleFine), depthT * 0.70);
+          // 柔和清澈湖水吸收色（浅滩清润、深床青碧，衬托明亮焦散光网）
+          vec3 absorb = mix(vec3(0.92, 0.98, 0.96), vec3(0.58, 0.86, 0.88), smoothstep(0.2, 4.6, uwDepth));
+          surf = mix(surf, bedBase * absorb, uwMask);
+        }
+
         // 草坡色彩自然起伏（春日嫩草阳坡 + 微微暖绿层次）
         float meadowPatch = tNoise(vWPos.xz * 0.065 + vec2(1.7, 4.3));
         vec3 meadowTint = mix(vec3(0.92, 0.97, 0.88), vec3(1.06, 1.04, 0.90), meadowPatch);
@@ -875,7 +929,7 @@ terrainMat.onBeforeCompile = (shader) => {
 
         // 水线湿润带微暗润泽过渡（杜绝生硬切边）
         float wetBand = 1.0 - smoothstep(-0.10, 0.36, hRel + nBlend * 0.25);
-        surf *= mix(1.0, 0.78, wetBand);
+        surf *= mix(1.0, 0.80, wetBand * smoothstep(-0.65, -0.02, hRel));
 
         diffuseColor.rgb *= surf;
       #endif
@@ -885,9 +939,23 @@ terrainMat.onBeforeCompile = (shader) => {
       float hWet = vWPos.y - uWaterY;
       float wetR = 1.0 - smoothstep(-0.08, 0.26, hWet);
       roughnessFactor = mix(clamp(roughnessFactor, 0.76, 0.92), 0.56, wetR * 0.65);
+    `)
+    .replace('#include <opaque_fragment>', `
+      // 水底河床动态 GLSL 碎金焦散光网（暗纹微压 + 亮网提亮，层次清晰自然）
+      if (vWPos.y < uWaterY + 0.04) {
+        float cDepth = max(uWaterY - vWPos.y, 0.0);
+        float cFade = smoothstep(-0.02, 0.20, cDepth) * exp(-cDepth * 0.16);
+        float upFac = smoothstep(0.08, 0.85, vWNorm.y);
+        float caust = lakeCaustics(vWPos.xz + vWPos.y * vec2(0.18, -0.22), uTime);
+        outgoingLight *= mix(1.0, 0.80, cFade * upFac * mix(0.45, 0.85, uUnderwaterMix));
+        vec3 caustCol = mix(vec3(0.72, 0.98, 0.90), vec3(1.0, 0.91, 0.64), 0.48 + uMoodMix * 0.34);
+        float cBoost = mix(0.55, 0.96, uUnderwaterMix) * mix(1.0, 0.68, uMoodMix);
+        outgoingLight += caustCol * caust * cFade * upFac * cBoost;
+      }
+      #include <opaque_fragment>
     `);
 };
-terrainMat.customProgramCacheKey = () => 'daffodils_lake_terrain_v1';
+terrainMat.customProgramCacheKey = () => 'daffodils_lake_terrain_v2';
 
 const TERRAIN_W = 220;
 const TERRAIN_D = 220;
@@ -937,18 +1005,52 @@ const MAT_ROCK = new THREE.MeshStandardMaterial({
   metalness: 0.0,
   color: 0xb6beb8,
 });
-// 岩石顶面自然覆青苔 Shader
+// 岩石顶面自然覆青苔 + 浸水部分叠加柔和动态焦散 Shader
 MAT_ROCK.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = uwUniforms.uTime;
+  shader.uniforms.uWaterY = uwUniforms.uWaterY;
+  shader.uniforms.uUnderwaterMix = uwUniforms.uUnderwaterMix;
+  shader.uniforms.uMoodMix = uwUniforms.uMoodMix;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRNorm;')
-    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRNorm = normalize(mat3(modelMatrix) * objectNormal);');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRNorm;\nvarying vec3 vRWPos;')
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vec4 rWp = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        rWp = instanceMatrix * rWp;
+        vRNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+      #else
+        vRNorm = normalize(mat3(modelMatrix) * objectNormal);
+      #endif
+      vRWPos = (modelMatrix * rWp).xyz;`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRNorm;')
+    .replace('#include <common>', `#include <common>
+      uniform float uTime;
+      uniform float uWaterY;
+      uniform float uUnderwaterMix;
+      uniform float uMoodMix;
+      varying vec3 vRNorm;
+      varying vec3 vRWPos;
+      ${CAUSTIC_GLSL}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float moss = smoothstep(0.46, 0.85, vRNorm.y);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.76, 0.94, 0.64) + vec3(0.05, 0.09, 0.02), moss * 0.62);`);
+      float moss = smoothstep(0.42, 0.84, vRNorm.y);
+      float isSub = smoothstep(0.06, -0.22, vRWPos.y - uWaterY);
+      vec3 mossTint = mix(vec3(0.76, 0.94, 0.64), vec3(0.56, 0.86, 0.62), isSub);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mossTint + vec3(0.04, 0.09, 0.03), moss * (0.62 + isSub * 0.16));
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.95, 0.94), isSub * 0.45);`)
+    .replace('#include <opaque_fragment>', `
+      if (vRWPos.y < uWaterY + 0.04) {
+        float cDepth = max(uWaterY - vRWPos.y, 0.0);
+        float cFade = smoothstep(-0.02, 0.20, cDepth) * exp(-cDepth * 0.20);
+        float upFac = smoothstep(0.05, 0.85, vRNorm.y);
+        float caust = lakeCaustics(vRWPos.xz + vRWPos.y * vec2(0.18, -0.22), uTime);
+        vec3 caustCol = mix(vec3(0.76, 0.98, 0.90), vec3(1.0, 0.88, 0.64), 0.42 + uMoodMix * 0.38);
+        float cBoost = mix(0.38, 0.62, uUnderwaterMix) * mix(1.0, 0.68, uMoodMix);
+        outgoingLight += caustCol * caust * cFade * upFac * cBoost;
+      }
+      #include <opaque_fragment>
+    `);
 };
-MAT_ROCK.customProgramCacheKey = () => 'daffodils_moss_rock_v1';
+MAT_ROCK.customProgramCacheKey = () => 'daffodils_moss_rock_v2';
 
 // 统一记录树干与岩石禁区，确保万朵水仙与草丛不穿模
 const OBSTACLES = []; // { x, z, r }
@@ -1791,9 +1893,10 @@ for (let i = 0; i < dfCount; i++) {
 })();
 
 /* =========================================================================
-   8. 自定义 GLSL 波光湖面 Shader
+   8. 自定义 GLSL 波光湖面 Shader（透明清澈水体 + DoubleSide + Snell's Window）
       “The waves beside them danced; but they out-did the sparkling waves in glee”
-      多层微风涟漪 + Fresnel 天空云影反射 + 碎金阳光高光 + 水深浅滩清澈过渡
+      水上：多层微风涟漪 + Fresnel 天空云影反射 + 碎金阳光高光 + 透见水底层次
+      水下仰望：Snell's Window 亮窗折射 + 全内反射波光粼粼水面底纹
    ========================================================================= */
 const waterUniforms = {
   uTime: windUniforms.uTime,
@@ -1804,6 +1907,8 @@ const waterUniforms = {
   uSkyHorizon: { value: new THREE.Color(0xd6e6f0) },
   uShallowColor: { value: new THREE.Color(0x5ea2a8) },
   uDeepColor: { value: new THREE.Color(0x245878) },
+  uUnderwaterMix: uwUniforms.uUnderwaterMix,
+  uMoodMix: uwUniforms.uMoodMix,
 };
 
 const waterGeo = new THREE.PlaneGeometry(240, 240, IS_MOBILE ? 96 : 148, IS_MOBILE ? 96 : 148);
@@ -1823,6 +1928,7 @@ waterGeo.setAttribute('aDepth', new THREE.BufferAttribute(wDepth, 1));
 const waterMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
+  side: THREE.DoubleSide,
   uniforms: waterUniforms,
   vertexShader: `
     attribute float aDepth;
@@ -1831,7 +1937,7 @@ const waterMat = new THREE.ShaderMaterial({
     varying float vDepth;
     void main() {
       vec3 p = position;
-      float waveMask = smoothstep(0.0, 0.85, aDepth);
+      float waveMask = smoothstep(0.05, 0.95, aDepth);
       float w1 = sin(p.x * 0.42 + p.z * 0.28 - uTime * 1.85) * 0.032;
       float w2 = cos(p.x * 0.78 - p.z * 0.56 - uTime * 2.35) * 0.018;
       p.y += (w1 + w2) * waveMask;
@@ -1849,6 +1955,8 @@ const waterMat = new THREE.ShaderMaterial({
     uniform vec3 uSkyHorizon;
     uniform vec3 uShallowColor;
     uniform vec3 uDeepColor;
+    uniform float uUnderwaterMix;
+    uniform float uMoodMix;
     varying vec3 vWorldPos;
     varying float vDepth;
 
@@ -1876,7 +1984,7 @@ const waterMat = new THREE.ShaderMaterial({
     }
 
     void main() {
-      if (vDepth <= 0.005) discard;
+      if (vDepth <= 0.015) discard;
       vec2 p = vWorldPos.xz;
       float dist = length(cameraPosition - vWorldPos);
       // 远处适度衰减高频噪波防摩尔纹闪烁
@@ -1888,8 +1996,49 @@ const waterMat = new THREE.ShaderMaterial({
       float hz = waveHeight(p + vec2(0.0, e), uTime);
       float slopeScale = mix(0.06, 0.155, smoothstep(0.02, 0.9, vDepth)) * detailFade;
       vec3 N = normalize(vec3((h0 - hx) / e * slopeScale, 1.0, (h0 - hz) / e * slopeScale));
-
       vec3 V = normalize(cameraPosition - vWorldPos);
+
+      float fogFactor = clamp(1.0 - exp(-uFogDensity * uFogDensity * dist * dist), 0.0, 1.0);
+
+      // ========== 水下仰望：Snell's Window 亮窗折射 + 全内反射波光底纹 ==========
+      if (!gl_FrontFacing) {
+        vec3 Nu = -N;
+        float cosTheta = clamp(dot(Nu, V), 0.0, 1.0);
+        // 水->空气临界角折射亮窗，受水波扰动形成鲜明摇曳亮窗与深邃全内反射对比
+        float ripplePerturb = h0 * 0.095 + (wNoise(p * 1.9 - uTime * 0.55) - 0.5) * 0.075;
+        float snellMask = smoothstep(0.42, 0.62, cosTheta + ripplePerturb);
+        float snellRim = exp(-pow((cosTheta + ripplePerturb - 0.52) * 10.0, 2.0));
+
+        // 亮窗内部：明亮清澈的晴春苍穹与穿透水面的碎金日光
+        vec3 lookUp = normalize(vec3(-V.x, abs(V.y) + 0.14, -V.z) + vec3(N.x, 0.0, N.z) * 1.6);
+        vec3 skyThrough = mix(uSkyHorizon * 1.18, uSkyTop * 1.24, smoothstep(0.12, 0.85, lookUp.y));
+        float sunThrough = pow(max(dot(lookUp, uSunDir), 0.0), 10.0);
+        float sunCore = pow(max(dot(lookUp, uSunDir), 0.0), 68.0);
+        vec3 sunTint = mix(vec3(1.0, 0.95, 0.78), vec3(1.0, 0.78, 0.50), uMoodMix);
+        skyThrough += sunTint * (sunThrough * 0.68 + sunCore * 1.55);
+        skyThrough = mix(skyThrough, vec3(0.88, 1.0, 0.96), 0.18);
+
+        // 亮窗之外（全内反射）：深邃碧青液态镜面底纹 + 灵动银碧波峰闪光
+        float tirCrest = smoothstep(0.18, 0.82, h0);
+        float tirSparkle = tirCrest * 0.36 + pow(clamp(1.0 - abs(h0), 0.0, 1.0), 5.0) * 0.24;
+        vec3 tirCol = mix(uDeepColor * 0.44, uDeepColor * 0.82, smoothstep(0.0, 0.48, cosTheta));
+        tirCol += vec3(0.24, 0.64, 0.66) * tirSparkle;
+
+        vec3 uCol = mix(tirCol, skyThrough, snellMask);
+        // 亮窗边缘的碎金-碧青折射光环
+        uCol += mix(vec3(0.64, 0.98, 0.94), sunTint, 0.52) * snellRim * (0.72 + 0.42 * tirCrest);
+        uCol = mix(uCol, uFogColor, fogFactor * 0.88);
+
+        // 亮窗中心通透半透明，外围全内反射饱满深邃，衬托亮窗层次
+        float uAlpha = smoothstep(0.02, 0.28, vDepth) * mix(0.88, 0.46, snellMask);
+        uAlpha = mix(uAlpha, 0.94, fogFactor * 0.72);
+        gl_FragColor = vec4(uCol, uAlpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return;
+      }
+
+      // ========== 水上俯视与平视：清澈透明水体 + Fresnel 反射 + 碎金高光 ==========
       float NdotV = max(dot(N, V), 0.001);
       // 物理 Fresnel 反射系数
       float fresnel = clamp(0.03 + 0.97 * pow(1.0 - NdotV, 4.4), 0.03, 0.92);
@@ -1901,36 +2050,38 @@ const waterMat = new THREE.ShaderMaterial({
       float rCloud = wNoise(R.xz / (rY + 0.35) * 1.4 + vec2(uTime * 0.012, 0.0));
       skyRefl = mix(skyRefl, vec3(0.97, 0.98, 0.99), smoothstep(0.56, 0.82, rCloud) * 0.36);
       // 西岸草坡与水仙花海在近岸水面的隐约柔金绿倒影
-      float shoreGlow = exp(-vDepth * 0.85) * smoothstep(-0.2, 0.65, -R.x);
-      skyRefl = mix(skyRefl, vec3(0.54, 0.68, 0.42), shoreGlow * 0.28);
+      float shoreGlow = exp(-vDepth * 0.72) * smoothstep(-0.2, 0.65, -R.x);
+      skyRefl = mix(skyRefl, vec3(0.54, 0.68, 0.42), shoreGlow * 0.26);
 
-      // 水体清澈浅滩到深湖青蓝渐变
-      float deepT = smoothstep(0.05, 2.35, vDepth);
+      // 水体清澈浅滩到深湖蓝绿渐变（匹配加深后的湖心深度，过渡更清透）
+      float deepT = smoothstep(0.06, 4.15, vDepth);
       vec3 waterBody = mix(uShallowColor, uDeepColor, deepT);
       // 波峰透亮翡翠微光
-      waterBody += vec3(0.06, 0.14, 0.14) * smoothstep(0.15, 0.7, h0) * (1.0 - deepT * 0.5);
+      waterBody += vec3(0.06, 0.15, 0.15) * smoothstep(0.15, 0.7, h0) * (1.0 - deepT * 0.45);
 
-      vec3 col = mix(waterBody, skyRefl, fresnel * 0.86);
+      vec3 col = mix(waterBody, skyRefl, fresnel * 0.84);
 
       // 碎金阳光高光（“sparkling waves”双层高光：宽幅暖金粼光 + 灵动碎钻闪点）
       vec3 H = normalize(uSunDir + V);
       float NdotH = max(dot(N, H), 0.0);
-      float broadGlint = pow(NdotH, 36.0) * 0.42;
-      float crispSparkle = pow(NdotH, 320.0) * 2.25;
-      float microSparkle = pow(max(dot(normalize(N + vec3(0.0, 0.35, 0.0)), H), 0.0), 110.0) * 0.45;
-      col += vec3(1.0, 0.95, 0.78) * (broadGlint + crispSparkle + microSparkle) * smoothstep(0.04, 0.45, vDepth);
+      float broadGlint = pow(NdotH, 36.0) * 0.45;
+      float crispSparkle = pow(NdotH, 300.0) * 2.35;
+      float microSparkle = pow(max(dot(normalize(N + vec3(0.0, 0.35, 0.0)), H), 0.0), 110.0) * 0.48;
+      col += vec3(1.0, 0.90, 0.62) * (broadGlint + crispSparkle + microSparkle) * smoothstep(0.04, 0.45, vDepth);
 
       // 轻柔岸边拍浪白沫涟漪
       float lap = sin(vDepth * 16.0 - uTime * 2.6 + wNoise(p * 1.4) * 3.2);
-      float foam = smoothstep(0.28, 0.03, vDepth) * smoothstep(0.15, 0.85, lap) * 0.46;
+      float foam = smoothstep(0.28, 0.03, vDepth) * smoothstep(0.15, 0.85, lap) * 0.44;
       col = mix(col, vec3(0.95, 0.98, 1.0), foam);
 
       // 与 scene.fog 严丝合缝匹配的大气指数雾
-      float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
-      col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+      col = mix(col, uFogColor, fogFactor);
 
-      // 水岸 0~0.24m 平滑透明，透出清晰水底鹅卵石
-      float alpha = smoothstep(0.01, 0.24, vDepth) * mix(0.76, 0.97, deepT);
+      // 清澈透明度：近岸浅滩与俯视角度通透见底，随水深与掠射 Fresnel 自然过渡至清澈蓝绿
+      float clearBase = mix(0.24, 0.78, deepT);
+      float viewOpacity = clearBase + fresnel * 0.44 + foam * 0.48 + (broadGlint + crispSparkle) * 0.16;
+      float alpha = smoothstep(0.015, 0.28, vDepth) * clamp(viewOpacity, 0.0, 0.95);
+      alpha = mix(alpha, 0.96, fogFactor * 0.82);
       gl_FragColor = vec4(col, alpha);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -1938,8 +2089,910 @@ const waterMat = new THREE.ShaderMaterial({
   `,
 });
 const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-waterMesh.renderOrder = 2;
+waterMesh.renderOrder = 3;
 scene.add(waterMesh);
+
+/* =========================================================================
+   8.5 清澈湖底生态世界与水下丁达尔光束
+       ① 水底圆润鹅卵石与覆苔湖岩（InstancedMesh + 动态焦散，100% 贴合湖床）
+       ② 柔长摇曳淡水草（Vallisneria 苦草 + Myriophyllum 狐尾藻，水流 sin 摆动）
+       ③ 22 条灵动湖鱼剪影（流线型鱼身 + 柔顺摆尾 + 环形/8字形游弋）+ 上升微气泡
+       ④ 克制斜射的水下丁达尔光束（God Rays，随太阳折射角度自动联动）
+   ========================================================================= */
+const UW_BOULDERS = []; // 记录水底苔岩坐标，用于水草自然簇生环绕
+
+// ① 水底鹅卵石（InstancedMesh）与覆苔湖底岩石
+const uwPebbleCount = IS_MOBILE ? 520 : 960;
+(function buildUnderwaterPebblesAndBoulders() {
+  // 光滑圆润水底鹅卵石几何体
+  const pebGeo = new THREE.IcosahedronGeometry(0.19, 2);
+  {
+    const p = pebGeo.attributes.position;
+    const v = V3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = 0.88 + 0.20 * smoothFbm(v.x * 3.0 + 1.3, v.z * 3.0 - v.y * 2.2, 2);
+      p.setXYZ(i, v.x * 1.28 * n, v.y * 0.56 * n, v.z * 0.96 * n);
+    }
+    pebGeo.computeVertexNormals();
+  }
+
+  const uwPebbleMat = new THREE.MeshStandardMaterial({
+    map: FB_PEBBLE.tex,
+    bumpMap: pebblePBR?.bumpMap || null,
+    bumpScale: 0.14,
+    roughness: 0.66,
+    metalness: 0.0,
+    color: 0xc2c8c2,
+  });
+  uwPebbleMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uwUniforms.uTime;
+    shader.uniforms.uWaterY = uwUniforms.uWaterY;
+    shader.uniforms.uUnderwaterMix = uwUniforms.uUnderwaterMix;
+    shader.uniforms.uMoodMix = uwUniforms.uMoodMix;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vUPPos;\nvarying vec3 vUPNorm;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        vec4 upW = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          upW = instanceMatrix * upW;
+          vUPNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+        #else
+          vUPNorm = normalize(mat3(modelMatrix) * objectNormal);
+        #endif
+        vUPPos = (modelMatrix * upW).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime;
+        uniform float uWaterY;
+        uniform float uUnderwaterMix;
+        uniform float uMoodMix;
+        varying vec3 vUPPos;
+        varying vec3 vUPNorm;
+        ${CAUSTIC_GLSL}`)
+      .replace('#include <opaque_fragment>', `
+        float cDepth = max(uWaterY - vUPPos.y, 0.0);
+        float cFade = smoothstep(-0.02, 0.16, cDepth) * exp(-cDepth * 0.17);
+        float upFac = smoothstep(0.05, 0.85, vUPNorm.y);
+        float caust = lakeCaustics(vUPPos.xz + vUPPos.y * vec2(0.18, -0.22), uTime);
+        outgoingLight *= mix(1.0, 0.82, cFade * upFac * mix(0.4, 0.8, uUnderwaterMix));
+        vec3 caustCol = mix(vec3(0.72, 0.98, 0.90), vec3(1.0, 0.91, 0.64), 0.48 + uMoodMix * 0.34);
+        float cBoost = mix(0.55, 0.98, uUnderwaterMix) * mix(1.0, 0.68, uMoodMix);
+        outgoingLight += caustCol * caust * cFade * upFac * cBoost;
+        #include <opaque_fragment>
+      `);
+  };
+  uwPebbleMat.customProgramCacheKey = () => 'daffodils_uw_pebble_v1';
+
+  const uwPebMesh = new THREE.InstancedMesh(pebGeo, uwPebbleMat, uwPebbleCount);
+  uwPebMesh.receiveShadow = true;
+  uwPebMesh.castShadow = false;
+  const dummy = new THREE.Object3D();
+  const up = V3(0, 1, 0);
+  const qAlign = new THREE.Quaternion();
+  const qSpin = new THREE.Quaternion();
+  const col = new THREE.Color();
+  const pebPalette = [
+    [0.64, 0.68, 0.66], // 清润青灰石
+    [0.74, 0.68, 0.56], // 暖褐河砂石
+    [0.54, 0.58, 0.58], // 湿润石板灰
+    [0.78, 0.78, 0.74], // 浅灰石英卵石
+    [0.58, 0.64, 0.54], // 微带苔色溪石
+  ];
+
+  seed(18021);
+  let placed = 0;
+  for (let tries = 0; tries < uwPebbleCount * 4 && placed < uwPebbleCount; tries++) {
+    // 重点覆盖水底浅滩、观景视廊与中深湖床
+    const focusBay = rnd() < 0.72;
+    const z = focusBay ? lerp(-20, 18, rnd()) : lerp(-38, 28, rnd());
+    const w = focusBay ? (0.35 + Math.pow(rnd(), 1.35) * 16.5) : (0.35 + Math.pow(rnd(), 1.25) * 24.0);
+    const x = shoreX(z) + w;
+    const y = terrainH(x, z);
+    if (y > WATER_Y - 0.14) continue;
+
+    const nrm = terrainNormal(x, z);
+    qAlign.setFromUnitVectors(up, up.clone().lerp(nrm, 0.75).normalize());
+    qSpin.setFromAxisAngle(up, rnd() * Math.PI * 2);
+
+    const sc = 0.55 + Math.pow(rnd(), 1.5) * 1.95;
+    // 略微嵌入河床表层，确保 100% 严丝合缝贴地零悬空
+    dummy.position.set(x, y - 0.028 * sc, z);
+    dummy.quaternion.copy(qAlign).multiply(qSpin);
+    dummy.scale.set(sc * (0.82 + rnd() * 0.45), sc * (0.72 + rnd() * 0.42), sc * (0.82 + rnd() * 0.45));
+    dummy.updateMatrix();
+    uwPebMesh.setMatrixAt(placed, dummy.matrix);
+
+    const baseRgb = pebPalette[Math.floor(rnd() * pebPalette.length)];
+    const sh = 0.85 + rnd() * 0.30;
+    col.setRGB(baseRgb[0] * sh, baseRgb[1] * sh, baseRgb[2] * sh);
+    uwPebMesh.setColorAt(placed, col);
+    placed++;
+  }
+  uwPebMesh.count = placed;
+  uwPebMesh.instanceMatrix.needsUpdate = true;
+  if (uwPebMesh.instanceColor) uwPebMesh.instanceColor.needsUpdate = true;
+  uwPebMesh.frustumCulled = false;
+  scene.add(uwPebMesh);
+
+  // 覆绿苔的湖底圆石（InstancedMesh 形态变化 + 严丝合缝深嵌湖床）
+  const uwBoulderSpecs = [
+    [ 1.2,  3.2, 1.05, 0.52, 0.88],
+    [ 3.6,  1.4, 1.35, 0.64, 1.08],
+    [ 5.4, -1.8, 1.20, 0.58, 0.96],
+    [ 2.2, -3.4, 0.95, 0.46, 0.82],
+    [ 7.2,  3.6, 1.42, 0.68, 1.12],
+    [ 4.8,  6.2, 1.10, 0.54, 0.90],
+    [ 0.8, -8.5, 1.15, 0.52, 0.95],
+    [ 6.5, -7.2, 1.48, 0.72, 1.18],
+    [ 9.8, -3.5, 1.55, 0.74, 1.24],
+    [11.6,  2.8, 1.32, 0.62, 1.04],
+    [ 6.8, 10.5, 1.22, 0.56, 0.98],
+    [ 2.8, 14.2, 0.98, 0.44, 0.84],
+    [ 4.2, -13.6, 1.30, 0.60, 1.06],
+    [12.8, -8.4, 1.62, 0.78, 1.30],
+    [ 8.4, 13.8, 1.18, 0.55, 0.96],
+    [ 0.4,  0.2, 0.86, 0.40, 0.74],
+  ];
+
+  const bGeo = new THREE.IcosahedronGeometry(1.0, 3);
+  {
+    const p = bGeo.attributes.position;
+    const v = V3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n1 = smoothFbm(v.x * 1.45 + 2.7, v.z * 1.45 - v.y * 1.2, 3);
+      const n2 = smoothFbm(v.y * 2.1 - 1.8, v.x * 2.1 + v.z * 1.7, 2);
+      const disp = 0.80 + n1 * 0.30 + n2 * 0.10;
+      const flatBot = v.y < -0.22 ? lerp(1.0, 0.58, sstep(-0.22, -0.95, v.y)) : 1.0;
+      p.setXYZ(i, v.x * disp, v.y * disp * flatBot, v.z * disp);
+    }
+    bGeo.computeVertexNormals();
+  }
+
+  // 专用湖底青灰苔岩程序化材质（湿润天然湖区板岩质感 + 顶面翠绿水苔 + 动态焦散）
+  const TEX_UW_STONE = makeCanvasTex(384, 384, (g, w, h) => {
+    g.fillStyle = '#5a6462';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 18 + rnd() * 58;
+      const grad = g.createRadialGradient(x, y, 2, x, y, r);
+      const col = rnd() < 0.45 ? 'rgba(68,78,76,0.34)' : rnd() < 0.78 ? 'rgba(104,112,106,0.28)' : 'rgba(62,84,56,0.28)';
+      grad.addColorStop(0, col);
+      grad.addColorStop(1, 'rgba(90,100,98,0)');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    // 细密湖岩层理纹路
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * w, y = rnd() * h;
+      g.strokeStyle = rnd() < 0.55 ? 'rgba(42,50,48,0.24)' : 'rgba(136,144,136,0.18)';
+      g.lineWidth = 0.8 + rnd() * 2.2;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x + 25, y + (rnd() - 0.5) * 14, x + 55, y + (rnd() - 0.5) * 18, x + 85, y + (rnd() - 0.5) * 12);
+      g.stroke();
+    }
+  }, [2.2, 2.2], true);
+  const uwStonePBR = derivePBRMaps(TEX_UW_STONE.canvas, [2.2, 2.2], 0.68, 0.86, 256);
+
+  const MAT_UW_BOULDER = new THREE.MeshStandardMaterial({
+    map: TEX_UW_STONE.tex,
+    bumpMap: uwStonePBR?.bumpMap || null,
+    bumpScale: 0.22,
+    roughnessMap: uwStonePBR?.roughnessMap || null,
+    roughness: 0.76,
+    metalness: 0.0,
+    color: 0xaab6b0,
+  });
+  MAT_UW_BOULDER.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uwUniforms.uTime;
+    shader.uniforms.uWaterY = uwUniforms.uWaterY;
+    shader.uniforms.uUnderwaterMix = uwUniforms.uUnderwaterMix;
+    shader.uniforms.uMoodMix = uwUniforms.uMoodMix;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vUBNorm;\nvarying vec3 vUBWPos;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        vec4 ubW = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          ubW = instanceMatrix * ubW;
+          vUBNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+        #else
+          vUBNorm = normalize(mat3(modelMatrix) * objectNormal);
+        #endif
+        vUBWPos = (modelMatrix * ubW).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime;
+        uniform float uWaterY;
+        uniform float uUnderwaterMix;
+        uniform float uMoodMix;
+        varying vec3 vUBNorm;
+        varying vec3 vUBWPos;
+        ${CAUSTIC_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float mossMask = smoothstep(0.32, 0.78, vUBNorm.y);
+        vec3 algaeCol = vec3(0.22, 0.44, 0.24);
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.78, 0.86, 0.86), mix(diffuseColor.rgb * 0.55, algaeCol, 0.78), mossMask * 0.82);`)
+      .replace('#include <opaque_fragment>', `
+        float cDepth = max(uWaterY - vUBWPos.y, 0.0);
+        float cFade = smoothstep(-0.02, 0.16, cDepth) * exp(-cDepth * 0.16);
+        float upFac = smoothstep(0.06, 0.85, vUBNorm.y);
+        float caust = lakeCaustics(vUBWPos.xz + vUBWPos.y * vec2(0.18, -0.22), uTime);
+        outgoingLight *= mix(1.0, 0.82, cFade * upFac * mix(0.4, 0.8, uUnderwaterMix));
+        vec3 caustCol = mix(vec3(0.72, 0.98, 0.90), vec3(1.0, 0.91, 0.64), 0.48 + uMoodMix * 0.34);
+        float cBoost = mix(0.58, 1.05, uUnderwaterMix) * mix(1.0, 0.68, uMoodMix);
+        outgoingLight += caustCol * caust * cFade * upFac * cBoost;
+        #include <opaque_fragment>
+      `);
+  };
+  MAT_UW_BOULDER.customProgramCacheKey = () => 'daffodils_uw_boulder_v1';
+
+  const uwBoulderMesh = new THREE.InstancedMesh(bGeo, MAT_UW_BOULDER, uwBoulderSpecs.length);
+  uwBoulderMesh.receiveShadow = true;
+  uwBoulderMesh.castShadow = false;
+  seed(18022);
+  let bIdx = 0;
+  uwBoulderSpecs.forEach(([x, z, rx, ry, rz]) => {
+    const y = terrainH(x, z);
+    if (y > WATER_Y - 0.35) return;
+    // 确保巨石顶部保持在水面以下，底座深嵌河床零悬空
+    const maxRy = Math.min(ry, Math.max(0.28, (WATER_Y - 0.25 - y) * 0.72));
+    dummy.position.set(x, y + maxRy * 0.16 - 0.18, z);
+    dummy.rotation.set((rnd() - 0.5) * 0.18, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.18);
+    dummy.scale.set(rx, maxRy, rz);
+    dummy.updateMatrix();
+    uwBoulderMesh.setMatrixAt(bIdx, dummy.matrix);
+    const sh = 0.84 + rnd() * 0.26;
+    col.setRGB(sh * 0.92, sh * 1.0, sh * 0.94);
+    uwBoulderMesh.setColorAt(bIdx, col);
+    UW_BOULDERS.push({ x, z, r: Math.max(rx, rz) });
+    bIdx++;
+  });
+  uwBoulderMesh.count = bIdx;
+  uwBoulderMesh.instanceMatrix.needsUpdate = true;
+  if (uwBoulderMesh.instanceColor) uwBoulderMesh.instanceColor.needsUpdate = true;
+  uwBoulderMesh.frustumCulled = false;
+  scene.add(uwBoulderMesh);
+})();
+
+// ② 摇曳水草：苦草（Vallisneria 柔长带叶）+ 狐尾藻（Myriophyllum 羽状轮生茎叶）
+let uwGrassTotalCount = 0;
+(function buildUnderwaterAquaticPlants() {
+  // 共享水下水流律动 Shader 注入函数
+  function attachWaterCurrentSway(mat, key, phaseScale = 1.0) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = uwUniforms.uTime;
+      shader.uniforms.uSunDir = uwUniforms.uSunDir;
+      shader.uniforms.uWaterY = uwUniforms.uWaterY;
+      shader.uniforms.uUnderwaterMix = uwUniforms.uUnderwaterMix;
+      shader.uniforms.uMoodMix = uwUniforms.uMoodMix;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime;
+          varying vec3 vUWPos;
+          varying float vUWH;`)
+        .replace('#include <project_vertex>', `
+          vec4 mvPosition = vec4( transformed, 1.0 );
+          #ifdef USE_INSTANCING
+            mvPosition = instanceMatrix * mvPosition;
+            vec3 wBase = instanceMatrix[3].xyz;
+          #else
+            vec3 wBase = vec3(0.0);
+          #endif
+          float hFrac = clamp(transformed.y / 1.15, 0.0, 1.35);
+          float bend = pow(hFrac, 1.42);
+          float phase = fract(sin(dot(wBase.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
+          // 舒缓水下暗流 + 沿叶身向上传递的柔美 S 形 sin 波律动
+          float wave1 = sin(uTime * 1.15 + wBase.x * 0.28 + wBase.z * 0.22 - hFrac * 2.35 + phase * 0.45);
+          float wave2 = cos(uTime * 1.72 - wBase.x * 0.42 + wBase.z * 0.36 - hFrac * 3.10 + phase);
+          float swayX = (wave1 * 0.14 + wave2 * 0.048 + 0.045) * bend * ${phaseScale.toFixed(2)};
+          float swayZ = (wave2 * 0.10 + sin(uTime * 0.85 + phase) * 0.05) * bend * ${phaseScale.toFixed(2)};
+          mvPosition.x += swayX;
+          mvPosition.z += swayZ;
+          mvPosition.y -= 0.24 * (swayX * swayX + swayZ * swayZ);
+          vUWPos = mvPosition.xyz;
+          vUWH = hFrac;
+          mvPosition = modelViewMatrix * mvPosition;
+          gl_Position = projectionMatrix * mvPosition;
+        `);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform float uWaterY;
+          uniform float uUnderwaterMix;
+          uniform float uMoodMix;
+          varying vec3 vUWPos;
+          varying float vUWH;
+          ${CAUSTIC_GLSL}`)
+        .replace('#include <opaque_fragment>', `
+          // 根部沉静青绿，叶梢受穿透阳光的通透翡翠微光与焦散点缀
+          outgoingLight *= mix(0.66, 1.12, smoothstep(0.0, 0.78, vUWH));
+          vec3 vDir = normalize(cameraPosition - vUWPos);
+          float backlit = pow(max(dot(-uSunDir, vDir), 0.0), 2.2) * 0.35 + 0.18;
+          outgoingLight += vec3(0.16, 0.42, 0.20) * backlit * smoothstep(0.15, 0.95, vUWH) * mix(0.55, 1.0, uUnderwaterMix);
+          float cDepth = max(uWaterY - vUWPos.y, 0.0);
+          float caust = lakeCaustics(vUWPos.xz, uTime) * exp(-cDepth * 0.22);
+          outgoingLight += vec3(0.42, 0.78, 0.56) * caust * smoothstep(0.1, 0.9, vUWH) * mix(0.18, 0.32, uUnderwaterMix) * mix(1.0, 0.65, uMoodMix);
+          #include <opaque_fragment>
+        `);
+    };
+    mat.customProgramCacheKey = () => key;
+  }
+
+  // A) 柔长带状苦草（Vallisneria）几何体：每簇 7 条 6 段柔长翠绿水草带
+  function createVallisneriaGeo() {
+    const pos = [], col = [], idx = [];
+    let vOff = 0;
+    const blades = 7;
+    const segs = 6;
+    for (let b = 0; b < blades; b++) {
+      const a = (b / blades) * Math.PI * 2 + (b % 2) * 0.28;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const px = -sa, pz = ca;
+      const radOff = 0.025 + (b % 3) * 0.038;
+      const h = 0.78 + (b % 4) * 0.15;
+      const wBase = 0.032 + (b % 2) * 0.008;
+      const arch = 0.12 + (b % 3) * 0.05;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const py = t * h;
+        const spread = radOff + Math.sin(t * Math.PI * 0.82) * arch;
+        const twist = Math.sin(t * 2.6 + b) * 0.025;
+        const hw = wBase * (1.0 - 0.88 * Math.pow(t, 1.4)) * 0.5;
+        const cr = lerp(0.11, 0.26, t);
+        const cg = lerp(0.32, 0.66, t);
+        const cb = lerp(0.16, 0.26, t);
+        if (i < segs) {
+          pos.push(
+            ca * spread - px * hw + pz * twist, py, sa * spread - pz * hw - px * twist,
+            ca * spread + px * hw + pz * twist, py, sa * spread + pz * hw - px * twist
+          );
+          col.push(cr, cg, cb, cr, cg, cb);
+        } else {
+          pos.push(ca * spread, py, sa * spread);
+          col.push(cr * 1.12, cg * 1.10, cb * 1.05);
+        }
+      }
+      for (let i = 0; i < segs - 1; i++) {
+        const a0 = vOff + i * 2, b0 = a0 + 1, c0 = a0 + 2, d0 = a0 + 3;
+        idx.push(a0, b0, d0, a0, d0, c0);
+      }
+      const tip = vOff + (segs - 1) * 2;
+      idx.push(tip, tip + 1, tip + 2);
+      vOff += segs * 2 + 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  // B) 羽状轮生狐尾藻（Myriophyllum）几何体：3 株柔细主茎 + 层叠轮生细羽叶
+  function createFoxtailGeo() {
+    const pos = [], col = [], idx = [];
+    let vOff = 0;
+    const stalks = [
+      { ox: 0.0, oz: 0.0, h: 0.96, leanX: 0.05, leanZ: 0.02 },
+      { ox: 0.08, oz: -0.05, h: 0.78, leanX: -0.06, leanZ: 0.04 },
+      { ox: -0.07, oz: 0.06, h: 0.68, leanX: 0.04, leanZ: -0.05 },
+    ];
+    stalks.forEach((st, si) => {
+      // 柔细实体主茎（3 棱连贯上升，确保每轮羽叶牢牢着生于茎干上、绝无悬空断节）
+      const sSegs = 6, sSides = 3;
+      const stemBase = vOff;
+      for (let k = 0; k <= sSegs; k++) {
+        const t = k / sSegs;
+        const sy = t * st.h;
+        const cx = st.ox + st.leanX * t * t;
+        const cz = st.oz + st.leanZ * t * t;
+        const sr = lerp(0.014, 0.006, t);
+        const scr = lerp(0.12, 0.24, t), scg = lerp(0.32, 0.56, t), scb = lerp(0.14, 0.22, t);
+        for (let j = 0; j < sSides; j++) {
+          const a = (j / sSides) * Math.PI * 2;
+          pos.push(cx + Math.cos(a) * sr, sy, cz + Math.sin(a) * sr);
+          col.push(scr, scg, scb);
+        }
+      }
+      for (let k = 0; k < sSegs; k++) {
+        for (let j = 0; j < sSides; j++) {
+          const nj = (j + 1) % sSides;
+          const a = stemBase + k * sSides + j;
+          const b = stemBase + k * sSides + nj;
+          const c = stemBase + (k + 1) * sSides + j;
+          const d = stemBase + (k + 1) * sSides + nj;
+          idx.push(a, b, d, a, d, c);
+        }
+      }
+      vOff += (sSegs + 1) * sSides;
+
+      const tiers = 7;
+      for (let ti = 1; ti <= tiers; ti++) {
+        const t = ti / tiers;
+        const ty = t * st.h;
+        const cx = st.ox + st.leanX * t * t;
+        const cz = st.oz + st.leanZ * t * t;
+        const fronds = 5;
+        const fLen = (0.14 - 0.06 * Math.abs(t - 0.55)) * (0.85 + 0.15 * (si === 0 ? 1 : 0.85));
+        const cr = lerp(0.14, 0.34, t);
+        const cg = lerp(0.38, 0.72, t);
+        const cb = lerp(0.16, 0.28, t);
+        for (let f = 0; f < fronds; f++) {
+          const ang = (f / fronds) * Math.PI * 2 + ti * 0.65 + si;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const px = -sa, pz = ca;
+          const hw = 0.022;
+          pos.push(
+            cx - px * hw * 0.45, ty - 0.015, cz - pz * hw * 0.45,
+            cx + px * hw * 0.45, ty - 0.015, cz + pz * hw * 0.45,
+            cx + ca * fLen, ty + 0.032, cz + sa * fLen
+          );
+          col.push(
+            cr * 0.85, cg * 0.88, cb * 0.85,
+            cr * 0.85, cg * 0.88, cb * 0.85,
+            cr * 1.15, cg * 1.12, cb * 1.05
+          );
+          idx.push(vOff, vOff + 1, vOff + 2);
+          vOff += 3;
+        }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  const valMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.76,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  attachWaterCurrentSway(valMat, 'daffodils_uw_vallisneria_v1', 1.0);
+
+  const foxMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.80,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  attachWaterCurrentSway(foxMat, 'daffodils_uw_foxtail_v1', 0.85);
+
+  const valCount = IS_MOBILE ? 440 : 860;
+  const foxCount = IS_MOBILE ? 200 : 400;
+  const valMesh = new THREE.InstancedMesh(createVallisneriaGeo(), valMat, valCount);
+  const foxMesh = new THREE.InstancedMesh(createFoxtailGeo(), foxMat, foxCount);
+  const dummy = new THREE.Object3D();
+  const c = new THREE.Color();
+
+  function populateAquaticMesh(mesh, targetCount, seedVal, baseH, maxHFrac) {
+    seed(seedVal);
+    let placed = 0;
+    for (let tries = 0; tries < targetCount * 6 && placed < targetCount; tries++) {
+      let x, z;
+      // 42% 环绕水底苔岩簇生，58% 沿浅滩与中层清澈湖床成片铺展
+      if (UW_BOULDERS.length > 0 && rnd() < 0.42) {
+        const b = UW_BOULDERS[Math.floor(rnd() * UW_BOULDERS.length)];
+        const ang = rnd() * Math.PI * 2;
+        const rad = b.r * (0.78 + rnd() * 1.45);
+        x = b.x + Math.cos(ang) * rad;
+        z = b.z + Math.sin(ang) * rad;
+      } else {
+        const focus = rnd() < 0.75;
+        z = focus ? lerp(-18, 16, rnd()) : lerp(-34, 24, rnd());
+        const w = 1.6 + Math.pow(rnd(), 1.25) * (focus ? 15.5 : 21.0);
+        x = shoreX(z) + w;
+        // 自然聚落斑块密度场，留出清澈鹅卵石沙道
+        const patch = smoothFbm(x * 0.22 + 3.1, z * 0.22 - 1.7, 2);
+        if (patch < 0.44 && rnd() > 0.20) continue;
+      }
+
+      const y = terrainH(x, z);
+      const depth = WATER_Y - y;
+      if (depth < 0.62 || depth > 4.95) continue;
+
+      const desiredSc = 0.72 + rnd() * 0.82;
+      // 严控水草最高处低于水面 0.30m 以上，绝不穿出水面
+      const maxSy = Math.max(0.36, (depth - 0.32) / baseH * maxHFrac);
+      const sy = Math.min(desiredSc * (0.85 + rnd() * 0.35), maxSy);
+      const sxz = desiredSc * (0.85 + rnd() * 0.35);
+
+      // 根部深植湖床 -0.08m，绝不悬空
+      dummy.position.set(x, y - 0.08, z);
+      dummy.rotation.set((rnd() - 0.5) * 0.14, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.14);
+      dummy.scale.set(sxz, sy, sxz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(placed, dummy.matrix);
+
+      const shade = 0.82 + rnd() * 0.34;
+      c.setRGB(shade * (0.86 + rnd() * 0.16), shade * 1.04, shade * (0.86 + rnd() * 0.18));
+      mesh.setColorAt(placed, c);
+      placed++;
+    }
+    mesh.count = placed;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.receiveShadow = false;
+    mesh.castShadow = false;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return placed;
+  }
+
+  uwGrassTotalCount += populateAquaticMesh(valMesh, valCount, 18031, 1.23, 0.92);
+  uwGrassTotalCount += populateAquaticMesh(foxMesh, foxCount, 18032, 0.96, 0.88);
+})();
+
+// ③ 灵动湖鱼群（22 条流线型湖鱼 + 轻柔摆尾 Shader + 环形/8字形平滑游弋）
+const lakeFish = [];
+(function buildLakeFishSchool() {
+  // 构建流线型自然湖鱼 3D 几何体（鱼头朝 +Z，尾鳍在 -Z）
+  function createFishGeo() {
+    const pos = [], col = [], idx = [];
+    // 沿体长从吻部 (+0.26) 到尾柄 (-0.24) 的椭圆截面
+    const stations = [
+      { z:  0.26, rx: 0.004, ry: 0.008, cy:  0.002 },
+      { z:  0.20, rx: 0.024, ry: 0.042, cy:  0.004 },
+      { z:  0.11, rx: 0.036, ry: 0.068, cy:  0.006 },
+      { z:  0.00, rx: 0.034, ry: 0.066, cy:  0.004 },
+      { z: -0.11, rx: 0.022, ry: 0.044, cy:  0.001 },
+      { z: -0.20, rx: 0.010, ry: 0.022, cy:  0.000 },
+      { z: -0.25, rx: 0.005, ry: 0.015, cy:  0.000 },
+    ];
+    const ringSegs = 8;
+    for (let s = 0; s < stations.length; s++) {
+      const st = stations[s];
+      for (let j = 0; j < ringSegs; j++) {
+        const a = (j / ringSegs) * Math.PI * 2; // 0=+X, PI/2=+Y(背), 3PI/2=-Y(腹)
+        const ca = Math.cos(a), sa = Math.sin(a);
+        pos.push(ca * st.rx, st.cy + sa * st.ry, st.z);
+        // 湖区冷水鳟/银鱼自然体色：青褐橄榄背 -> 银蓝侧线 -> 珍珠银白腹
+        const backMix = clamp(sa * 0.5 + 0.5, 0, 1);
+        const r = lerp(0.76, 0.24, backMix);
+        const g = lerp(0.84, 0.38, backMix);
+        const b = lerp(0.86, 0.42, backMix);
+        col.push(r, g, b);
+      }
+    }
+    for (let s = 0; s < stations.length - 1; s++) {
+      for (let j = 0; j < ringSegs; j++) {
+        const nj = (j + 1) % ringSegs;
+        const a = s * ringSegs + j;
+        const b = s * ringSegs + nj;
+        const c = (s + 1) * ringSegs + j;
+        const d = (s + 1) * ringSegs + nj;
+        idx.push(a, b, d, a, d, c);
+      }
+    }
+    let vOff = stations.length * ringSegs;
+
+    // 叉形新月尾鳍（-0.24 -> -0.39）
+    pos.push(
+      0.0,  0.014, -0.23,  // 0 尾柄上
+      0.0, -0.014, -0.23,  // 1 尾柄下
+      0.0,  0.082, -0.38,  // 2 上尾叶尖
+      0.0,  0.000, -0.31,  // 3 尾叉中心
+      0.0, -0.078, -0.37   // 4 下尾叶尖
+    );
+    for (let k = 0; k < 5; k++) col.push(0.46, 0.60, 0.62);
+    idx.push(vOff, vOff + 2, vOff + 3, vOff, vOff + 3, vOff + 1, vOff + 1, vOff + 3, vOff + 4);
+    vOff += 5;
+
+    // 背鳍
+    pos.push(
+      0.0, 0.064,  0.06,
+      0.0, 0.118, -0.03,
+      0.0, 0.044, -0.10
+    );
+    for (let k = 0; k < 3; k++) col.push(0.36, 0.50, 0.50);
+    idx.push(vOff, vOff + 1, vOff + 2);
+    vOff += 3;
+
+    // 一对轻盈胸鳍
+    [-1, 1].forEach((side) => {
+      pos.push(
+        side * 0.028, -0.018,  0.10,
+        side * 0.095, -0.042,  0.01,
+        side * 0.022, -0.026, -0.01
+      );
+      for (let k = 0; k < 3; k++) col.push(0.58, 0.72, 0.74);
+      idx.push(vOff, vOff + 1, vOff + 2);
+      vOff += 3;
+    });
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  const fishGeo = createFishGeo();
+  const fishMatBase = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.42,
+    metalness: 0.18,
+    side: THREE.DoubleSide,
+  });
+
+  // 为每条鱼注入基于位置的柔顺 S 形摆尾 Shader
+  function makeFishMat(phase, freq, tintHex) {
+    const mat = fishMatBase.clone();
+    mat.color = new THREE.Color(tintHex);
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = uwUniforms.uTime;
+      shader.uniforms.uPhase = { value: phase };
+      shader.uniforms.uFreq = { value: freq };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uFreq;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          // 鱼头稳重，中后段至尾鳍轻柔正弦摆动
+          float bodyT = clamp((0.18 - transformed.z) / 0.56, 0.0, 1.0);
+          float wag = sin(uTime * uFreq + uPhase - bodyT * 4.2) * 0.068 * pow(bodyT, 1.55);
+          transformed.x += wag;
+        `);
+    };
+    mat.customProgramCacheKey = () => `daffodils_fish_wag_v1`;
+    return mat;
+  }
+
+  // 3 支自然游弋的湖鱼小群（共 22 条，涵盖环形与 8 字形路径）
+  const shoalConfigs = [
+    // 主观赏群（10 条）：在「水底世界」镜头中景光柱与水草间做舒缓 8 字形游弋
+    { count: 10, cx: 5.8,  cz:  1.2, rx: 3.4, rz: 4.6, fig8: true,  speed: 0.24, depthPref: -1.18 },
+    // 浅滩苔岩群（6 条）：绕湖岸浅水苔岩做优雅环形游弋（水上亦可隐约瞥见）
+    { count: 6,  cx: 3.4,  cz: -4.2, rx: 2.6, rz: 3.4, fig8: false, speed: 0.28, depthPref: -0.92 },
+    // 中深水层群（6 条）：在清澈湖心较深水层缓缓巡游
+    { count: 6,  cx: 10.6, cz: -1.8, rx: 4.5, rz: 5.4, fig8: true,  speed: 0.20, depthPref: -1.78 },
+  ];
+
+  const fishTints = [0xdde8e6, 0xc8dedc, 0xe4e2d4, 0xbfd4da, 0xd4e2d8];
+  seed(18041);
+
+  shoalConfigs.forEach((sh, sIdx) => {
+    const basePhase = sIdx * 2.1;
+    for (let i = 0; i < sh.count; i++) {
+      const mat = makeFishMat(rnd() * Math.PI * 2, 5.8 + rnd() * 2.4, fishTints[i % fishTints.length]);
+      const mesh = new THREE.Mesh(fishGeo, mat);
+      const sc = 0.72 + rnd() * 0.46;
+      mesh.scale.set(sc, sc * (0.95 + rnd() * 0.14), sc * (0.94 + rnd() * 0.18));
+      scene.add(mesh);
+      lakeFish.push({
+        mesh,
+        cx: sh.cx + (rnd() - 0.5) * 1.1,
+        cz: sh.cz + (rnd() - 0.5) * 1.3,
+        rx: sh.rx * (0.82 + rnd() * 0.34),
+        rz: sh.rz * (0.82 + rnd() * 0.34),
+        fig8: sh.fig8,
+        speed: sh.speed * (0.88 + rnd() * 0.24),
+        phase: basePhase + (i / sh.count) * Math.PI * 2 + (rnd() - 0.5) * 0.45,
+        depthPref: sh.depthPref + (rnd() - 0.5) * 0.48,
+        bobAmp: 0.12 + rnd() * 0.14,
+        bobFreq: 0.55 + rnd() * 0.35,
+      });
+    }
+  });
+})();
+
+// 上升微气泡颗粒（自水草与鹅卵石间缓缓上升，接近水面柔和消散，绝不逸出空中）
+(function buildUnderwaterBubbles() {
+  const bCount = IS_MOBILE ? 140 : 240;
+  const pos = new Float32Array(bCount * 3);
+  const meta = new Float32Array(bCount * 3); // x: phase, y: speed, z: maxRise
+  seed(18051);
+  let placed = 0;
+  for (let tries = 0; tries < bCount * 5 && placed < bCount; tries++) {
+    const focus = rnd() < 0.62;
+    const z = focus ? lerp(-8, 10, rnd()) : lerp(-16, 15, rnd());
+    const w = focus ? (2.2 + Math.pow(rnd(), 1.15) * 11.5) : (1.8 + Math.pow(rnd(), 1.2) * 15.5);
+    const x = shoreX(z) + w;
+    const bedY = terrainH(x, z);
+    const colH = WATER_Y - 0.14 - (bedY + 0.12);
+    if (colH < 0.55) continue;
+    pos[placed * 3] = x;
+    pos[placed * 3 + 1] = bedY + 0.12;
+    pos[placed * 3 + 2] = z;
+    meta[placed * 3] = rnd(); // 初始相位 0..1
+    meta[placed * 3 + 1] = 0.09 + rnd() * 0.14; // 上升速度系数
+    meta[placed * 3 + 2] = colH;
+    placed++;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, placed * 3), 3));
+  geo.setAttribute('aMeta', new THREE.BufferAttribute(meta.subarray(0, placed * 3), 3));
+
+  const bubbleMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: uwUniforms.uTime,
+      uUnderwaterMix: uwUniforms.uUnderwaterMix,
+      uMoodMix: uwUniforms.uMoodMix,
+      uFogColor: waterUniforms.uFogColor,
+      uFogDensity: waterUniforms.uFogDensity,
+    },
+    vertexShader: `
+      attribute vec3 aMeta;
+      uniform float uTime;
+      varying float vLife;
+      varying float vDist;
+      void main() {
+        float life = fract(aMeta.x + uTime * aMeta.y);
+        vec3 p = position;
+        p.y += life * aMeta.z;
+        float wobble = uTime * 2.2 + aMeta.x * 18.0;
+        p.x += sin(wobble) * 0.08 * (0.4 + life);
+        p.z += cos(wobble * 0.85) * 0.08 * (0.4 + life);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vDist = length(mv.xyz);
+        vLife = life;
+        gl_PointSize = clamp((24.0 + 24.0 * aMeta.x) / max(-mv.z, 0.5), 2.4, 10.5);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uUnderwaterMix;
+      uniform float uMoodMix;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+      varying float vLife;
+      varying float vDist;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float r = length(uv);
+        if (r > 0.5) discard;
+        // 晶莹微气泡边缘高光 + 左上角点状反光
+        float rim = smoothstep(0.16, 0.44, r) * smoothstep(0.50, 0.36, r);
+        float spec = smoothstep(0.22, 0.02, length(uv - vec2(-0.14, -0.14)));
+        float fill = smoothstep(0.50, 0.0, r) * 0.30;
+        float lifeFade = smoothstep(0.0, 0.12, vLife) * smoothstep(1.0, 0.85, vLife);
+        float vis = mix(0.26, 0.96, uUnderwaterMix) * mix(1.0, 0.74, uMoodMix);
+        float fogFactor = clamp(1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist), 0.0, 1.0);
+        vec3 col = mix(vec3(0.78, 0.98, 1.0), vec3(1.0, 0.99, 0.94), spec);
+        col = mix(col, uFogColor, fogFactor * 0.78);
+        float alpha = (rim * 0.82 + spec * 1.0 + fill) * lifeFade * vis * (1.0 - fogFactor * 0.65);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const bubblePts = new THREE.Points(geo, bubbleMat);
+  bubblePts.renderOrder = 6;
+  bubblePts.frustumCulled = false;
+  scene.add(bubblePts);
+})();
+
+// ④ 水下丁达尔光束（God Rays）：克制通透、半透明羽化倾斜的斜射光柱
+const uwGodRayGroup = new THREE.Group();
+const uwGodRays = [];
+(function buildUnderwaterGodRays() {
+  const rayMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: uwUniforms.uTime,
+      uUnderwaterMix: uwUniforms.uUnderwaterMix,
+      uMoodMix: uwUniforms.uMoodMix,
+      uWaterY: uwUniforms.uWaterY,
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying float vRayPhase;
+      attribute float aPhase;
+      void main() {
+        vUv = uv;
+        vRayPhase = aPhase;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uUnderwaterMix;
+      uniform float uMoodMix;
+      uniform float uWaterY;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying float vRayPhase;
+      void main() {
+        // 严格裁切水面以上，绝不穿出湖面
+        if (vWorldPos.y > uWaterY - 0.02) discard;
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        // 柔和柱面边缘羽化 + 中心柔亮光芯，杜绝任何几何硬边
+        float ndv = abs(dot(normalize(vNormalW), V));
+        float edgeSoft = pow(ndv, 1.55) * 0.68 + pow(ndv, 3.6) * 0.52;
+        // 顶部柔和入水渐变，底部自然消融于湖床
+        float topFade = smoothstep(1.0, 0.84, vUv.y) * smoothstep(0.0, -0.18, vWorldPos.y - uWaterY);
+        float botFade = smoothstep(0.0, 0.46, vUv.y);
+        // 沿光柱的水波折射细丝明暗脉动
+        float streak = 0.68 + 0.32 * sin(vUv.x * 18.85 + vRayPhase * 3.0 + uTime * 0.55);
+        float pulse = 0.78 + 0.22 * sin(uTime * 0.88 + vRayPhase * 6.2831 + vUv.y * 2.1);
+        float dist = length(cameraPosition - vWorldPos);
+        // 相机极近时柔和淡出防闪烁，中远景保持清澈光束层次
+        float nearFade = smoothstep(0.75, 2.4, dist);
+        float farFade = exp(-dist * 0.026);
+
+        vec3 rayCol = mix(vec3(0.68, 0.98, 0.94), vec3(1.0, 0.94, 0.74), 0.40 + uMoodMix * 0.32);
+        float strength = mix(0.072, 0.42, uUnderwaterMix) * mix(1.0, 0.64, uMoodMix);
+        float alpha = edgeSoft * topFade * botFade * streak * pulse * nearFade * farFade * strength;
+        gl_FragColor = vec4(rayCol * alpha, alpha);
+      }
+    `,
+  });
+
+  // 16 道精选斜射水下丁达尔光柱，重点勾勒「水底世界」镜头纵深与晴春通透水光
+  const raySpecs = [
+    { x: 6.4,  z:  3.2, rTop: 0.44, rBot: 1.15 },
+    { x: 5.0,  z:  1.0, rTop: 0.54, rBot: 1.38 },
+    { x: 7.4,  z:  0.6, rTop: 0.48, rBot: 1.24 },
+    { x: 3.6,  z: -1.4, rTop: 0.42, rBot: 1.06 },
+    { x: 5.8,  z: -2.6, rTop: 0.52, rBot: 1.32 },
+    { x: 8.6,  z: -1.6, rTop: 0.58, rBot: 1.46 },
+    { x: 2.6,  z: -4.4, rTop: 0.38, rBot: 0.96 },
+    { x: 4.4,  z:  4.6, rTop: 0.44, rBot: 1.12 },
+    { x: 8.0,  z:  4.4, rTop: 0.48, rBot: 1.22 },
+    { x: 10.6, z:  2.4, rTop: 0.60, rBot: 1.48 },
+    { x: 9.8,  z: -5.4, rTop: 0.54, rBot: 1.35 },
+    { x: 4.8,  z:  8.4, rTop: 0.42, rBot: 1.02 },
+    { x: 12.4, z: -2.2, rTop: 0.62, rBot: 1.52 },
+    { x: 6.2,  z: -8.6, rTop: 0.50, rBot: 1.22 },
+    { x: 3.8,  z: 11.4, rTop: 0.36, rBot: 0.90 },
+    { x: 11.2, z:  7.6, rTop: 0.55, rBot: 1.32 },
+  ];
+
+  seed(18061);
+  raySpecs.forEach((sp, idx) => {
+    const bedY = terrainH(sp.x, sp.z);
+    const len = WATER_Y - bedY + 0.45;
+    if (len < 1.3) return;
+    const geo = new THREE.CylinderGeometry(sp.rTop, sp.rBot, len, 18, 1, true);
+    // 将锚点移至水面入水点 (y = 0)，向下延伸至 -len，便于按太阳折射角旋转倾斜
+    geo.translate(0, -len * 0.5, 0);
+    const phaseArr = new Float32Array(geo.attributes.position.count).fill((idx / raySpecs.length) + rnd() * 0.3);
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phaseArr, 1));
+    const mesh = new THREE.Mesh(geo, rayMat);
+    mesh.position.set(sp.x, WATER_Y - 0.02, sp.z);
+    mesh.renderOrder = 5;
+    mesh.frustumCulled = false;
+    uwGodRayGroup.add(mesh);
+    uwGodRays.push(mesh);
+  });
+  scene.add(uwGodRayGroup);
+})();
+
+// 根据当前太阳方向计算水下 Snell 折射光束方向，使丁达尔光柱严格贴合晴春/黄昏日光角度
+const _rayAxisUp = V3(0, 1, 0);
+const _rayRefrDir = V3();
+const _rayQuat = new THREE.Quaternion();
+function updateGodRayAngle(sunDir) {
+  // 空气 -> 水 (n = 1.333) 折射：水平分量缩小 1/1.333，垂直分量更陡
+  const invN = 1.0 / 1.333;
+  const hx = sunDir.x * invN;
+  const hz = sunDir.z * invN;
+  const hy = Math.sqrt(Math.max(0.05, 1.0 - hx * hx - hz * hz));
+  _rayRefrDir.set(hx, hy, hz).normalize();
+  _rayQuat.setFromUnitVectors(_rayAxisUp, _rayRefrDir);
+  for (let i = 0; i < uwGodRays.length; i++) {
+    uwGodRays[i].quaternion.copy(_rayQuat);
+  }
+}
+updateGodRayAngle(SUN_DIR);
 
 /* =========================================================================
    9. 湖区 4 层连绵远山（淡青白薄雾隐入天际）+ 缓慢飘移的柔软白云
@@ -2310,6 +3363,13 @@ const CAMERAS = [
     en: '“Beside the lake, beneath the trees, fluttering and dancing in the breeze.”',
     zh: '依偎在湖畔，隐映在古树荫下，随微风翩跹起舞',
   },
+  {
+    name: '水底世界',
+    pos: V3(9.2, -1.62, 7.0),
+    target: V3(2.2, -0.78, -2.0),
+    en: '“Beneath the sparkling waves, golden sunbeams dance over pebbles and swaying weeds.”',
+    zh: '潜入清澈湖底，看丁达尔光束穿过波光，洒满鹅卵石、柔长水草与游鱼',
+  },
 ];
 
 let activeCam = 0;
@@ -2445,8 +3505,37 @@ const MOOD_DUSK = {
 
 let moodTarget = 0;
 let moodMix = 0;
+let underwaterMix = 0;
 const _tmpSun = V3();
+const _aboveFogCol = new THREE.Color(0xcde0ec);
+let _aboveFogDensity = 0.0046;
+const _aboveHemiSky = new THREE.Color(0xbbe0fa);
+const _aboveHemiGnd = new THREE.Color(0x8ea862);
+let _aboveHemiInt = 1.38;
+let _aboveExposure = 1.04;
+const _uwFogSunny = new THREE.Color(0x287b8c);
+const _uwFogDusk = new THREE.Color(0x1d4a5c);
+const _uwFogCur = new THREE.Color(0x287b8c);
+const _uwHemiSky = new THREE.Color(0x6fd8dc);
+const _uwHemiGnd = new THREE.Color(0x2a6668);
 const timeBtns = [...document.querySelectorAll('#timeBar [data-time]')];
+
+function applyUnderwaterAtmosphere() {
+  _uwFogCur.lerpColors(_uwFogSunny, _uwFogDusk, moodMix);
+  scene.fog.color.lerpColors(_aboveFogCol, _uwFogCur, underwaterMix);
+  scene.fog.density = lerp(_aboveFogDensity, 0.028, underwaterMix);
+  waterUniforms.uFogColor.value.copy(scene.fog.color);
+  waterUniforms.uFogDensity.value = scene.fog.density;
+
+  // 水下柔和清澈蓝绿漫射光增强，回到水面自动恢复原晴春/黄昏光照
+  hemiLight.color.lerpColors(_aboveHemiSky, _uwHemiSky, underwaterMix * 0.72);
+  hemiLight.groundColor.lerpColors(_aboveHemiGnd, _uwHemiGnd, underwaterMix * 0.65);
+  hemiLight.intensity = lerp(_aboveHemiInt, _aboveHemiInt + 0.24, underwaterMix);
+  renderer.toneMappingExposure = lerp(_aboveExposure, _aboveExposure + 0.08, underwaterMix);
+
+  uwUniforms.uUnderwaterMix.value = underwaterMix;
+  uwUniforms.uMoodMix.value = moodMix;
+}
 
 function applyMood(m) {
   _tmpSun.lerpVectors(MOOD_SUNNY.sunDir, MOOD_DUSK.sunDir, m).normalize();
@@ -2454,10 +3543,11 @@ function applyMood(m) {
   sunLight.position.copy(_tmpSun).multiplyScalar(68);
   sunLight.color.lerpColors(MOOD_SUNNY.sunCol, MOOD_DUSK.sunCol, m);
   sunLight.intensity = lerp(MOOD_SUNNY.sunInt, MOOD_DUSK.sunInt, m);
+  updateGodRayAngle(_tmpSun);
 
-  hemiLight.color.lerpColors(MOOD_SUNNY.hemiSky, MOOD_DUSK.hemiSky, m);
-  hemiLight.groundColor.lerpColors(MOOD_SUNNY.hemiGnd, MOOD_DUSK.hemiGnd, m);
-  hemiLight.intensity = lerp(MOOD_SUNNY.hemiInt, MOOD_DUSK.hemiInt, m);
+  _aboveHemiSky.lerpColors(MOOD_SUNNY.hemiSky, MOOD_DUSK.hemiSky, m);
+  _aboveHemiGnd.lerpColors(MOOD_SUNNY.hemiGnd, MOOD_DUSK.hemiGnd, m);
+  _aboveHemiInt = lerp(MOOD_SUNNY.hemiInt, MOOD_DUSK.hemiInt, m);
 
   fillLight.color.lerpColors(MOOD_SUNNY.fillCol, MOOD_DUSK.fillCol, m);
   fillLight.intensity = lerp(MOOD_SUNNY.fillInt, MOOD_DUSK.fillInt, m);
@@ -2465,10 +3555,8 @@ function applyMood(m) {
   ambientLight.color.lerpColors(MOOD_SUNNY.ambCol, MOOD_DUSK.ambCol, m);
   ambientLight.intensity = lerp(MOOD_SUNNY.ambInt, MOOD_DUSK.ambInt, m);
 
-  scene.fog.color.lerpColors(MOOD_SUNNY.fogCol, MOOD_DUSK.fogCol, m);
-  scene.fog.density = lerp(MOOD_SUNNY.fogDensity, MOOD_DUSK.fogDensity, m);
-  waterUniforms.uFogColor.value.copy(scene.fog.color);
-  waterUniforms.uFogDensity.value = scene.fog.density;
+  _aboveFogCol.lerpColors(MOOD_SUNNY.fogCol, MOOD_DUSK.fogCol, m);
+  _aboveFogDensity = lerp(MOOD_SUNNY.fogDensity, MOOD_DUSK.fogDensity, m);
 
   skyUniforms.uTop.value.lerpColors(MOOD_SUNNY.skyTop, MOOD_DUSK.skyTop, m);
   skyUniforms.uMid.value.lerpColors(MOOD_SUNNY.skyMid, MOOD_DUSK.skyMid, m);
@@ -2484,9 +3572,11 @@ function applyMood(m) {
   cloudUniforms.uShadowCol.value.lerpColors(MOOD_SUNNY.cloudShadow, MOOD_DUSK.cloudShadow, m);
   cloudUniforms.uBrightCol.value.lerpColors(MOOD_SUNNY.cloudBright, MOOD_DUSK.cloudBright, m);
 
-  renderer.toneMappingExposure = lerp(MOOD_SUNNY.exposure, MOOD_DUSK.exposure, m);
+  _aboveExposure = lerp(MOOD_SUNNY.exposure, MOOD_DUSK.exposure, m);
   bloomPass.strength = lerp(MOOD_SUNNY.bloomStr, MOOD_DUSK.bloomStr, m);
   scene.environmentIntensity = lerp(MOOD_SUNNY.envInt, MOOD_DUSK.envInt, m);
+
+  applyUnderwaterAtmosphere();
 }
 
 function setMood(index, instant = false) {
@@ -3014,7 +4104,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.key === 'h' || e.key === 'H') togglePure();
   if (e.key === 'm' || e.key === 'M') toggleAudio();
-  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+  if (e.key >= '1' && e.key <= '5') goCam(Number(e.key) - 1);
 });
 
 goCam(0, true);
@@ -3030,12 +4120,19 @@ window.__DAFFODILS = {
   get activeCam() { return activeCam; },
   get moodTarget() { return moodTarget; },
   get audioOn() { return audioOn; },
+  get underwaterMix() { return underwaterMix; },
   cameras: CAMERAS.map((c) => c.name),
   textures: TEXTURE_STATUS,
   daffodilCount: dfCount,
   birdCount: soaringBirds.length,
+  fishCount: lakeFish.length,
+  uwGrassCount: uwGrassTotalCount,
+  uwPebbleCount,
+  godRayCount: uwGodRays.length,
   terrainH,
   shoreX,
+  camera,
+  controls,
 };
 
 /* =========================================================================
@@ -3051,6 +4148,36 @@ function animate() {
 
   windUniforms.uTime.value = t;
   skyUniforms.uTime.value = t;
+  uwUniforms.uTime.value = t;
+
+  // 湖底灵动鱼群平滑游弋（环形 / 8 字形中层路径，严防穿出水面或触底）
+  for (let i = 0; i < lakeFish.length; i++) {
+    const f = lakeFish[i];
+    const ang = t * f.speed + f.phase;
+    let fx, fz, vx, vz;
+    if (f.fig8) {
+      fx = f.cx + Math.sin(ang) * f.rx;
+      fz = f.cz + Math.sin(ang * 2.0) * f.rz * 0.52;
+      vx = Math.cos(ang) * f.rx * f.speed;
+      vz = Math.cos(ang * 2.0) * f.rz * 1.04 * f.speed;
+    } else {
+      fx = f.cx + Math.cos(ang) * f.rx;
+      fz = f.cz + Math.sin(ang) * f.rz;
+      vx = -Math.sin(ang) * f.rx * f.speed;
+      vz = Math.cos(ang) * f.rz * f.speed;
+    }
+    const bedY = terrainH(fx, fz);
+    const minY = bedY + 0.52;
+    const maxY = WATER_Y - 0.48;
+    const rawY = f.depthPref + Math.sin(t * f.bobFreq + f.phase * 1.7) * f.bobAmp;
+    const fy = minY < maxY ? clamp(rawY, minY, maxY) : (bedY + WATER_Y) * 0.5;
+    const vy = Math.cos(t * f.bobFreq + f.phase * 1.7) * f.bobAmp * f.bobFreq;
+    f.mesh.position.set(fx, fy, fz);
+    const hSpeed = Math.hypot(vx, vz) + 1e-4;
+    f.mesh.rotation.y = Math.atan2(vx, vz);
+    f.mesh.rotation.x = clamp(-vy / hSpeed * 0.45, -0.22, 0.22);
+    f.mesh.rotation.z = clamp(Math.sin(ang) * 0.14, -0.18, 0.18);
+  }
 
   // 白云缓慢漂浮于湖区山谷之上
   for (let i = 0; i < driftingClouds.length; i++) {
@@ -3093,11 +4220,31 @@ function animate() {
     if (p >= 1) camAnim = null;
   }
 
-  // 防止相机穿入地面或湖面下方
-  const minCamY = Math.max(terrainH(camera.position.x, camera.position.z) + 0.55, WATER_Y + 0.48);
-  if (camera.position.y < minCamY) camera.position.y = minCamY;
+  // 动态检测相机是否位于水面之下，平滑切换清澈蓝绿色水下雾效与仰望仰角
+  const targetUw = sstep(0.06, -0.14, camera.position.y);
+  if (Math.abs(underwaterMix - targetUw) > 0.0005) {
+    underwaterMix += (targetUw - underwaterMix) * Math.min(1, dt * 7.5);
+    applyUnderwaterAtmosphere();
+  }
+  controls.maxPolarAngle = lerp(Math.PI * 0.488, Math.PI * 0.82, sstep(0.65, -0.15, camera.position.y));
 
   controls.update();
+
+  // 在 OrbitControls 更新之后执行周边地形包络防穿模校验，彻底杜绝贴近湖底或岸坡仰望时穿入沙床下方
+  const cx = camera.position.x, cz = camera.position.z;
+  const localBed = Math.max(
+    terrainH(cx, cz),
+    terrainH(cx + 0.55, cz),
+    terrainH(cx - 0.55, cz),
+    terrainH(cx, cz + 0.55),
+    terrainH(cx, cz - 0.55)
+  );
+  const minCamY = localBed + 0.52;
+  if (camera.position.y < minCamY) {
+    camera.position.y = minCamY;
+    camera.lookAt(controls.target);
+  }
+
   composer.render();
 
   if (firstFrame) {
