@@ -353,7 +353,7 @@ const scene = new THREE.Scene();
 // 淡青长安晨岚大气雾：远方唐瓦坊墙与终南远山自然隐入天际，杜绝黑布孤岛
 scene.fog = new THREE.FogExp2(0xd9e5e7, 0.0023);
 
-const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.14, 1100);
+const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.3, 1100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.068;
@@ -1300,19 +1300,24 @@ function buildLectureHall() {
   const hall = new THREE.Group();
   const cz = -10.5;
 
-  // 1) 端正稳重的唐式青石台基（深埋入地 y = -0.35..HALL_Y，绝不悬空）
-  const podH = HALL_Y + 0.35;
+  // 1) 端正稳重的唐式青石台基（深埋入地 y = -0.35..HALL_Y-0.16，顶面承接压边盖板避免共面闪烁）
+  const podH = HALL_Y - 0.16 + 0.35;
   const podGeo = new THREE.BoxGeometry(19.6, podH, 11.0);
   applyVerticalAO(podGeo, -podH * 0.5, podH * 0.5, 0.80);
   const podMat = podiumStoneMat.clone();
   podMat.vertexColors = true;
   const podium = new THREE.Mesh(podGeo, podMat);
-  podium.position.set(0, HALL_Y - podH * 0.5, cz);
+  podium.position.set(0, HALL_Y - 0.16 - podH * 0.5, cz);
   podium.castShadow = true; podium.receiveShadow = true;
   hall.add(podium);
 
-  // 台基顶部一圈青石压边线脚（须弥座束腰韵味）
-  const trimTop = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.16, 11.4), stepStoneMat);
+  // 台基顶部一圈青石压边线脚（y = HALL_Y-0.16..HALL_Y，须弥座束腰韵味）
+  const trimTopMat = stepStoneMat.clone();
+  trimTopMat.polygonOffset = true;
+  trimTopMat.polygonOffsetFactor = -1;
+  trimTopMat.polygonOffsetUnits = -1;
+  STONE_MATS.push({ mat: trimTopMat, rep: [3.0, 2.0], rough: 0.86 });
+  const trimTop = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.16, 11.4), trimTopMat);
   trimTop.position.set(0, HALL_Y - 0.08, cz);
   trimTop.receiveShadow = true;
   hall.add(trimTop);
