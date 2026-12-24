@@ -1185,7 +1185,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 25 境</span>
+          <span id="badge-count-text">已收录 26 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1674,6 +1674,21 @@
           href: "works/shizuo.html",
           ready: true,
           artwork: "shizuo"
+        },
+        {
+          id: "shisishu",
+          hallNo: "第贰拾陆境",
+          seal: "思",
+          title: "谏太宗十思疏",
+          author: "魏徵",
+          dynasty: "唐代 · 奏疏",
+          category: "盛唐气象",
+          verse: "求木之长者，必固其根本；欲流之远者，必浚其泉源",
+          desc: "固本浚源 · 盛唐丹墀大殿、盘根古柏、石泉御渠、载舟御舟与君臣直谏之境",
+          tags: ["贞观全景", "固本浚源", "载舟覆舟", "君臣直谏"],
+          href: "works/shisishu.html",
+          ready: true,
+          artwork: "shisishu"
         }
       ];
 
@@ -2820,6 +2835,63 @@
                 "</g>" +
                 /* 远空春燕剪影 */
                 '<path d="M276 58 Q284 52 292 58 Q300 52 308 58" fill="none" stroke="#f5e6cc" stroke-width="1.3" stroke-opacity="0.78"/>' +
+              "</svg>"
+            );
+
+          case "shisishu":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#294660"/>' +
+                    '<stop offset="52%" stop-color="#5d7e92"/>' +
+                    '<stop offset="100%" stop-color="#1d353e"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sun-' + uid + '" cx="24%" cy="26%" r="44%">' +
+                    '<stop offset="0%" stop-color="#fff0cc" stop-opacity="0.62"/>' +
+                    '<stop offset="48%" stop-color="#dfba84" stop-opacity="0.18"/>' +
+                    '<stop offset="100%" stop-color="#294660" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="pond-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#3a686e"/>' +
+                    '<stop offset="100%" stop-color="#18323a"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                /* 终南远山层次 */
+                '<path d="M0 118 Q84 82 170 104 Q268 72 362 96 Q424 84 480 108 L480 154 L0 154 Z" fill="#425d6b" opacity="0.68"/>' +
+                '<path d="M0 132 Q112 104 218 122 Q326 98 480 124 L480 162 L0 162 Z" fill="#314a56" opacity="0.82"/>' +
+                /* 盛唐大殿深远重檐与丹墀高台 */
+                '<path d="M136 96 Q240 62 344 96 L354 103 L126 103 Z" fill="#2b3844" stroke="#d8b67a" stroke-opacity="0.48" stroke-width="1"/>' +
+                '<rect x="164" y="103" width="152" height="32" fill="#e2d6c0" opacity="0.82"/>' +
+                '<g fill="#8c3228">' +
+                  '<rect x="172" y="103" width="6" height="32"/><rect x="206" y="103" width="6" height="32"/>' +
+                  '<rect x="268" y="103" width="6" height="32"/><rect x="302" y="103" width="6" height="32"/>' +
+                "</g>" +
+                '<rect x="122" y="135" width="236" height="22" fill="#8f989c" stroke="#d9d6cc" stroke-opacity="0.45" stroke-width="1"/>' +
+                /* 左侧「固其根本」参天古柏与盘错粗壮根系 */
+                '<path d="M84 156 Q80 122 88 94 Q94 74 86 58" fill="none" stroke="#4d3d2f" stroke-width="11" stroke-linecap="round"/>' +
+                '<path d="M82 150 Q62 156 48 164 M84 152 Q72 162 66 170 M88 152 Q104 158 118 166 M86 148 Q98 162 102 170" fill="none" stroke="#5a4736" stroke-width="4.2" stroke-linecap="round"/>' +
+                '<g fill="#3a6342" opacity="0.92">' +
+                  '<ellipse cx="78" cy="64" rx="44" ry="20"/><ellipse cx="106" cy="76" rx="34" ry="16"/>' +
+                  '<ellipse cx="56" cy="80" rx="30" ry="15"/><ellipse cx="88" cy="52" rx="28" ry="13"/>' +
+                "</g>" +
+                /* 右侧「浚其泉源」叠石山崖与清泉跌水 */
+                '<path d="M364 154 L388 106 L422 98 L452 114 L480 154 Z" fill="#5e6968"/>' +
+                '<path d="M404 114 Q396 132 390 156 Q378 168 358 176" fill="none" stroke="#c8ecf4" stroke-width="5.5" stroke-linecap="round" opacity="0.88"/>' +
+                '<ellipse cx="362" cy="176" rx="18" ry="4.5" fill="#e6f7fc" opacity="0.52"/>' +
+                /* 前景太液池与「载舟覆舟」唐代雕木御舟 */
+                '<rect x="0" y="157" width="480" height="63" fill="url(#pond-' + uid + ')"/>' +
+                '<g stroke="#a8d2dc" stroke-opacity="0.34" stroke-width="1.1" fill="none">' +
+                  '<path d="M30 182 Q102 177 174 182"/><path d="M210 198 Q298 192 386 198"/><path d="M312 176 Q372 172 436 176"/>' +
+                "</g>" +
+                /* 唐代画舫御舟剪影 */
+                '<path d="M222 184 Q276 198 334 182 L322 194 Q276 202 232 193 Z" fill="#6b3828" stroke="#d8a862" stroke-width="0.9"/>' +
+                '<rect x="256" y="168" width="44" height="16" fill="#8f3628" opacity="0.88"/>' +
+                '<path d="M248 169 Q278 156 308 169 Z" fill="#3a4a56" stroke="#e4c278" stroke-width="1"/>' +
+                /* 远空飞鸟 */
+                '<path d="M188 46 Q195 41 202 46 Q209 41 216 46 M318 54 Q324 50 330 54 Q336 50 342 54" fill="none" stroke="#f0e8d8" stroke-width="1.2" stroke-opacity="0.72"/>' +
               "</svg>"
             );
 
