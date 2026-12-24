@@ -1629,6 +1629,21 @@
           href: "works/baorenanshu.html",
           ready: true,
           artwork: "baorenanshu"
+        },
+        {
+          id: "dasimajianyishu",
+          hallNo: "第贰拾叁境",
+          seal: "义",
+          title: "答司马谏议书",
+          author: "王安石",
+          dynasty: "北宋 · 书信政论文",
+          category: "宋代哲思",
+          verse: "度义而后动，是而不见可悔故也",
+          desc: "孤直变法 · 北宋政事堂书斋、案头手札卷宗、寒窗劲松与孤灯论政之境",
+          tags: ["政堂全景", "新法卷宗", "寒窗劲松", "执笔答书"],
+          href: "works/dasimajianyishu.html",
+          ready: true,
+          artwork: "dasimajianyishu"
         }
       ];
 
@@ -2718,6 +2733,72 @@
                   '<circle cx="318" cy="146" r="6"/><circle cx="330" cy="146" r="6"/><circle cx="324" cy="136" r="6"/>' +
                 "</g>" +
                 '<path d="M294 134 Q288 118 298 104 Q306 90 296 76" fill="none" stroke="#c8d4e0" stroke-opacity="0.32" stroke-width="1.4" stroke-linecap="round"/>' +
+              "</svg>"
+            );
+
+          case "dasimajianyishu":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#101c2c"/>' +
+                    '<stop offset="56%" stop-color="#1d2f44"/>' +
+                    '<stop offset="100%" stop-color="#0d141d"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="candle-' + uid + '" cx="64%" cy="56%" r="40%">' +
+                    '<stop offset="0%" stop-color="#ffc26c" stop-opacity="0.62"/>' +
+                    '<stop offset="44%" stop-color="#d48036" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#0d141d" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="84%" cy="22%" r="30%">' +
+                    '<stop offset="0%" stop-color="#d6e8ff" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#101c2c" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#candle-' + uid + ')"/>' +
+                /* 汴京寒夜冷月与窗外孤松修竹 */
+                '<circle cx="404" cy="46" r="14" fill="#ebf3ff" opacity="0.88"/>' +
+                '<path d="M356 150 Q358 112 346 84 M352 106 Q328 96 312 90 M348 92 Q376 82 396 76" fill="none" stroke="#364a52" stroke-width="3" stroke-linecap="round"/>' +
+                '<g stroke="#4a6c5a" stroke-width="1.8" stroke-linecap="round" opacity="0.85">' +
+                  '<line x1="418" y1="154" x2="412" y2="62"/><line x1="434" y1="154" x2="430" y2="72"/>' +
+                  '<path d="M414 88 L398 96 M415 104 L430 98 M431 94 L446 88" stroke-width="1.2"/>' +
+                "</g>" +
+                /* 宋式直棂与冰裂纹落地长窗框 */
+                '<g stroke="#8097ad" stroke-opacity="0.32" stroke-width="1.1" fill="none">' +
+                  '<rect x="296" y="34" width="144" height="114"/>' +
+                  '<line x1="296" y1="70" x2="440" y2="70"/>' +
+                  '<line x1="320" y1="70" x2="320" y2="148"/><line x1="344" y1="70" x2="344" y2="148"/>' +
+                  '<line x1="368" y1="70" x2="368" y2="148"/><line x1="392" y1="70" x2="392" y2="148"/>' +
+                  '<line x1="416" y1="70" x2="416" y2="148"/>' +
+                  '<path d="M312 34 L336 52 L364 42 L390 58 L422 34 M336 52 L328 70 M390 58 L404 70"/>' +
+                "</g>" +
+                /* 宋式深褐楠木长条书案 */
+                '<rect x="64" y="152" width="276" height="13" rx="2" fill="#2c2019" stroke="#7d5c44" stroke-width="1.1"/>' +
+                '<rect x="84" y="165" width="11" height="46" fill="#211813"/><rect x="310" y="165" width="11" height="46" fill="#211813"/>' +
+                /* 案左：系着朱红丝带的新法卷宗摞与青瓷熏炉轻烟 */
+                '<g>' +
+                  '<rect x="92" y="142" width="54" height="10" rx="1" fill="#d9ceb8" stroke="#6d5d47" stroke-width="0.8"/>' +
+                  '<rect x="95" y="133" width="50" height="9" rx="1" fill="#e5dcc8" stroke="#6d5d47" stroke-width="0.8"/>' +
+                  '<rect x="116" y="133" width="6" height="19" fill="#a83228"/>' +
+                  '<path d="M78 138 Q72 122 80 108 Q86 94 78 80" fill="none" stroke="#c8d8e4" stroke-opacity="0.34" stroke-width="1.3" stroke-linecap="round"/>' +
+                  '<ellipse cx="78" cy="147" rx="9" ry="5" fill="#6f8d84" stroke="#9ab8ae" stroke-width="0.8"/>' +
+                "</g>" +
+                /* 案中：素白宣纸手札《答司马谏议书》与朱丝栏竖行墨迹 */
+                '<rect x="164" y="140" width="96" height="12" rx="1" fill="#efe6d2" stroke="#9e7f5a" stroke-width="0.8"/>' +
+                '<g stroke="#9e3b30" stroke-opacity="0.38" stroke-width="0.8">' +
+                  '<line x1="178" y1="141" x2="178" y2="151"/><line x1="192" y1="141" x2="192" y2="151"/>' +
+                  '<line x1="206" y1="141" x2="206" y2="151"/><line x1="220" y1="141" x2="220" y2="151"/>' +
+                  '<line x1="234" y1="141" x2="234" y2="151"/><line x1="248" y1="141" x2="248" y2="151"/>' +
+                "</g>" +
+                /* 案右：高脚宋式铜烛台与暖金孤灯火苗 */
+                '<ellipse cx="292" cy="150" rx="14" ry="4" fill="#6e644c" stroke="#a6966e" stroke-width="0.8"/>' +
+                '<rect x="290" y="122" width="4" height="28" fill="#7d7154"/>' +
+                '<ellipse cx="292" cy="122" rx="10" ry="3" fill="#8c7d5c"/>' +
+                '<rect x="289" y="108" width="6" height="14" rx="1" fill="#f3e8d0"/>' +
+                '<path d="M292 107 Q287 96 292 86 Q297 96 292 107 Z" fill="#ffe49c"/>' +
+                '<circle cx="292" cy="98" r="16" fill="#ffb34c" opacity="0.34"/>' +
               "</svg>"
             );
 
