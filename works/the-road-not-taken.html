@@ -294,20 +294,29 @@
   }
   #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
 
+  .back-short { display: none; }
   /* 手机端自适应底部抽屉与紧凑 HUD */
   @media (max-width: 720px) {
-    #topbar { padding: 10px 12px 10px; gap: 8px; }
-    #title h1 { font-size: 13.8px; }
+    #topbar {
+      padding: max(8px, env(safe-area-inset-top)) 10px 10px;
+      flex-wrap: wrap;
+      row-gap: 7px;
+      column-gap: 8px;
+    }
+    .top-left { flex: 1 1 100%; gap: 8px; }
+    .top-actions { flex: 1 1 100%; justify-content: flex-end; gap: 6px; }
+    .back-full { display: none; }
+    .back-short { display: inline; }
+    #title h1 { font-size: 13.2px; }
     #title span { display: none; }
-    .top-actions { gap: 5px; }
-    .btn { font-size: 11.4px; padding: 6px 10px; letter-spacing: 0.04em; }
+    .btn { font-size: 11.4px; padding: 5.5px 10px; letter-spacing: 0.04em; }
     #quote { padding: 6px 12px; }
     #quote .en { font-size: 11.5px; }
     #quote .zh { font-size: 10.6px; }
     .cam-bar { gap: 5px; padding: 4px 5px; }
     #study-card {
       top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none;
-      max-height: 66vh; border-radius: 18px 18px 0 0; z-index: 36;
+      max-height: 64vh; border-radius: 18px 18px 0 0; z-index: 36;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .study-handle { display: block; }
@@ -335,7 +344,7 @@
 
 <header id="topbar" class="hud">
   <div class="top-left">
-    <a class="btn" href="../index.html">← 返回博物馆首页</a>
+    <a class="btn" href="../index.html"><span class="back-full">← 返回博物馆首页</span><span class="back-short">← 首页</span></a>
     <div id="title">
       <h1>The Road Not Taken · Robert Frost</h1>
       <span>未选择的路 · 新英格兰金秋黄林分岔小径</span>
@@ -498,7 +507,7 @@ controls.dampingFactor = 0.068;
 controls.maxPolarAngle = Math.PI * 0.62;
 controls.minPolarAngle = 0.06;
 controls.minDistance = 2.2;
-controls.maxDistance = 54.0;
+controls.maxDistance = 68.0;
 controls.rotateSpeed = 0.72;
 controls.zoomSpeed = 0.88;
 controls.panSpeed = 0.62;
@@ -939,45 +948,78 @@ const TEX_MOSS_GRASS = makeCanvasTex(512, 512, (g, w, h) => {
   }
 }, [18, 18], true);
 
-// 4) 粗糙深裂糖枫树皮 PBR
-const TEX_MAPLE_BARK = makeCanvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#655646';
+// 4) 高清粗糙深裂糖枫树皮 PBR（1024px 有机纵沟与细腻苔斑，近看无像素块）
+const TEX_MAPLE_BARK = makeCanvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#685948';
   g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 480; i++) {
-    const x = rnd() * w, y = rnd() * h;
-    const bw = 2 + rnd() * 8, bh = 38 + rnd() * 128;
-    const r = rnd();
-    g.fillStyle = r < 0.36 ? 'rgba(64,52,42,0.52)' : r < 0.78 ? 'rgba(124,108,90,0.42)' : 'rgba(96,108,74,0.28)';
-    g.fillRect(x, y, bw, bh);
+  // 柔和纵向宽纹理带
+  for (let i = 0; i < 220; i++) {
+    const x = rnd() * w;
+    const bw = 6 + rnd() * 22;
+    const gr = g.createLinearGradient(x - bw, 0, x + bw, 0);
+    const tone = rnd() < 0.5 ? 'rgba(92,78,62,' : 'rgba(128,112,92,';
+    gr.addColorStop(0, tone + '0)');
+    gr.addColorStop(0.5, tone + '0.32)');
+    gr.addColorStop(1, tone + '0)');
+    g.fillStyle = gr;
+    g.fillRect(x - bw, 0, bw * 2, h);
   }
-  for (let i = 0; i < 85; i++) {
-    g.fillStyle = 'rgba(116,132,88,0.24)';
-    g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 7 + rnd() * 16, 12 + rnd() * 32, 0, 0, Math.PI * 2); g.fill();
+  // 连续弯曲的深浅纵裂树皮沟壑（避免生硬方块感）
+  g.lineCap = 'round';
+  for (let i = 0; i < 640; i++) {
+    const x0 = rnd() * w, y0 = rnd() * h;
+    const len = 70 + rnd() * 240;
+    const bend = (rnd() - 0.5) * 18;
+    const dark = rnd() < 0.48;
+    g.strokeStyle = dark ? 'rgba(54,44,35,0.46)' : 'rgba(136,120,100,0.34)';
+    g.lineWidth = 1.2 + rnd() * 3.8;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(x0 + bend, y0 + len * 0.5, x0 + (rnd() - 0.5) * 10, y0 + len);
+    g.stroke();
   }
-}, [2.2, 4.0], true);
-const MAPLE_BARK_PBR = derivePBRMaps(TEX_MAPLE_BARK.canvas, [2.2, 4.0], 0.86, 0.96, 384);
+  // 细腻树皮纤维颗粒与淡青地衣斑点
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = rnd() < 0.55 ? 'rgba(66,54,42,0.28)' : 'rgba(148,134,114,0.22)';
+    g.fillRect(rnd() * w, rnd() * h, 1.5 + rnd() * 2.5, 6 + rnd() * 18);
+  }
+  for (let i = 0; i < 110; i++) {
+    const rx = rnd() * w, ry = rnd() * h, rr = 8 + rnd() * 26;
+    const mg = g.createRadialGradient(rx, ry, 2, rx, ry, rr);
+    mg.addColorStop(0, 'rgba(116,134,86,0.26)');
+    mg.addColorStop(1, 'rgba(116,134,86,0)');
+    g.fillStyle = mg;
+    g.beginPath(); g.arc(rx, ry, rr, 0, Math.PI * 2); g.fill();
+  }
+}, [2.8, 5.2], true);
+const MAPLE_BARK_PBR = derivePBRMaps(TEX_MAPLE_BARK.canvas, [2.8, 5.2], 0.86, 0.96, 512);
 
-// 5) 新英格兰白桦树皮 PBR（奶油象牙白 + 横向深褐皮孔 + 暖肉桂剥皮纹）
-const TEX_BIRCH_BARK = makeCanvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#e5dfd1';
+// 5) 高清新英格兰白桦树皮 PBR（1024px 奶油象牙白 + 纤细横向皮孔 + 暖肉桂剥皮纹）
+const TEX_BIRCH_BARK = makeCanvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#e7e1d3';
   g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 120; i++) {
-    g.fillStyle = rnd() < 0.65 ? 'rgba(202,192,174,0.34)' : 'rgba(182,144,104,0.24)';
-    g.fillRect(0, rnd() * h, w, 3 + rnd() * 12);
+  for (let i = 0; i < 200; i++) {
+    const y = rnd() * h, bh = 4 + rnd() * 18;
+    g.fillStyle = rnd() < 0.65 ? 'rgba(206,196,178,0.30)' : 'rgba(186,148,108,0.22)';
+    g.fillRect(0, y, w, bh);
   }
-  // 横向黑褐色皮孔与剥裂节疤
-  for (let i = 0; i < 380; i++) {
+  g.lineCap = 'round';
+  for (let i = 0; i < 720; i++) {
+    const x = rnd() * w, y = rnd() * h, len = 14 + rnd() * 68;
+    g.strokeStyle = rnd() < 0.68 ? 'rgba(66,56,46,0.68)' : 'rgba(122,98,74,0.44)';
+    g.lineWidth = 1.4 + rnd() * 3.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + len * 0.5, y + (rnd() - 0.5) * 4, x + len, y + (rnd() - 0.5) * 3);
+    g.stroke();
+  }
+  for (let i = 0; i < 36; i++) {
     const x = rnd() * w, y = rnd() * h;
-    g.fillStyle = rnd() < 0.68 ? 'rgba(68,58,48,0.72)' : 'rgba(118,96,74,0.48)';
-    g.fillRect(x, y, 10 + rnd() * 44, 1.6 + rnd() * 3.4);
+    g.fillStyle = 'rgba(70,60,50,0.58)';
+    g.beginPath(); g.moveTo(x - 24, y); g.quadraticCurveTo(x, y - 12, x + 24, y); g.quadraticCurveTo(x, y + 8, x - 24, y); g.fill();
   }
-  for (let i = 0; i < 24; i++) {
-    const x = rnd() * w, y = rnd() * h;
-    g.fillStyle = 'rgba(72,62,52,0.62)';
-    g.beginPath(); g.moveTo(x - 16, y); g.quadraticCurveTo(x, y - 9, x + 16, y); g.quadraticCurveTo(x, y + 6, x - 16, y); g.fill();
-  }
-}, [1.8, 4.6], true);
-const BIRCH_BARK_PBR = derivePBRMaps(TEX_BIRCH_BARK.canvas, [1.8, 4.6], 0.82, 0.93, 384);
+}, [2.2, 5.2], true);
+const BIRCH_BARK_PBR = derivePBRMaps(TEX_BIRCH_BARK.canvas, [2.2, 5.2], 0.82, 0.93, 512);
 
 // 6) 风化苔藓古木桩与林间苔石 PBR
 const TEX_WOOD_POST = makeCanvasTex(384, 384, (g, w, h) => {
@@ -1335,12 +1377,15 @@ function buildTreeArchetype(species, seedVal) {
     mid2.z += (rnd() - 0.5) * len * 0.20;
 
     const tip = origin.clone().addScaledVector(dir, len);
-    tip.x += (rnd() - 0.5) * len * 0.15;
-    tip.z += (rnd() - 0.5) * len * 0.15;
+    tip.x += (rnd() - 0.5) * len * 0.14;
+    tip.z += (rnd() - 0.5) * len * 0.14;
 
-    const endR = rad * (depth === 0 ? 0.62 : 0.56);
-    const rSeg = depth === 0 ? 10 : (depth === 1 ? 6 : 5);
-    parts.push(makeTaperedBranchGeo([origin, mid1, mid2, tip], rad, endR, rSeg, depth === 0));
+    // 末端柔和收尖封口并使子枝深嵌母枝轴心，彻底消除任何分叉平口或台阶感
+    const endR = rad * (depth === 0 ? 0.68 : 0.60);
+    const tipDir = tip.clone().sub(mid2).normalize();
+    const extendedTip = tip.clone().addScaledVector(tipDir, endR * 0.45);
+    const rSeg = depth === 0 ? 12 : (depth === 1 ? 8 : 6);
+    parts.push(makeTaperedBranchGeo([origin, mid1, mid2, extendedTip], rad, depth >= maxDepth ? endR * 0.32 : endR * 0.62, rSeg, depth === 0));
 
     if (depth >= maxDepth) {
       const nCl = isMaple ? 5 : 4;
@@ -1348,20 +1393,20 @@ function buildTreeArchetype(species, seedVal) {
         anchors.push({
           pos: tip.clone().add(V3((rnd() - 0.5) * 1.9, (rnd() - 0.24) * 1.45, (rnd() - 0.5) * 1.9)),
           sc: isMaple ? (1.28 + rnd() * 0.76) : (1.02 + rnd() * 0.58),
-          hFrac: clamp(tip.y / (isMaple ? 12.2 : 13.4), 0.18, 1.0),
+          hFrac: clamp(tip.y / (isMaple ? 12.6 : 13.8), 0.18, 1.0),
         });
       }
       return;
     }
 
     if (depth >= 1) {
-      const inner = isMaple ? 2 : 2;
+      const inner = 2;
       for (let k = 0; k < inner; k++) {
         const anc = k === 0 ? mid2 : tip;
         anchors.push({
-          pos: anc.clone().add(V3((rnd() - 0.5) * 1.6, 0.2 + rnd() * 1.1, (rnd() - 0.5) * 1.6)),
-          sc: isMaple ? (1.24 + rnd() * 0.62) : (0.98 + rnd() * 0.52),
-          hFrac: clamp((anc.y + 0.6) / (isMaple ? 12.2 : 13.4), 0.22, 1.0),
+          pos: anc.clone().add(V3((rnd() - 0.5) * 1.55, 0.25 + rnd() * 1.05, (rnd() - 0.5) * 1.55)),
+          sc: isMaple ? (1.22 + rnd() * 0.58) : (0.96 + rnd() * 0.50),
+          hFrac: clamp((anc.y + 0.6) / (isMaple ? 12.6 : 13.8), 0.22, 1.0),
         });
       }
     }
@@ -1370,25 +1415,28 @@ function buildTreeArchetype(species, seedVal) {
     const baseAz = rnd() * Math.PI * 2;
     for (let c = 0; c < children; c++) {
       const isLeader = depth === 0 && c === 0;
-      const az = baseAz + (c / children) * Math.PI * 2 + (rnd() - 0.5) * 0.55;
+      const az = baseAz + (c / children) * Math.PI * 2 + (rnd() - 0.5) * 0.52;
       const spread = isLeader
-        ? 0.16 + rnd() * 0.12
+        ? 0.14 + rnd() * 0.12
         : isMaple
-          ? (depth === 0 ? 0.50 + rnd() * 0.24 : 0.44 + rnd() * 0.28)
-          : (depth === 0 ? 0.32 + rnd() * 0.20 : 0.36 + rnd() * 0.24);
+          ? (depth === 0 ? 0.46 + rnd() * 0.22 : 0.42 + rnd() * 0.26)
+          : (depth === 0 ? 0.30 + rnd() * 0.18 : 0.34 + rnd() * 0.22);
       const cDir = dir.clone().lerp(V3(Math.cos(az), 0, Math.sin(az)), spread);
-      cDir.y = clamp(cDir.y + (isLeader ? 0.44 : (isMaple ? 0.22 : 0.30)), 0.20, 0.96);
+      cDir.y = clamp(cDir.y + (isLeader ? 0.46 : (isMaple ? 0.26 : 0.32)), 0.24, 0.96);
       cDir.normalize();
-      const spawn = (depth === 0 && c === 1) ? mid2.clone() : tip.clone();
-      const lSc = isLeader ? (0.86 + rnd() * 0.12) : (0.64 + rnd() * 0.20);
-      grow(spawn, cDir, len * lSc, endR * (isLeader ? 0.90 : 0.80), depth + 1, maxDepth);
+      // 所有一级主枝均自树冠分叉顶点顺畅辐射生发并深嵌母枝轴心，避免中段生硬外凸台阶
+      const embedDist = Math.max(0.24, endR * 1.25);
+      const spawn = tip.clone().addScaledVector(tipDir, -embedDist);
+      const lSc = isLeader ? (0.86 + rnd() * 0.12) : (0.64 + rnd() * 0.18);
+      const childR = endR * (isLeader ? 0.88 : 0.78);
+      grow(spawn, cDir, len * lSc, childR, depth + 1, maxDepth);
     }
   }
 
-  const trunkStart = V3(0, -0.62, 0);
-  const trunkDir = V3((rnd() - 0.5) * 0.12, 1.0, (rnd() - 0.5) * 0.12).normalize();
-  const trunkLen = isMaple ? (4.4 + rnd() * 0.7) : (5.3 + rnd() * 0.8);
-  const trunkRad = isMaple ? 0.38 : 0.21;
+  const trunkStart = V3(0, -0.68, 0);
+  const trunkDir = V3((rnd() - 0.5) * 0.10, 1.0, (rnd() - 0.5) * 0.10).normalize();
+  const trunkLen = isMaple ? (4.9 + rnd() * 0.65) : (5.5 + rnd() * 0.75);
+  const trunkRad = isMaple ? 0.37 : 0.21;
   grow(trunkStart, trunkDir, trunkLen, trunkRad, 0, 2);
 
   // 白桦偶发双干并生，增强新英格兰林间自然韵律
@@ -1430,11 +1478,17 @@ const TREE_LIST = [];
 const TREE_OCCUPIED = [];
 
 function canPlaceTree(x, z, minRoadGap, minTreeGap) {
-  // 留出前景「岔路全景」开阔入口视廊，避免树干遮挡首帧视线
-  if (z > 6.2 && z < 23.0 && Math.abs(x - trunkPathX(z)) < 3.4) return false;
+  // 保护四大核心镜头的开阔取景视廊，彻底避免树干或树冠贴近镜头穿模遮挡
+  if (z > 4.5 && z < 32.0 && Math.abs(x - trunkPathX(z)) < 5.0) return false;
+  if (z > -4.2 && z < 6.5 && Math.abs(x) < 4.0) return false;
+  // 保护「暮林远眺」高点俯瞰空域（x=-1.8, z=28.0 及前方俯瞰视锥）
+  if (Math.hypot(x + 1.8, z - 28.0) < 11.5) return false;
+  if (z > 14.0 && z < 34.0 && Math.abs(x + 1.2) < 6.8) return false;
+  // 保护「幽径探微」近中景右侧幽径视廊
+  if (z > -16.0 && z < 3.0 && Math.abs(x - rightPathX(z)) < 3.2) return false;
   const p = samplePaths(x, z);
   if (p.minRoadDist < minRoadGap) return false;
-  if (p.forkMask > 0.12) return false;
+  if (p.forkMask > 0.10) return false;
   for (let i = 0; i < TREE_OCCUPIED.length; i++) {
     const o = TREE_OCCUPIED[i];
     if (Math.hypot(x - o.x, z - o.z) < minTreeGap + o.r) return false;
@@ -1445,39 +1499,39 @@ function canPlaceTree(x, z, minRoadGap, minTreeGap) {
 function addTreeSpec(x, z, archIdx, scale, toneType = 0, rotY = null) {
   const y = terrainH(x, z);
   const ry = rotY !== null ? rotY : rnd() * Math.PI * 2;
-  const leanX = (rnd() - 0.5) * 0.09;
-  const leanZ = (rnd() - 0.5) * 0.09;
+  const leanX = (rnd() - 0.5) * 0.08;
+  const leanZ = (rnd() - 0.5) * 0.08;
   TREE_LIST.push({ x, y, z, archIdx, scale, ry, leanX, leanZ, toneType });
   TREE_OCCUPIED.push({ x, z, r: 1.55 * scale });
 }
 
 seed(19152);
-// 精选构图主角树：环抱中央岔路、树丘楔顶及左右小径弯道
+// 精选构图主角树：环抱中央岔路、树丘楔顶及左右小径弯道（精准预留四大镜头视廊）
 const HERO_TREES = [
-  // 中央两条分岔小径之间的树丘核心（高大糖枫 + 优雅白桦）
-  { x: -0.15, z: -4.8,  arch: 0, sc: 1.18, tone: 0 }, // 金黄主糖枫
-  { x:  1.15, z: -10.8, arch: 2, sc: 1.12, tone: 3 }, // 中央丘银桦
-  { x: -2.20, z: -14.2, arch: 1, sc: 1.16, tone: 1 }, // 琥珀橙枫树
-  { x:  0.65, z: -19.2, arch: 0, sc: 1.14, tone: 2 }, // 绯红秋枫
-  // 前景主径左右护道大树（框景形成金色拱廊）
-  { x: -4.2,  z: 11.4,  arch: 1, sc: 1.24, tone: 0 },
-  { x:  4.5,  z: 10.6,  arch: 2, sc: 1.16, tone: 3 },
-  { x: -4.8,  z: 4.8,   arch: 0, sc: 1.28, tone: 1 },
-  { x:  4.9,  z: 4.2,   arch: 1, sc: 1.22, tone: 0 },
-  { x: -6.4,  z: 17.5,  arch: 3, sc: 1.18, tone: 3 },
-  { x:  5.8,  z: 16.8,  arch: 0, sc: 1.20, tone: 2 },
+  // 中央两条分岔小径之间的树丘核心（退后至 z=-6.4 让出明亮 Y 字岔路口与苔藓木桩）
+  { x: -0.25, z: -6.6,  arch: 0, sc: 1.22, tone: 0 }, // 金黄主糖枫
+  { x:  1.45, z: -12.4, arch: 2, sc: 1.14, tone: 3 }, // 中央丘银桦
+  { x: -2.40, z: -15.8, arch: 1, sc: 1.18, tone: 1 }, // 琥珀橙枫树
+  { x:  0.85, z: -20.8, arch: 0, sc: 1.16, tone: 2 }, // 绯红秋枫
+  // 前景主径左右护道大树（框景形成金色穹廊，且不侵入「林荫仰望」近镜）
+  { x: -5.4,  z: 11.4,  arch: 1, sc: 1.22, tone: 0 },
+  { x:  5.6,  z: 10.8,  arch: 2, sc: 1.16, tone: 3 },
+  { x: -6.2,  z: 4.8,   arch: 0, sc: 1.24, tone: 1 },
+  { x:  6.4,  z: 4.2,   arch: 1, sc: 1.20, tone: 0 },
+  { x: -9.8,  z: 17.8,  arch: 3, sc: 1.12, tone: 3 },
+  { x:  8.4,  z: 17.2,  arch: 0, sc: 1.14, tone: 2 },
   // 左侧宽阔小径外沿
-  { x: -6.2,  z: -2.6,  arch: 2, sc: 1.14, tone: 3 },
-  { x: -9.0,  z: -6.8,  arch: 1, sc: 1.20, tone: 0 },
-  { x: -13.2, z: -12.4, arch: 0, sc: 1.18, tone: 2 },
-  { x: -17.4, z: -18.2, arch: 3, sc: 1.14, tone: 3 },
-  { x: -21.8, z: -24.5, arch: 1, sc: 1.22, tone: 1 },
-  // 右侧幽静落叶小径外沿（烘托幽径探微纵深）
-  { x:  5.4,  z: -2.2,  arch: 0, sc: 1.20, tone: 1 },
-  { x:  7.8,  z: -6.6,  arch: 3, sc: 1.14, tone: 3 },
-  { x: 11.6,  z: -11.4, arch: 1, sc: 1.22, tone: 0 },
-  { x: 15.2,  z: -16.8, arch: 2, sc: 1.12, tone: 3 },
-  { x: 18.8,  z: -22.2, arch: 0, sc: 1.24, tone: 2 },
+  { x: -6.8,  z: -2.6,  arch: 2, sc: 1.14, tone: 3 },
+  { x: -9.6,  z: -7.2,  arch: 1, sc: 1.20, tone: 0 },
+  { x: -13.8, z: -12.8, arch: 0, sc: 1.18, tone: 2 },
+  { x: -17.8, z: -18.5, arch: 3, sc: 1.14, tone: 3 },
+  { x: -22.2, z: -24.8, arch: 1, sc: 1.22, tone: 1 },
+  // 右侧幽静落叶小径外沿（留出通透「幽径探微」纵深，无近镜树干遮挡）
+  { x:  7.4,  z: -2.6,  arch: 0, sc: 1.18, tone: 1 },
+  { x: 10.2,  z: -7.4,  arch: 3, sc: 1.14, tone: 3 },
+  { x: 13.6,  z: -12.4, arch: 1, sc: 1.20, tone: 0 },
+  { x: 16.8,  z: -17.8, arch: 2, sc: 1.14, tone: 3 },
+  { x: 20.2,  z: -23.2, arch: 0, sc: 1.24, tone: 2 },
 ];
 HERO_TREES.forEach((h) => addTreeSpec(h.x, h.z, h.arch, h.sc, h.tone));
 
@@ -1690,9 +1744,9 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
       3D 落叶（leaves no step had trodden black）、碎石与岔路口苔藓古木桩
    ========================================================================= */
 
-// 7.1 岔路口视觉中枢：古朴低矮苔藓风化木桩 + 苔石（无现代字样，诗意留白）
+// 7.1 岔路口视觉中枢：古朴苔藓风化木桩 + 苔石（无现代字样，清晰立于分岔楔顶）
 (function buildForkMilestone() {
-  const px = 0.16, pz = 1.38;
+  const px = 0.04, pz = 0.88;
   const py = terrainH(px, pz);
   const group = new THREE.Group();
   group.position.set(px, py, pz);
@@ -1700,25 +1754,25 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
   const postMat = new THREE.MeshStandardMaterial({
     map: TEX_WOOD_POST.tex,
     bumpMap: WOOD_POST_PBR.bumpMap,
-    bumpScale: 0.22,
+    bumpScale: 0.24,
     roughnessMap: WOOD_POST_PBR.roughnessMap,
-    roughness: 0.92,
+    roughness: 0.90,
     metalness: 0.0,
   });
-  // 手工凿刻感不规则八棱风化木桩
-  const postGeo = new THREE.CylinderGeometry(0.125, 0.165, 1.32, 9, 8);
+  // 手工凿刻感不规则八棱风化木桩（略高且敦实，在岔路口一目了然）
+  const postGeo = new THREE.CylinderGeometry(0.145, 0.195, 1.56, 10, 8);
   const pAttr = postGeo.attributes.position;
   seed(19159);
   for (let i = 0; i < pAttr.count; i++) {
     const vx = pAttr.getX(i), vy = pAttr.getY(i), vz = pAttr.getZ(i);
-    const n = (smoothNoise(vx * 7 + vy * 3, vz * 7 - vy * 2) - 0.5) * 0.028;
-    const topSlant = vy > 0.52 ? (vx * 0.16 - 0.03) : 0;
+    const n = (smoothNoise(vx * 7 + vy * 3, vz * 7 - vy * 2) - 0.5) * 0.026;
+    const topSlant = vy > 0.64 ? (vx * 0.18 - 0.04) : 0;
     pAttr.setXYZ(i, vx + n, vy + topSlant, vz + n);
   }
   postGeo.computeVertexNormals();
   const postMesh = new THREE.Mesh(postGeo, postMat);
-  postMesh.position.y = 0.30; // 底部深埋 -0.36m 绝不悬空
-  postMesh.rotation.set(0.06, 0.35, -0.09);
+  postMesh.position.y = 0.44; // 地上约 1.22m、地下深埋 -0.34m 绝不悬空
+  postMesh.rotation.set(0.04, 0.35, -0.07);
   postMesh.castShadow = true;
   postMesh.receiveShadow = true;
   group.add(postMesh);
@@ -1828,41 +1882,48 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
   seed(19161);
   const countTarget = IS_MOBILE ? 480 : 780;
 
-  // 在树根周边先点缀一圈林下蕨类灌木
+  // 在树根周边先点缀一圈林下蕨类灌木（严格避开岔路口与两条小径的清晰通道）
   for (let i = 0; i < Math.min(TREE_LIST.length, 95); i++) {
     const tr = TREE_LIST[i];
     const perTree = 2 + Math.floor(rnd() * 2);
     for (let k = 0; k < perTree; k++) {
       const a = rnd() * Math.PI * 2;
-      const dist = 0.85 + rnd() * 1.65;
+      const dist = 0.95 + rnd() * 1.65;
       const x = tr.x + Math.cos(a) * dist;
       const z = tr.z + Math.sin(a) * dist;
       const p = samplePaths(x, z);
-      if (p.wornMask > 0.38 || p.rightMask > 0.55) continue;
-      ugList.push({ x, z, sc: 0.72 + rnd() * 0.76, dry: rnd() });
+      if (Math.hypot(x, z - 1.5) < 4.2) continue;
+      if (z > -5.2 && z < 4.8 && Math.abs(x) < 2.4) continue;
+      if (p.minRoadDist < (z > -16 ? 1.85 : 1.35)) continue;
+      if (p.wornMask > 0.18 || p.rightMask > 0.20 || p.forkMask > 0.15) continue;
+      ugList.push({ x, z, sc: 0.72 + rnd() * 0.72, dry: rnd() });
     }
   }
 
   // 在两条小径边缘及远方弯入深处密布灌木丛（To where it bent in the undergrowth）
   let tries = 0;
-  while (ugList.length < countTarget && tries < 4200) {
+  while (ugList.length < countTarget && tries < 4500) {
     tries++;
     let x, z;
-    if (tries < 2200) {
+    if (tries < 2400) {
       z = lerp(24, -44, rnd());
       const branch = z > FORK_Z ? 0 : (rnd() < 0.52 ? 1 : 2);
       const rx = branch === 0 ? trunkPathX(z) : (branch === 1 ? leftPathX(z) : rightPathX(z));
       const side = rnd() < 0.5 ? -1 : 1;
-      const dist = (z < -18 ? 1.15 : 1.55) + rnd() * 6.5;
+      const dist = (z < -18 ? 1.25 : 1.95) + rnd() * 6.5;
       x = rx + side * dist;
     } else {
       x = (rnd() - 0.5) * 76;
       z = lerp(26, -46, rnd());
     }
     const p = samplePaths(x, z);
-    if (p.wornMask > 0.25 || p.forkMask > 0.42) continue;
-    if (p.rightMask > 0.42 && z > -22) continue;
-    ugList.push({ x, z, sc: (0.68 + rnd() * 0.92) * lerp(0.95, 1.32, sstep(-8, -32, z)), dry: rnd() });
+    // 岔路口咽喉及苔藓木桩前后保持通透，让 Y 字分岔与木桩剪影清晰干净
+    if (Math.hypot(x, z - 1.5) < 4.4) continue;
+    if (z > -5.4 && z < 4.8 && Math.abs(x) < 2.4) continue;
+    if (p.minRoadDist < (z > -18 ? 1.75 : 1.15)) continue;
+    if (p.wornMask > 0.16 || p.forkMask > 0.18) continue;
+    if (p.rightMask > 0.18 && z > -20) continue;
+    ugList.push({ x, z, sc: (0.68 + rnd() * 0.88) * lerp(0.92, 1.32, sstep(-10, -32, z)), dry: rnd() });
   }
 
   const ugMesh = new THREE.InstancedMesh(ugGeo, ugMat, ugList.length);
@@ -1899,8 +1960,8 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
     const ang = (b / blades) * Math.PI * 2 + (rnd() - 0.5) * 0.45;
     const rad = 0.04 + rnd() * 0.12;
     const ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad;
-    const h = 0.34 + rnd() * 0.26;
-    const w = 0.022 + rnd() * 0.012;
+    const h = 0.24 + rnd() * 0.20;
+    const w = 0.020 + rnd() * 0.010;
     const bend = 0.12 + rnd() * 0.16;
     const cx = Math.cos(ang), cz = Math.sin(ang);
     const sx = -cz, sz = cx;
@@ -1956,19 +2017,19 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
   const gList = [];
   const gTarget = IS_MOBILE ? 1050 : 1850;
   seed(19166);
-  // 1) 重点沿右侧小径边缘与径心零星散落（grassy and wanted wear）
+  // 1) 重点沿右侧小径边缘与径心零星散落（grassy and wanted wear，同时保持岔路口咽喉干净可读）
   for (let i = 0; i < Math.floor(gTarget * 0.48); i++) {
-    const z = lerp(FORK_Z - 0.3, -34.0, rnd());
+    const z = lerp(FORK_Z - 2.0, -34.0, rnd());
     const rx = rightPathX(z);
-    // 两侧密、径心零星，让右侧幽径一眼看出荒草萋萋却仍清晰可辨路形
+    // 两侧密、径心零星矮草，让右侧幽径既有荒草萋萋的诗意又保持「幽径探微」清晰纵深
     const u = rnd();
-    const offset = u < 0.24
-      ? (rnd() - 0.5) * 1.45
-      : (rnd() < 0.5 ? -1 : 1) * (0.72 + rnd() * 2.15);
+    const offset = u < 0.20
+      ? (rnd() - 0.5) * 1.35
+      : (rnd() < 0.5 ? -1 : 1) * (0.86 + rnd() * 2.15);
     const x = rx + offset;
-    gList.push({ x, z, sc: (u < 0.24 ? 0.62 : 0.88) + rnd() * 0.45, lush: u < 0.5 });
+    gList.push({ x, z, sc: (u < 0.20 ? 0.55 : 0.82) + rnd() * 0.38, lush: u < 0.5 });
   }
-  // 2) 主径、左径路肩及岔路口木桩周围零星秋草
+  // 2) 主径、左径路肩及林缘零星秋草（避开分岔咽喉中心）
   let tries = 0;
   while (gList.length < gTarget && tries < 5000) {
     tries++;
@@ -1976,10 +2037,10 @@ const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502
     const useLeft = z < FORK_Z && rnd() < 0.65;
     const cx = z >= FORK_Z ? trunkPathX(z) : (useLeft ? leftPathX(z) : rightPathX(z));
     const side = rnd() < 0.5 ? -1 : 1;
-    const x = cx + side * (1.28 + rnd() * 4.2);
+    const x = cx + side * (1.42 + rnd() * 4.2);
     const p = samplePaths(x, z);
-    if (p.wornMask > 0.48) continue;
-    gList.push({ x, z, sc: 0.72 + rnd() * 0.58, lush: rnd() < 0.55 });
+    if (p.wornMask > 0.26 || p.forkMask > 0.25) continue;
+    gList.push({ x, z, sc: 0.68 + rnd() * 0.52, lush: rnd() < 0.55 });
   }
 
   const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, gList.length);
@@ -2136,8 +2197,8 @@ const godRayGroup = new THREE.Group();
 const godRayMeshes = [];
 const godRayUniforms = {
   uTime: windUniforms.uTime,
-  uColor: { value: new THREE.Color(0xffe19c) },
-  uStrength: { value: 0.24 },
+  uColor: { value: new THREE.Color(0xfff0be) },
+  uStrength: { value: 0.52 },
 };
 
 (function buildGodRays() {
@@ -2173,34 +2234,36 @@ const godRayUniforms = {
       void main() {
         vec3 V = normalize(cameraPosition - vWorldPos);
         float ndv = abs(dot(normalize(vNormalW), V));
-        // 柔和边缘羽化，杜绝任何几何圆筒硬边
-        float edgeSoft = pow(ndv, 1.75) * 0.72 + pow(ndv, 3.8) * 0.42;
-        float topFade = smoothstep(1.0, 0.74, vUv.y);
-        float botFade = smoothstep(0.0, 0.34, vUv.y);
-        // 树冠晃动形成的柔和光丝明暗呼吸
-        float streak = 0.70 + 0.30 * sin(vUv.x * 18.85 + vPhase * 4.2 + uTime * 0.38);
-        float shimmer = 0.82 + 0.18 * sin(uTime * 0.65 + vPhase * 6.2831 + vUv.y * 1.8);
+        // 柔和体积光芯 + 羽化光晕，斜穿林荫清晰通透而无几何硬边
+        float edgeSoft = pow(ndv, 1.25) * 0.62 + pow(ndv, 3.0) * 0.58;
+        float topFade = smoothstep(1.0, 0.76, vUv.y);
+        float botFade = smoothstep(0.0, 0.28, vUv.y);
+        // 树冠晃动形成的多股细腻丁达尔光丝明暗呼吸
+        float streak = 0.62 + 0.38 * sin(vUv.x * 25.13 + vPhase * 4.2 + uTime * 0.36);
+        float shimmer = 0.84 + 0.16 * sin(uTime * 0.62 + vPhase * 6.2831 + vUv.y * 1.9);
         float dist = length(cameraPosition - vWorldPos);
-        float nearFade = smoothstep(1.4, 4.2, dist);
-        float farFade = exp(-dist * 0.015);
+        float nearFade = smoothstep(0.9, 3.4, dist);
+        float farFade = exp(-dist * 0.011);
         float alpha = edgeSoft * topFade * botFade * streak * shimmer * nearFade * farFade * uStrength;
         gl_FragColor = vec4(uColor * alpha, alpha);
       }
     `,
   });
 
-  // 10 道秋日斜阳体积光束，穿过金黄高树冠精准洒落岔路口与两条分岔小径
+  // 12 道秋日斜阳体积光束（双层内外柔光柱叠加），清晰洒落前景主径、岔路口木桩与两条分岔小径
   const specs = [
-    { x:  0.1, z:  2.2, rTop: 1.05, rBot: 2.35, h: 17.5 },
-    { x: -1.6, z:  5.8, rTop: 0.95, rBot: 2.15, h: 17.0 },
-    { x:  2.4, z: -0.6, rTop: 0.92, rBot: 2.10, h: 16.5 },
-    { x: -3.2, z: -3.6, rTop: 1.02, rBot: 2.30, h: 17.2 },
-    { x:  5.2, z: -5.4, rTop: 0.90, rBot: 2.05, h: 16.5 },
-    { x: -5.8, z: -9.0, rTop: 1.00, rBot: 2.25, h: 17.0 },
-    { x:  8.4, z: -10.8, rTop: 0.96, rBot: 2.15, h: 16.8 },
-    { x:  0.8, z:  9.6, rTop: 0.95, rBot: 2.05, h: 16.5 },
-    { x: -2.2, z: -13.2, rTop: 1.05, rBot: 2.35, h: 17.5 },
-    { x: 11.4, z: -16.2, rTop: 1.00, rBot: 2.20, h: 17.2 },
+    { x:  0.1, z:  1.8, rTop: 0.85, rBot: 2.15, h: 19.5 },
+    { x:  0.6, z:  2.4, rTop: 0.42, rBot: 1.10, h: 19.0 },
+    { x: -1.4, z:  6.4, rTop: 0.78, rBot: 1.95, h: 18.8 },
+    { x:  1.4, z:  9.2, rTop: 0.82, rBot: 2.05, h: 18.5 },
+    { x:  3.0, z: -1.2, rTop: 0.76, rBot: 1.90, h: 18.5 },
+    { x: -3.2, z: -2.8, rTop: 0.82, rBot: 2.05, h: 18.8 },
+    { x:  5.8, z: -5.6, rTop: 0.78, rBot: 1.95, h: 18.5 },
+    { x: -6.2, z: -7.8, rTop: 0.86, rBot: 2.15, h: 19.0 },
+    { x:  8.8, z: -10.4, rTop: 0.80, rBot: 2.00, h: 18.5 },
+    { x: -1.8, z: -11.6, rTop: 0.88, rBot: 2.20, h: 19.2 },
+    { x: 11.6, z: -15.4, rTop: 0.84, rBot: 2.10, h: 19.0 },
+    { x: -9.8, z: -14.2, rTop: 0.86, rBot: 2.15, h: 19.0 },
   ];
 
   seed(19180);
@@ -2379,8 +2442,8 @@ const MOOD_NOON = {
   skyHor: new THREE.Color(0xe6d2b0),
   skyWarmHor: new THREE.Color(0xffdfa6),
   skyGnd: new THREE.Color(0xc29e6c),
-  rayCol: new THREE.Color(0xffe19c),
-  rayStr: 0.23,
+  rayCol: new THREE.Color(0xfff0be),
+  rayStr: 0.52,
   pollenCol: new THREE.Color(0xffe9b0),
   pollenOp: 0.52,
   exposure: 1.05,
@@ -2406,8 +2469,8 @@ const MOOD_DUSK = {
   skyHor: new THREE.Color(0xc89a9c),
   skyWarmHor: new THREE.Color(0xf2a666),
   skyGnd: new THREE.Color(0x886c74),
-  rayCol: new THREE.Color(0xffac64),
-  rayStr: 0.20,
+  rayCol: new THREE.Color(0xffb468),
+  rayStr: 0.42,
   pollenCol: new THREE.Color(0xffcc8c),
   pollenOp: 0.42,
   exposure: 1.02,
@@ -2487,29 +2550,29 @@ applyMood(0);
 const CAMERAS = [
   {
     name: '岔路全景',
-    pos: V3(0.42, terrainH(0.42, 16.4) + 2.45, 16.4),
-    target: V3(0.0, terrainH(0.0, -3.5) + 1.55, -3.5),
+    pos: V3(0.18, terrainH(0.18, 15.2) + 2.85, 15.2),
+    target: V3(0.0, terrainH(0.0, -3.5) + 1.15, -3.5),
     en: '“Two roads diverged in a yellow wood, and sorry I could not travel both…”',
     zh: '黄色的树林里分出两条路，可惜我不能同时去涉足',
   },
   {
     name: '幽径探微',
-    pos: V3(2.25, terrainH(2.25, 1.9) + 1.32, 1.9),
-    target: V3(8.6, terrainH(8.6, -12.6) + 0.95, -12.6),
+    pos: V3(rightPathX(0.4), terrainH(rightPathX(0.4), 0.4) + 1.62, 0.4),
+    target: V3(rightPathX(-12.5), terrainH(rightPathX(-12.5), -12.5) + 1.08, -12.5),
     en: '“Because it was grassy and wanted wear… in leaves no step had trodden black.”',
     zh: '因为它荒草萋萋，十分幽寂；落叶上还没有被踩黑的脚印',
   },
   {
     name: '林荫仰望',
-    pos: V3(-1.35, terrainH(-1.35, 5.4) + 1.45, 5.4),
-    target: V3(-0.85, terrainH(-0.85, -3.8) + 9.2, -3.8),
+    pos: V3(0.05, terrainH(0.05, 4.4) + 1.50, 4.4),
+    target: V3(-2.6, terrainH(-2.6, -5.2) + 13.8, -5.2),
     en: '“And looked down one as far as I could, to where it bent in the undergrowth.”',
     zh: '我久久伫立金林华盖之下，看秋阳斜穿枫桦叶隙，极目望入幽深林径',
   },
   {
     name: '暮林远眺',
-    pos: V3(-10.2, terrainH(-10.2, 22.8) + 9.5, 22.8),
-    target: V3(1.2, terrainH(1.2, -13.5) + 2.0, -13.5),
+    pos: V3(-1.8, terrainH(-1.8, 28.0) + 21.8, 28.0),
+    target: V3(0.5, terrainH(0.5, -24.0) + 5.8, -24.0),
     en: '“I took the one less traveled by, and that has made all the difference.”',
     zh: '我选择了人迹更少的那一条，从此决定了我一生的道路',
   },
