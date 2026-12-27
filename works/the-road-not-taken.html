@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>The Road Not Taken · Robert Frost · 金秋林径 3D 交互展厅</title>
+<style>
+  :root {
+    --glass: rgba(24, 19, 14, 0.56);
+    --glass-hi: rgba(38, 28, 19, 0.78);
+    --line: rgba(246, 224, 178, 0.30);
+    --line-on: rgba(245, 192, 86, 0.90);
+    --text: #fbf6eb;
+    --muted: rgba(244, 234, 214, 0.84);
+    --gold: #f0bc58;
+    --amber: #c97728;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #c8a878;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.42s var(--ease), transform 0.42s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  /* 顶部极简导航栏 */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(14px, env(safe-area-inset-top)) 20px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: linear-gradient(180deg, rgba(22, 16, 11, 0.68) 0%, rgba(22, 16, 11, 0.28) 62%, rgba(22, 16, 11, 0) 100%);
+    z-index: 14; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
+  }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #fffbf0;
+    text-shadow: 0 2px 12px rgba(18, 11, 5, 0.85), 0 1px 3px rgba(18, 11, 5, 0.72);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 11.8px; color: #f5e9d0; letter-spacing: 0.10em;
+    text-shadow: 0 1px 10px rgba(18, 11, 5, 0.88);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13px; letter-spacing: 0.07em;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(14, 10, 6, 0.24);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #fffdf6;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(240, 188, 88, 0.28);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-on); color: #fffcf4;
+    background: linear-gradient(135deg, rgba(196, 126, 36, 0.90), rgba(134, 76, 22, 0.90));
+    box-shadow: 0 0 20px rgba(240, 188, 88, 0.36);
+  }
+
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.75;
+    transition: height 0.2s ease;
+  }
+  #audioBtn.on .audio-bars span { animation: rtBar 0.88s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.22s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.44s; }
+  @keyframes rtBar { from { height: 3px; opacity: 0.65; } to { height: 11px; opacity: 1; } }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 28;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 42;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(28, 20, 13, 0.84); border: 1px solid rgba(240, 188, 88, 0.46);
+    color: #fff9ec; font-size: 12.5px; letter-spacing: 0.08em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 悬浮浅米白宣纸半透明双语研习卡片（手机端自适应底部抽屉） */
+  #study-card {
+    position: fixed; top: 66px; right: 18px; bottom: 102px; width: 364px; max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 13px;
+    border: 1px solid rgba(132, 108, 74, 0.46);
+    background: linear-gradient(164deg, rgba(252, 248, 239, 0.93), rgba(243, 235, 218, 0.90));
+    box-shadow: 0 16px 38px rgba(20, 13, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    overflow: hidden; z-index: 22; color: #2c2318; font-family: var(--serif); user-select: text;
+    transition: transform 0.36s var(--ease), opacity 0.28s ease;
+  }
+  #study-card.is-collapsed, body.pure #study-card {
+    opacity: 0; pointer-events: none; transform: translateX(28px);
+  }
+  .study-handle {
+    display: none; width: 38px; height: 4px; border-radius: 999px;
+    background: rgba(128, 102, 68, 0.36); margin: 8px auto 0; flex-shrink: 0;
+  }
+  .study-header {
+    flex-shrink: 0; padding: 12px 14px 10px;
+    border-bottom: 1px solid rgba(132, 108, 74, 0.24);
+    background: rgba(247, 240, 226, 0.86);
+  }
+  .study-title-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .study-title {
+    font-size: 14.5px; font-weight: 700; color: #2d2113; letter-spacing: 0.02em; line-height: 1.36;
+  }
+  .study-subtitle {
+    margin-top: 3px; font-size: 11px; font-family: var(--sans); color: #6e5c44; line-height: 1.42;
+  }
+  .study-close-btn {
+    flex-shrink: 0; border: 1px solid rgba(132, 108, 74, 0.36);
+    background: rgba(255, 252, 245, 0.88); color: #3c2e1c; border-radius: 6px;
+    padding: 4px 9px; font-size: 11.5px; font-family: var(--sans); cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .study-close-btn:hover { background: rgba(186, 118, 32, 0.14); border-color: rgba(186, 118, 32, 0.52); }
+
+  .study-body {
+    flex: 1; overflow-y: auto; padding: 10px 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    scrollbar-width: thin; scrollbar-color: rgba(132, 108, 74, 0.36) transparent;
+    touch-action: pan-y;
+  }
+  .stanza-card {
+    padding: 10px 12px; border-radius: 9px;
+    border: 1px solid rgba(132, 108, 74, 0.22);
+    background: rgba(255, 252, 246, 0.76);
+    cursor: pointer;
+    transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .stanza-card:hover {
+    border-color: rgba(184, 112, 34, 0.52);
+    background: rgba(255, 253, 248, 0.96);
+  }
+  .stanza-card.is-active {
+    border-color: rgba(176, 98, 28, 0.78);
+    background: rgba(255, 253, 249, 0.99);
+    box-shadow: 0 4px 14px rgba(102, 62, 18, 0.14);
+  }
+  .stanza-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 7px; padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(132, 108, 74, 0.26);
+  }
+  .stanza-label {
+    font-size: 12px; font-weight: 700; color: #8c4a14; letter-spacing: 0.04em;
+  }
+  .stanza-cam-btn {
+    border: 1px solid rgba(176, 98, 28, 0.38);
+    background: rgba(196, 126, 36, 0.11); color: #7a4212;
+    border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-family: var(--sans);
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .stanza-cam-btn:hover, .stanza-card.is-active .stanza-cam-btn {
+    background: #9f5518; color: #fffaf0; border-color: #9f5518;
+  }
+  .stanza-en {
+    font-size: 13px; line-height: 1.74; color: #261e15; font-family: Georgia, "Times New Roman", serif;
+  }
+  .stanza-en .poem-line { display: block; }
+  .stanza-zh {
+    margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(132, 108, 74, 0.24);
+    font-size: 12px; line-height: 1.72; color: #5c4d3a; letter-spacing: 0.03em;
+  }
+
+  .hl-term {
+    display: inline; font: inherit; letter-spacing: inherit; color: #8f3b0c;
+    background: rgba(214, 146, 44, 0.17);
+    border: none; border-bottom: 1.8px solid rgba(186, 102, 24, 0.78);
+    padding: 0 2.5px; margin: 0 0.5px; border-radius: 3px; cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+  .hl-term:hover, .hl-term.is-selected {
+    background: rgba(208, 128, 32, 0.28);
+    color: #5e2204;
+    box-shadow: 0 0 0 2px rgba(196, 118, 32, 0.28);
+  }
+
+  .term-popover {
+    flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 9px;
+    border: 1px solid rgba(164, 104, 38, 0.48);
+    background: rgba(254, 250, 242, 0.98);
+    box-shadow: 0 8px 24px rgba(48, 28, 10, 0.22);
+    animation: rtPop 0.2s ease;
+  }
+  @keyframes rtPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .popover-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px;
+  }
+  .popover-word-wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .popover-word { font-size: 14.5px; font-weight: 700; color: #2b1d0f; font-family: Georgia, serif; }
+  .popover-phonetic { font-size: 11px; font-family: var(--sans); color: #78644c; }
+  .popover-close {
+    border: none; background: rgba(132, 108, 74, 0.16); color: #2c2318;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; line-height: 1;
+  }
+  .popover-tag {
+    display: inline-block; margin-bottom: 6px; padding: 2px 7px; border-radius: 4px;
+    background: #a05218; color: #fffaf0; font-size: 10.5px; font-family: var(--sans); font-weight: 600;
+  }
+  .popover-note {
+    font-size: 12px; line-height: 1.66; font-family: var(--sans); color: #31281e;
+  }
+  .popover-note p + p { margin-top: 4px; }
+  .popover-note b { color: #24190d; }
+
+  /* 底部双天时与四镜头控制条 */
+  #bottom {
+    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 14;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(920px, 96vw); pointer-events: none;
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  #quote {
+    text-align: center; padding: 7px 18px; border-radius: 16px;
+    background: rgba(24, 18, 12, 0.54);
+    border: 1px solid rgba(246, 224, 178, 0.28);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.58);
+    max-width: 100%;
+  }
+  #quote .en {
+    display: block; font-style: italic; font-size: 13.4px; color: #fffaf0;
+    letter-spacing: 0.03em; line-height: 1.44;
+  }
+  #quote .zh {
+    display: block; font-size: 12px; color: rgba(244, 232, 206, 0.90);
+    letter-spacing: 0.09em; margin-top: 2px;
+  }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+    padding: 5px 6px; border-radius: 999px;
+    background: rgba(24, 18, 12, 0.58);
+    border: 1px solid rgba(246, 224, 178, 0.28);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(14, 9, 4, 0.34);
+  }
+
+  /* 开场加载幕布 */
+  #loader {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px;
+    background: radial-gradient(circle at 50% 42%, #c99954 0%, #805226 56%, #3f2814 100%);
+    transition: opacity 0.72s var(--ease), visibility 0.72s var(--ease);
+  }
+  #loader b {
+    font-size: 24px; font-weight: 500; font-style: italic; letter-spacing: 0.06em;
+    color: #fffaf0; text-shadow: 0 2px 16px rgba(32, 16, 4, 0.5);
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.20em;
+    color: rgba(250, 238, 210, 0.92);
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  /* 手机端自适应底部抽屉与紧凑 HUD */
+  @media (max-width: 720px) {
+    #topbar { padding: 10px 12px 10px; gap: 8px; }
+    #title h1 { font-size: 13.8px; }
+    #title span { display: none; }
+    .top-actions { gap: 5px; }
+    .btn { font-size: 11.4px; padding: 6px 10px; letter-spacing: 0.04em; }
+    #quote { padding: 6px 12px; }
+    #quote .en { font-size: 11.5px; }
+    #quote .zh { font-size: 10.6px; }
+    .cam-bar { gap: 5px; padding: 4px 5px; }
+    #study-card {
+      top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none;
+      max-height: 66vh; border-radius: 18px 18px 0 0; z-index: 36;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .study-handle { display: block; }
+    #study-card.is-collapsed, body.pure #study-card {
+      transform: translateY(104%); opacity: 0;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="The Road Not Taken 未选择的路 金秋黄林 3D 交互展厅"></canvas>
+
+<div id="loader">
+  <b>The Road Not Taken</b>
+  <i>未选择的路 · Robert Frost · 金秋林径分岔之境</i>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html">← 返回博物馆首页</a>
+    <div id="title">
+      <h1>The Road Not Taken · Robert Frost</h1>
+      <span>未选择的路 · 新英格兰金秋黄林分岔小径</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片">研习卡片</button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="秋风落叶沙沙声、林间脚步与远处鸟鸣（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel">声音开关</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面与面板（H）">纯净视角</button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<!-- 悬浮浅米白宣纸半透明双语研习卡片（手机端自适应底部抽屉） -->
+<aside id="study-card" class="hud" aria-label="《The Road Not Taken》双语研习卡片">
+  <div class="study-handle" aria-hidden="true"></div>
+  <div class="study-header">
+    <div class="study-title-row">
+      <div>
+        <div class="study-title">《The Road Not Taken》（未选择的路）</div>
+        <div class="study-subtitle">点击诗节联动 3D 镜头 · 点击高亮词条查看中文释义与意象赏析</div>
+      </div>
+      <button type="button" class="study-close-btn" id="studyCloseBtn" title="收起研习卡片">收起</button>
+    </div>
+  </div>
+  <div class="study-body" id="study-body"></div>
+  <div class="term-popover" id="term-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">“Two roads diverged in a yellow wood, and sorry I could not travel both…”</span>
+    <span class="zh">黄色的树林里分出两条路，可惜我不能同时去涉足</span>
+  </div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="timeBar" role="group" aria-label="双天时氛围切换">
+      <button type="button" class="btn active" data-time="0">金秋晴午</button>
+      <button type="button" class="btn" data-time="1">暮色微凉</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">岔路全景</button>
+      <button type="button" class="btn" data-cam="1">幽径探微</button>
+      <button type="button" class="btn" data-cam="2">林荫仰望</button>
+      <button type="button" class="btn" data-cam="3">暮林远眺</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性伪随机与 Smooth FBM 数学工具
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 19150801; // 1915年8月，《The Road Not Taken》首刊于《大西洋月刊》
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fz);
+}
+function smoothFbm(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.03;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、场景、防死黑暖金通透布光与 PMREM 秋林环境反射
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const INIT_DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(INIT_DPR);
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xdfc9a6, 0.0112);
+
+// 默认「金秋晴午」斜阳方向：自左后上方穿过金黄树冠斜洒岔路口
+const SUN_DIR_NOON = V3(-0.54, 0.54, -0.65).normalize();
+const SUN_DIR_DUSK = V3(-0.70, 0.22, -0.68).normalize();
+
+// 程序化淡青蓝天穹 + 暖琥珀秋林反射 PMREM，避免树干背光面与林荫暗部发黑
+(function buildEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        float y = vP.y;
+        vec3 sky = mix(vec3(0.92, 0.84, 0.68), vec3(0.46, 0.68, 0.86), smoothstep(0.0, 0.78, max(y, 0.0)));
+        vec3 gnd = mix(vec3(0.76, 0.56, 0.28), vec3(0.46, 0.34, 0.18), smoothstep(0.0, -0.75, min(y, 0.0)));
+        vec3 col = y >= 0.0 ? sky : gnd;
+        col += vec3(1.0, 0.88, 0.62) * pow(max(dot(vP, normalize(vec3(-0.54, 0.54, -0.65))), 0.0), 4.5) * 0.42;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    })
+  );
+  envScene.add(envDome);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  scene.environment = rt.texture;
+  scene.environmentIntensity = 0.56;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+})();
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.18, 520);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.minPolarAngle = 0.06;
+controls.minDistance = 2.2;
+controls.maxDistance = 54.0;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.88;
+controls.panSpeed = 0.62;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 共享风场与天空 Uniforms
+const windUniforms = { uTime: { value: 0 } };
+const skyUniforms = {
+  uTime: { value: 0 },
+  uSunDir: { value: SUN_DIR_NOON.clone() },
+  uTop: { value: new THREE.Color(0x4f84b6) },
+  uMid: { value: new THREE.Color(0x9bc0d6) },
+  uHorizon: { value: new THREE.Color(0xe6d2b0) },
+  uWarmHorizon: { value: new THREE.Color(0xffdfa6) },
+  uGround: { value: new THREE.Color(0xc29e6c) },
+};
+
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: skyUniforms,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uSunDir, uTop, uMid, uHorizon, uWarmHorizon, uGround;
+    varying vec3 vDir;
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbmC(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = p * 2.02 + vec2(3.1, 2.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec2 dh = normalize(vec2(d.x, d.z) + vec2(1e-4));
+      vec2 sh = normalize(vec2(uSunDir.x, uSunDir.z) + vec2(1e-4));
+      float sunAz = smoothstep(-0.25, 0.95, dot(dh, sh));
+      vec3 hor = mix(uHorizon, uWarmHorizon, sunAz * 0.58 * exp(-abs(h) * 3.8));
+      vec3 col = mix(hor, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.24, 0.86, max(h, 0.0)));
+      if (h < 0.0) col = mix(hor, uGround, smoothstep(0.0, -0.25, h));
+      if (h > 0.03) {
+        vec2 cuv = d.xz / (h + 0.30) * 0.85 + vec2(uTime * 0.004, uTime * 0.002);
+        float cl = fbmC(cuv * 1.4);
+        float mask = smoothstep(0.54, 0.82, cl) * smoothstep(0.04, 0.22, h) * smoothstep(0.90, 0.35, h);
+        vec3 cloudCol = mix(uHorizon * 1.06, vec3(1.0, 0.95, 0.84), 0.5 + sunAz * 0.42);
+        col = mix(col, cloudCol, mask * 0.42);
+      }
+      float sd = max(dot(d, uSunDir), 0.0);
+      col += vec3(1.0, 0.89, 0.66) * pow(sd, 7.0) * 0.26;
+      col += vec3(1.0, 0.95, 0.82) * pow(sd, 110.0) * 0.42;
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(420, 36, 22), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 防死黑多层次自然布光体系
+// 1) 秋日主斜阳 DirectionalLight
+const sunLight = new THREE.DirectionalLight(0xffe0aa, 2.25);
+sunLight.position.copy(SUN_DIR_NOON).multiplyScalar(64);
+sunLight.target.position.set(0, 1.2, -5);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(sunLight.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 10, far: 145 });
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.04;
+scene.add(sunLight, sunLight.target);
+
+// 2) 明显抬高的淡青蓝天穹 + 暖琥珀地面反光 HemisphereLight（绝无死黑阴影块）
+const hemiLight = new THREE.HemisphereLight(0xa4d2f4, 0xc88d44, 1.48);
+scene.add(hemiLight);
+
+// 3) 侧前方淡青柔和天空补光（勾勒树干背光面与灌木层次）
+const fillLight = new THREE.DirectionalLight(0xcbe2f8, 0.66);
+fillLight.position.set(30, 22, 26);
+scene.add(fillLight);
+
+// 4) 暖米色林荫基底环境光
+const ambientLight = new THREE.AmbientLight(0xe6d6bc, 0.28);
+scene.add(ambientLight);
+
+/* =========================================================================
+   3. 平滑起伏的秋林地形与中央分岔双小径数学模型
+      前景主径 -> 画面中央自然分岔 -> 左侧宽阔踏实小径 / 右侧荒草落叶幽径
+   ========================================================================= */
+const FORK_Z = 3.5;
+
+function trunkPathX(z) {
+  const dz = z - FORK_Z;
+  return 0.90 * Math.sin(dz * 0.082) + 0.30 * Math.sin(dz * 0.17);
+}
+function trunkPathDX(z) {
+  const dz = z - FORK_Z;
+  return 0.90 * 0.082 * Math.cos(dz * 0.082) + 0.30 * 0.17 * Math.cos(dz * 0.17);
+}
+
+// 左侧小径：略宽阔、踏实平整，向远方左拐没入灌木与林雾
+function leftPathX(z) {
+  const d = Math.max(0, FORK_Z - z);
+  const quad = 0.0112 * d * d * Math.min(1, d / 16.0);
+  const bend = 2.25 * Math.sin(d * 0.082) * sstep(0, 15, d);
+  return -(0.34 * d + quad + bend);
+}
+function leftPathDX(z) {
+  const eps = 0.15;
+  return (leftPathX(z + eps) - leftPathX(z - eps)) / (2 * eps);
+}
+
+// 右侧小径：略幽静、厚铺未踩黑金黄落叶并点缀野草，向远方右拐没入灌木与林雾
+function rightPathX(z) {
+  const d = Math.max(0, FORK_Z - z);
+  const quad = 0.0098 * d * d * Math.min(1, d / 18.0);
+  const bend = 2.15 * Math.sin(d * 0.092 - 0.22) * sstep(0, 14, d);
+  return 0.31 * d + quad + bend;
+}
+function rightPathDX(z) {
+  const eps = 0.15;
+  return (rightPathX(z + eps) - rightPathX(z - eps)) / (2 * eps);
+}
+
+// 统一路径距离与材质混合因子采样
+function samplePaths(x, z) {
+  const jitter = (smoothFbm(x * 0.22 + 5.1, z * 0.22 - 3.7, 2) - 0.5) * 0.34;
+
+  // 前景主径（z >= FORK_Z - 1.4）
+  const tSlope = Math.hypot(1, trunkPathDX(z));
+  const dTrunk = Math.abs(x - trunkPathX(z)) / tSlope;
+  const wTrunk = lerp(1.62, 2.08, sstep(11.0, FORK_Z, z));
+  const trunkZMask = sstep(FORK_Z - 1.5, FORK_Z + 0.8, z);
+  const trunkMask = (1.0 - sstep(wTrunk * 0.52, wTrunk + 0.85, dTrunk + jitter)) * trunkZMask;
+
+  // 左侧小径（z <= FORK_Z + 1.4）
+  const lSlope = Math.hypot(1, leftPathDX(z));
+  const dLeft = Math.abs(x - leftPathX(z)) / lSlope;
+  const wLeft = lerp(1.52, 1.24, sstep(FORK_Z, -38.0, z));
+  const branchZMask = sstep(FORK_Z + 1.4, FORK_Z - 0.8, z);
+  const leftMask = (1.0 - sstep(wLeft * 0.50, wLeft + 0.82, dLeft + jitter)) * branchZMask;
+
+  // 右侧小径（更幽静，铺满金黄落叶与零星野草）
+  const rSlope = Math.hypot(1, rightPathDX(z));
+  const dRight = Math.abs(x - rightPathX(z)) / rSlope;
+  const wRight = lerp(1.24, 1.02, sstep(FORK_Z, -38.0, z));
+  const rightMask = (1.0 - sstep(wRight * 0.44, wRight + 0.78, dRight + jitter)) * branchZMask;
+
+  // 岔路口小空地柔和过渡
+  const forkDist = Math.hypot((x - 0.0) * 0.88, (z - (FORK_Z - 0.4)) * 0.76);
+  const forkMask = 1.0 - sstep(1.35, 3.05, forkDist + jitter);
+
+  const anyRoad = Math.max(trunkMask, leftMask, rightMask, forkMask * 0.92);
+  const wornMask = Math.max(trunkMask, leftMask, forkMask * 0.65);
+
+  // 到最近小径中心线的真实法向距离（用于精确防穿模摆树、灌木与野草）
+  let minRoadDist = 999;
+  if (z >= FORK_Z - 0.4) minRoadDist = Math.min(minRoadDist, dTrunk);
+  if (z <= FORK_Z + 0.4) minRoadDist = Math.min(minRoadDist, dLeft, dRight);
+
+  return {
+    trunkMask,
+    leftMask,
+    rightMask,
+    forkMask,
+    anyRoad,
+    wornMask,
+    dTrunk,
+    dLeft,
+    dRight,
+    minRoadDist,
+  };
+}
+
+function baseHillH(x, z) {
+  const gentleSlope = -0.024 * clamp(z, -48, 36);
+  const roll = (smoothFbm(x * 0.026 + 4.3, z * 0.026 - 2.1, 4) - 0.48) * 3.4;
+  const detail = (smoothFbm(x * 0.095 - 1.7, z * 0.095 + 6.4, 3) - 0.5) * 0.48;
+
+  // 中央两路之间微微隆起的苔藓树丘，让左右两条小径自然绕丘分流、各自弯入灌木深处
+  let wedgeKnoll = 0;
+  if (z < FORK_Z - 1.0) {
+    const lx = leftPathX(z), rx = rightPathX(z);
+    const span = Math.max(0.5, rx - lx);
+    const u = (x - lx) / span;
+    if (u > 0.05 && u < 0.95) {
+      const arch = Math.sin(clamp((u - 0.05) / 0.90, 0, 1) * Math.PI);
+      wedgeKnoll = Math.pow(arch, 1.35) * lerp(0.28, 2.35, sstep(FORK_Z - 1.5, -26.0, z));
+    }
+  }
+
+  // 外围山谷坡地平缓抬升，形成包裹感极强的秋林幽谷（绝无悬崖或黑边）
+  const rOut = Math.hypot(x * 0.85, (z + 6.0) * 0.78);
+  const valleyRim = Math.pow(sstep(24.0, 74.0, rOut), 1.65) * 11.5;
+
+  return gentleSlope + roll + detail + wedgeKnoll + valleyRim;
+}
+
+// 统一地形高度函数：全场景地形、树木、灌木、碎石、落叶与相机严格共享，100% 贴地无悬空
+function terrainH(x, z) {
+  const raw = baseHillH(x, z);
+  const p = samplePaths(x, z);
+  if (p.anyRoad < 0.002) return raw;
+
+  // 按所在主/左/右道路中心线平滑整平横向坡度，并轻微压出林间小径的自然凹槽
+  let centerH = raw;
+  let weight = 0;
+  if (p.trunkMask > 0.001) {
+    centerH = baseHillH(trunkPathX(z), z) - 0.16;
+    weight = p.trunkMask;
+  }
+  if (p.leftMask > weight) {
+    centerH = baseHillH(leftPathX(z), z) - 0.18;
+    weight = p.leftMask;
+  }
+  if (p.rightMask > weight) {
+    centerH = baseHillH(rightPathX(z), z) - 0.08;
+    weight = p.rightMask;
+  }
+  if (p.forkMask * 0.9 > weight) {
+    centerH = baseHillH(0, FORK_Z - 0.4) - 0.14;
+    weight = p.forkMask * 0.9;
+  }
+  return lerp(raw, centerH, sstep(0.0, 0.92, weight));
+}
+
+function terrainNormal(x, z, out = V3()) {
+  const e = 0.25;
+  const hL = terrainH(x - e, z), hR = terrainH(x + e, z);
+  const hD = terrainH(x, z - e), hU = terrainH(x, z + e);
+  return out.set(hL - hR, 2 * e, hD - hU).normalize();
+}
+
+/* =========================================================================
+   4. 全程序化 Canvas PBR 材质贴图生成（零外部本地图片依赖）
+      土壤/落叶地毯/苔草/枫树皮/桦树皮/风化木桩/苔石/枫叶簇/桦叶簇/灌木蕨类
+   ========================================================================= */
+function makeCanvasTex(w, h, draw, rep = [1, 1], srgb = true) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  draw(ctx, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = MAX_ANISO;
+  return { tex: t, canvas: cv };
+}
+
+function derivePBRMaps(sourceCanvas, rep, roughMin = 0.85, roughMax = 0.95, dim = 384) {
+  const c = document.createElement('canvas');
+  c.width = c.height = dim;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(sourceCanvas, 0, 0, dim, dim);
+  const data = ctx.getImageData(0, 0, dim, dim).data;
+  const bC = document.createElement('canvas'); bC.width = bC.height = dim;
+  const rC = document.createElement('canvas'); rC.width = rC.height = dim;
+  const bCtx = bC.getContext('2d'), rCtx = rC.getContext('2d');
+  const bImg = bCtx.createImageData(dim, dim), rImg = rCtx.createImageData(dim, dim);
+  for (let i = 0; i < dim * dim; i++) {
+    const k = i * 4;
+    const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
+    const bv = clamp(Math.round(lum * 255), 0, 255);
+    const rv = clamp(Math.round(lerp(roughMax, roughMin, clamp(lum * 1.08, 0, 1)) * 255), 214, 246);
+    bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bv; bImg.data[k + 3] = 255;
+    rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rv; rImg.data[k + 3] = 255;
+  }
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  const wrap = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep[0], rep[1]);
+    t.anisotropy = MAX_ANISO;
+    t.colorSpace = THREE.NoColorSpace;
+    return t;
+  };
+  return { bumpMap: wrap(bC), roughnessMap: wrap(rC) };
+}
+
+// 绘制五裂枫叶轮廓（用于地面落叶、树冠叶簇与飘落枫叶）
+function drawMapleLeafShape(g, cx, cy, size, ang, col1, col2, strokeCol) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(ang);
+  g.scale(size, size);
+  const grad = g.createLinearGradient(0, 14, 0, -24);
+  grad.addColorStop(0, col1);
+  grad.addColorStop(1, col2);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(0, 12);
+  g.lineTo(-3, 5);
+  g.lineTo(-14, 7);
+  g.lineTo(-10, 1);
+  g.lineTo(-20, -4);
+  g.lineTo(-11, -7);
+  g.lineTo(-14, -15);
+  g.lineTo(-6, -12);
+  g.lineTo(0, -24);
+  g.lineTo(6, -12);
+  g.lineTo(14, -15);
+  g.lineTo(11, -7);
+  g.lineTo(20, -4);
+  g.lineTo(10, 1);
+  g.lineTo(14, 7);
+  g.lineTo(3, 5);
+  g.closePath();
+  g.fill();
+  if (strokeCol) {
+    g.strokeStyle = strokeCol;
+    g.lineWidth = 0.85;
+    g.beginPath();
+    g.moveTo(0, 14); g.lineTo(0, -20);
+    g.moveTo(0, 1); g.lineTo(-15, -4);
+    g.moveTo(0, 1); g.lineTo(15, -4);
+    g.moveTo(0, -5); g.lineTo(-10, -13);
+    g.moveTo(0, -5); g.lineTo(10, -13);
+    g.stroke();
+  }
+  g.restore();
+}
+
+seed(19151);
+
+// 1) 湿润秋林泥土小径 PBR（matte roughness 0.86 ~ 0.95）
+const TEX_SOIL = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#6e573e';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 12 + rnd() * 42;
+    const gr = g.createRadialGradient(x, y, 1, x, y, r);
+    const c = rnd() < 0.42 ? 'rgba(92,72,50,0.34)' : rnd() < 0.78 ? 'rgba(130,104,72,0.28)' : 'rgba(62,48,34,0.30)';
+    gr.addColorStop(0, c);
+    gr.addColorStop(1, 'rgba(110,87,62,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // 细小碎石与松针纤维
+  for (let i = 0; i < 1800; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    g.fillStyle = rnd() < 0.5 ? 'rgba(154,132,102,0.42)' : 'rgba(64,50,36,0.42)';
+    g.beginPath(); g.ellipse(x, y, 0.8 + rnd() * 2.4, 0.6 + rnd() * 1.8, rnd() * 3.14, 0, Math.PI * 2); g.fill();
+  }
+  // 零星点缀几片散落小径的干金黄叶片
+  const soilLeaves = [['#cf9532', '#e8ba52'], ['#b96828', '#d98c3a'], ['#a87a38', '#caa04c']];
+  for (let i = 0; i < 72; i++) {
+    const [c1, c2] = soilLeaves[i % soilLeaves.length];
+    drawMapleLeafShape(g, rnd() * w, rnd() * h, 0.42 + rnd() * 0.40, rnd() * Math.PI * 2, c1, c2, 'rgba(90,56,22,0.28)');
+  }
+}, [16, 16], true);
+
+// 2) 厚铺金黄秋林落叶毯 PBR（呼应 leaves no step had trodden black）
+const TEX_LEAF_FLOOR = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#8b632c';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 120; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 18 + rnd() * 44;
+    const gr = g.createRadialGradient(x, y, 2, x, y, r);
+    gr.addColorStop(0, rnd() < 0.55 ? 'rgba(186,128,40,0.34)' : 'rgba(136,76,28,0.32)');
+    gr.addColorStop(1, 'rgba(139,99,44,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // 无缝平铺落叶层（边界环绕绘制确保零接缝）
+  const leafPal = [
+    ['#d89a28', '#f4ca4c'],
+    ['#e0a832', '#f8d85a'],
+    ['#c87222', '#ea9b36'],
+    ['#b54c24', '#d87232'],
+    ['#c69634', '#e5be54'],
+    ['#a96628', '#cf8836'],
+  ];
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const sc = 0.46 + rnd() * 0.52;
+    const ang = rnd() * Math.PI * 2;
+    const [c1, c2] = leafPal[Math.floor(rnd() * leafPal.length)];
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const px = x + ox * w, py = y + oy * h;
+        if (px < -32 || px > w + 32 || py < -32 || py > h + 32) continue;
+        drawMapleLeafShape(g, px, py, sc, ang, c1, c2, 'rgba(98,54,18,0.26)');
+      }
+    }
+  }
+}, [15, 15], true);
+
+// 3) 林缘枯黄野草与青苔地表 PBR
+const TEX_MOSS_GRASS = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#6c6a38';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 180; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 16 + rnd() * 48;
+    const gr = g.createRadialGradient(x, y, 2, x, y, r);
+    const col = rnd() < 0.35 ? 'rgba(90,104,48,0.34)' : rnd() < 0.72 ? 'rgba(156,126,52,0.30)' : 'rgba(116,84,38,0.28)';
+    gr.addColorStop(0, col);
+    gr.addColorStop(1, 'rgba(108,106,56,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const len = 5 + rnd() * 12, ang = (rnd() - 0.5) * 1.6 - Math.PI * 0.5;
+    g.strokeStyle = rnd() < 0.45 ? 'rgba(154,142,66,0.44)' : rnd() < 0.8 ? 'rgba(94,108,50,0.44)' : 'rgba(188,148,64,0.38)';
+    g.lineWidth = 0.8 + rnd() * 1.1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.stroke();
+  }
+  for (let i = 0; i < 110; i++) {
+    drawMapleLeafShape(g, rnd() * w, rnd() * h, 0.40 + rnd() * 0.36, rnd() * Math.PI * 2, '#cf8d2a', '#ecc14e', 'rgba(90,54,18,0.22)');
+  }
+}, [18, 18], true);
+
+// 4) 粗糙深裂糖枫树皮 PBR
+const TEX_MAPLE_BARK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#655646';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 480; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const bw = 2 + rnd() * 8, bh = 38 + rnd() * 128;
+    const r = rnd();
+    g.fillStyle = r < 0.36 ? 'rgba(64,52,42,0.52)' : r < 0.78 ? 'rgba(124,108,90,0.42)' : 'rgba(96,108,74,0.28)';
+    g.fillRect(x, y, bw, bh);
+  }
+  for (let i = 0; i < 85; i++) {
+    g.fillStyle = 'rgba(116,132,88,0.24)';
+    g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 7 + rnd() * 16, 12 + rnd() * 32, 0, 0, Math.PI * 2); g.fill();
+  }
+}, [2.2, 4.0], true);
+const MAPLE_BARK_PBR = derivePBRMaps(TEX_MAPLE_BARK.canvas, [2.2, 4.0], 0.86, 0.96, 384);
+
+// 5) 新英格兰白桦树皮 PBR（奶油象牙白 + 横向深褐皮孔 + 暖肉桂剥皮纹）
+const TEX_BIRCH_BARK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e5dfd1';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 120; i++) {
+    g.fillStyle = rnd() < 0.65 ? 'rgba(202,192,174,0.34)' : 'rgba(182,144,104,0.24)';
+    g.fillRect(0, rnd() * h, w, 3 + rnd() * 12);
+  }
+  // 横向黑褐色皮孔与剥裂节疤
+  for (let i = 0; i < 380; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    g.fillStyle = rnd() < 0.68 ? 'rgba(68,58,48,0.72)' : 'rgba(118,96,74,0.48)';
+    g.fillRect(x, y, 10 + rnd() * 44, 1.6 + rnd() * 3.4);
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    g.fillStyle = 'rgba(72,62,52,0.62)';
+    g.beginPath(); g.moveTo(x - 16, y); g.quadraticCurveTo(x, y - 9, x + 16, y); g.quadraticCurveTo(x, y + 6, x - 16, y); g.fill();
+  }
+}, [1.8, 4.6], true);
+const BIRCH_BARK_PBR = derivePBRMaps(TEX_BIRCH_BARK.canvas, [1.8, 4.6], 0.82, 0.93, 384);
+
+// 6) 风化苔藓古木桩与林间苔石 PBR
+const TEX_WOOD_POST = makeCanvasTex(384, 384, (g, w, h) => {
+  g.fillStyle = '#7e705d';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 320; i++) {
+    g.fillStyle = rnd() < 0.45 ? 'rgba(84,72,58,0.48)' : 'rgba(148,136,118,0.36)';
+    g.fillRect(rnd() * w, rnd() * h, 1.5 + rnd() * 5, 42 + rnd() * 120);
+  }
+  for (let i = 0; i < 95; i++) {
+    const y = h * (0.45 + rnd() * 0.55);
+    g.fillStyle = 'rgba(92,118,62,0.34)';
+    g.beginPath(); g.ellipse(rnd() * w, y, 10 + rnd() * 24, 12 + rnd() * 28, 0, 0, Math.PI * 2); g.fill();
+  }
+}, [1.4, 2.0], true);
+const WOOD_POST_PBR = derivePBRMaps(TEX_WOOD_POST.canvas, [1.4, 2.0], 0.88, 0.96, 256);
+
+const TEX_MOSS_STONE = makeCanvasTex(384, 384, (g, w, h) => {
+  g.fillStyle = '#7e7b72';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 360; i++) {
+    const tone = 96 + Math.floor(rnd() * 68);
+    g.fillStyle = `rgba(${tone + 6},${tone + 2},${tone - 4},0.34)`;
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, 4 + rnd() * 18, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = 'rgba(88,110,58,0.36)';
+    g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 8 + rnd() * 24, 6 + rnd() * 18, rnd() * 3.14, 0, Math.PI * 2); g.fill();
+  }
+}, [1.5, 1.5], true);
+const MOSS_STONE_PBR = derivePBRMaps(TEX_MOSS_STONE.canvas, [1.5, 1.5], 0.86, 0.95, 256);
+
+// 7) 枫树多裂叶片簇 Alpha 贴图（柔和明快底色，由 instanceColor 赋予暖金/琥珀橙/深绯红层次）
+const TEX_MAPLE_CLUSTER = makeCanvasTex(512, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = '#6d543c';
+  g.lineWidth = 4.2;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(w * 0.5, h * 0.95); g.quadraticCurveTo(w * 0.48, h * 0.56, w * 0.52, h * 0.16); g.stroke();
+  g.lineWidth = 2.6;
+  g.beginPath(); g.moveTo(w * 0.49, h * 0.62); g.lineTo(w * 0.24, h * 0.42); g.stroke();
+  g.beginPath(); g.moveTo(w * 0.51, h * 0.56); g.lineTo(w * 0.78, h * 0.38); g.stroke();
+
+  const tones = [
+    ['#d8c29a', '#fff5dc'],
+    ['#e4cfa6', '#fff9e6'],
+    ['#cbb28a', '#f6e7c8'],
+    ['#dcc69c', '#fff4d8'],
+  ];
+  const spots = [
+    [0.50, 0.20, 0.02, 2.8], [0.30, 0.28, -0.52, 2.6], [0.70, 0.28, 0.54, 2.6],
+    [0.20, 0.48, -0.92, 2.7], [0.80, 0.48, 0.88, 2.7], [0.38, 0.44, -0.30, 2.6],
+    [0.62, 0.44, 0.34, 2.6], [0.24, 0.68, -1.08, 2.4], [0.76, 0.68, 1.04, 2.4],
+    [0.44, 0.64, -0.40, 2.5], [0.58, 0.64, 0.42, 2.5], [0.50, 0.38, 0.08, 2.8],
+    [0.36, 0.18, -0.26, 2.2], [0.66, 0.18, 0.28, 2.2], [0.50, 0.78, 0.04, 2.3],
+    [0.16, 0.34, -0.76, 2.1], [0.84, 0.34, 0.74, 2.1],
+  ];
+  spots.forEach(([px, py, ang, sc], idx) => {
+    const [c1, c2] = tones[idx % tones.length];
+    drawMapleLeafShape(g, px * w, py * h, sc, ang + (rnd() - 0.5) * 0.18, c1, c2, 'rgba(130,96,58,0.28)');
+  });
+}, [1, 1], true);
+TEX_MAPLE_CLUSTER.tex.wrapS = TEX_MAPLE_CLUSTER.tex.wrapT = THREE.ClampToEdgeWrapping;
+
+// 8) 白桦细齿金叶片簇 Alpha 贴图（轻盈通透的菱形金黄桦叶）
+const TEX_BIRCH_CLUSTER = makeCanvasTex(512, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = '#7c6a52';
+  g.lineWidth = 3.0;
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(w * 0.5, h * 0.94); g.quadraticCurveTo(w * 0.46, h * 0.52, w * 0.54, h * 0.14); g.stroke();
+  const drawBirchLeaf = (cx, cy, ang, sc, c1, c2) => {
+    g.save();
+    g.translate(cx, cy); g.rotate(ang); g.scale(sc, sc);
+    const gr = g.createLinearGradient(0, 18, 0, -26);
+    gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(0, 16);
+    g.quadraticCurveTo(-18, 6, -15, -6);
+    g.quadraticCurveTo(-10, -18, 0, -28);
+    g.quadraticCurveTo(10, -18, 15, -6);
+    g.quadraticCurveTo(18, 6, 0, 16);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(156,126,64,0.34)';
+    g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(0, 16); g.lineTo(0, -24); g.stroke();
+    g.restore();
+  };
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * Math.PI * 2 + rnd() * 0.4;
+    const rad = 0.08 + Math.sqrt(rnd()) * 0.34;
+    const px = (0.5 + Math.cos(a) * rad) * w;
+    const py = (0.48 + Math.sin(a) * rad * 0.94) * h;
+    const c1 = i % 2 === 0 ? '#dfd09e' : '#eadba6';
+    const c2 = i % 2 === 0 ? '#fff7dc' : '#fffbe6';
+    drawBirchLeaf(px, py, Math.atan2(py - h * 0.55, px - w * 0.5) + Math.PI * 0.5 + (rnd() - 0.5) * 0.6, 1.35 + rnd() * 0.72, c1, c2);
+  }
+}, [1, 1], true);
+TEX_BIRCH_CLUSTER.tex.wrapS = TEX_BIRCH_CLUSTER.tex.wrapT = THREE.ClampToEdgeWrapping;
+
+// 9) 单片五裂飘落/地面落叶 Alpha 贴图
+const TEX_SINGLE_LEAF = makeCanvasTex(192, 192, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  drawMapleLeafShape(g, w * 0.5, h * 0.56, 3.6, 0, '#d8be92', '#fff7e0', 'rgba(130,86,42,0.35)');
+}, [1, 1], true);
+TEX_SINGLE_LEAF.tex.wrapS = TEX_SINGLE_LEAF.tex.wrapT = THREE.ClampToEdgeWrapping;
+
+// 10) 林间低饱和深绿/枯黄灌木与蕨类 Alpha 贴图（undergrowth）
+const TEX_UNDERGROWTH = makeCanvasTex(512, 512, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  // 从根部呈扇状舒展的枯黄与深青林下蕨叶和灌木细枝
+  const fronds = 13;
+  for (let i = 0; i < fronds; i++) {
+    const frac = (i / (fronds - 1)) * 2 - 1;
+    const baseAng = -Math.PI * 0.5 + frac * 1.05 + (rnd() - 0.5) * 0.14;
+    const len = (0.52 + (1 - Math.abs(frac) * 0.42) * 0.36) * h;
+    const sx = w * 0.5 + frac * 22, sy = h * 0.95;
+    const ex = sx + Math.cos(baseAng) * len;
+    const ey = sy + Math.sin(baseAng) * len;
+    const cx = (sx + ex) * 0.5 + frac * 34;
+    const cy = (sy + ey) * 0.5 - 26;
+
+    const isDry = rnd() < 0.48;
+    const stemCol = isDry ? '#786238' : '#4a5a34';
+    g.strokeStyle = stemCol;
+    g.lineWidth = 3.2;
+    g.lineCap = 'round';
+    g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+
+    const pairs = 11;
+    for (let k = 1; k <= pairs; k++) {
+      const t = k / (pairs + 0.5);
+      const mt = 1 - t;
+      const px = mt * mt * sx + 2 * mt * t * cx + t * t * ex;
+      const py = mt * mt * sy + 2 * mt * t * cy + t * t * ey;
+      const tx = 2 * mt * (cx - sx) + 2 * t * (ex - cx);
+      const ty = 2 * mt * (cy - sy) + 2 * t * (ey - cy);
+      const tang = Math.atan2(ty, tx);
+      const leafL = (1 - t * 0.62) * (32 + rnd() * 14);
+      const leafW = leafL * 0.30;
+      const col = isDry
+        ? (rnd() < 0.5 ? '#c49d56' : '#a97b38')
+        : (rnd() < 0.5 ? '#6d8048' : '#586d3b');
+      for (const side of [-1, 1]) {
+        g.save();
+        g.translate(px, py);
+        g.rotate(tang + side * 0.92);
+        g.fillStyle = col;
+        g.beginPath();
+        g.ellipse(leafL * 0.45, 0, leafL * 0.5, leafW * 0.5, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
+  }
+}, [1, 1], true);
+TEX_UNDERGROWTH.tex.wrapS = TEX_UNDERGROWTH.tex.wrapT = THREE.ClampToEdgeWrapping;
+
+/* =========================================================================
+   5. 构建起伏的秋林地面（三材质 PBR 融合：泥土小径 + 金黄落叶毯 + 林缘苔草）
+      + 远景连绵秋林山脊（融入薄雾，杜绝边界割裂）
+   ========================================================================= */
+const SOIL_PBR = derivePBRMaps(TEX_SOIL.canvas, [16, 16], 0.86, 0.95, 384);
+
+(function buildTerrain() {
+  const SIZE = 156;
+  const SEG = IS_MOBILE ? 150 : 210;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const blendArr = new Float32Array(pos.count * 4); // x=soilWorn, y=leafCarpet, z=mossGrass, w=macroVar
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    pos.setY(i, terrainH(x, z));
+
+    const p = samplePaths(x, z);
+    const n1 = smoothFbm(x * 0.14 + 3.2, z * 0.14 - 4.8, 3);
+    const n2 = smoothFbm(x * 0.06 - 7.1, z * 0.06 + 2.4, 2);
+
+    // 左侧与主径：泥土踏实为主，路肩自然过渡到落叶毯
+    const soilW = clamp(p.wornMask * (0.84 + 0.16 * n1), 0, 1);
+    // 右侧小径及全林地面：厚铺未踩黑的金黄落叶，林坡夹杂枯黄苔草
+    const rightLeafBoost = p.rightMask * 0.94;
+    const floorLeaf = (1.0 - soilW) * clamp(0.46 + 0.44 * n1 + rightLeafBoost * 0.65, 0, 1);
+    const mossW = Math.max(0.02, 1.0 - soilW - floorLeaf * 0.85);
+    const sum = soilW + floorLeaf + mossW;
+
+    blendArr[i * 4 + 0] = soilW / sum;
+    blendArr[i * 4 + 1] = floorLeaf / sum;
+    blendArr[i * 4 + 2] = mossW / sum;
+    blendArr[i * 4 + 3] = clamp(0.84 + (n2 - 0.5) * 0.34, 0.68, 1.12);
+  }
+  geo.setAttribute('aBlend', new THREE.BufferAttribute(blendArr, 4));
+  geo.computeVertexNormals();
+
+  const terrainMat = new THREE.MeshStandardMaterial({
+    map: TEX_SOIL.tex,
+    bumpMap: SOIL_PBR.bumpMap,
+    bumpScale: 0.24,
+    roughnessMap: SOIL_PBR.roughnessMap,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+
+  terrainMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLeafTex = { value: TEX_LEAF_FLOOR.tex };
+    shader.uniforms.uMossTex = { value: TEX_MOSS_GRASS.tex };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aBlend;\nvarying vec4 vBlend;\nvarying vec2 vWorldXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlend = aBlend;\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uLeafTex;\nuniform sampler2D uMossTex;\nvarying vec4 vBlend;\nvarying vec2 vWorldXZ;')
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          vec2 uvSoil = vWorldXZ * 0.135;
+          vec2 uvLeaf = vWorldXZ * 0.145;
+          vec2 uvMoss = vWorldXZ * 0.125;
+          vec3 cSoil = texture2D( map, uvSoil ).rgb;
+          vec3 cLeaf = texture2D( uLeafTex, uvLeaf ).rgb;
+          vec3 cMoss = texture2D( uMossTex, uvMoss ).rgb;
+          vec3 w = vBlend.xyz / max(vBlend.x + vBlend.y + vBlend.z, 0.0001);
+          vec3 col = cSoil * w.x + cLeaf * w.y + cMoss * w.z;
+          // 大尺度秋林阳光暖色微调，消除纹理重复感
+          float patchN = sin(vWorldXZ.x * 0.11 + sin(vWorldXZ.y * 0.09)) * 0.5 + 0.5;
+          col *= mix(vec3(0.94, 0.90, 0.85), vec3(1.06, 1.01, 0.91), patchN) * vBlend.w;
+          diffuseColor.rgb *= col;
+        #endif
+      `);
+  };
+  terrainMat.customProgramCacheKey = () => 'road_not_taken_terrain_v1';
+
+  const terrainMesh = new THREE.Mesh(geo, terrainMat);
+  terrainMesh.receiveShadow = true;
+  scene.add(terrainMesh);
+
+  // 远景柔和连绵秋林山脊（确保 360° 地平线连贯柔和隐入秋雾）
+  const ridgeGeo = new THREE.CylinderGeometry(116, 138, 28, 72, 6, true);
+  const rPos = ridgeGeo.attributes.position;
+  for (let i = 0; i < rPos.count; i++) {
+    const vx = rPos.getX(i), vy = rPos.getY(i), vz = rPos.getZ(i);
+    const ang = Math.atan2(vz, vx);
+    const topFrac = clamp((vy + 14) / 28, 0, 1);
+    const silhouette = Math.sin(ang * 5.0 + 0.7) * 5.2 + Math.cos(ang * 9.0 - 1.3) * 2.8 + Math.sin(ang * 15.0) * 1.4;
+    rPos.setY(i, vy + topFrac * (6.5 + silhouette));
+  }
+  ridgeGeo.computeVertexNormals();
+  const ridgeMat = new THREE.MeshStandardMaterial({
+    color: 0xb0844c,
+    roughness: 0.95,
+    metalness: 0.0,
+    side: THREE.BackSide,
+  });
+  const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
+  ridgeMesh.position.y = 4.0;
+  scene.add(ridgeMesh);
+})();
+
+/* =========================================================================
+   6. 金黄秋林（自然分叉粗糙树皮枫树与白桦 + 多层半透明叶簇 InstancedMesh）
+      绝不使用圆锥或圆球堆砌树冠
+   ========================================================================= */
+function mergeGeometriesSimple(geos) {
+  let totalVerts = 0, totalIdx = 0;
+  for (const g of geos) {
+    totalVerts += g.attributes.position.count;
+    totalIdx += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const indices = new Uint32Array(totalIdx);
+  let vOff = 0, iOff = 0;
+  for (const g of geos) {
+    const p = g.attributes.position.array;
+    const n = g.attributes.normal.array;
+    const u = g.attributes.uv.array;
+    positions.set(p, vOff * 3);
+    normals.set(n, vOff * 3);
+    uvs.set(u, vOff * 2);
+    if (g.index) {
+      const idx = g.index.array;
+      for (let k = 0; k < idx.length; k++) indices[iOff + k] = idx[k] + vOff;
+      iOff += idx.length;
+    } else {
+      const cnt = g.attributes.position.count;
+      for (let k = 0; k < cnt; k++) indices[iOff + k] = k + vOff;
+      iOff += cnt;
+    }
+    vOff += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  out.setIndex(new THREE.BufferAttribute(indices, 1));
+  return out;
+}
+
+// 创建带根部微膨大与自然收细的曲线枝干 TubeGeometry
+function makeTaperedBranchGeo(pts, rStart, rEnd, radialSeg = 8, flareRoot = false) {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const tubularSeg = Math.max(7, pts.length * 3);
+  const geo = new THREE.TubeGeometry(curve, tubularSeg, 1.0, radialSeg, false);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  const v = V3();
+  for (let i = 0; i <= tubularSeg; i++) {
+    const t = i / tubularSeg;
+    const center = curve.getPointAt(t);
+    const flare = (flareRoot && t < 0.24) ? 1.0 + 0.44 * Math.pow(1.0 - t / 0.24, 2.0) : 1.0;
+    const rad = lerp(rStart, rEnd, Math.pow(t, 0.86)) * flare;
+    for (let j = 0; j <= radialSeg; j++) {
+      const idx = i * (radialSeg + 1) + j;
+      v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(rad).add(center);
+      pos.setXYZ(idx, v.x, v.y, v.z);
+      uv.setY(idx, uv.getY(idx) * 2.4);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 生成自然分叉的树干骨架模板（同时记录末梢与内冠叶簇锚点，供 InstancedMesh 复用）
+function buildTreeArchetype(species, seedVal) {
+  seed(seedVal);
+  const parts = [];
+  const anchors = [];
+  const isMaple = species === 'maple';
+
+  // 根部抓地粗根（向下延伸 -0.65m 保证斜坡上绝不悬空）
+  const rootCount = isMaple ? 4 : 3;
+  for (let i = 0; i < rootCount; i++) {
+    const ang = (i / rootCount) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
+    const reach = isMaple ? (0.95 + rnd() * 0.42) : (0.58 + rnd() * 0.24);
+    parts.push(makeTaperedBranchGeo([
+      V3(0, 0.45, 0),
+      V3(Math.cos(ang) * reach * 0.52, 0.04, Math.sin(ang) * reach * 0.52),
+      V3(Math.cos(ang) * reach, -0.52, Math.sin(ang) * reach),
+    ], isMaple ? 0.20 : 0.12, 0.05, 5, false));
+  }
+
+  function grow(origin, dir, len, rad, depth, maxDepth) {
+    const mid1 = origin.clone().addScaledVector(dir, len * 0.38);
+    mid1.x += (rnd() - 0.5) * len * 0.17;
+    mid1.z += (rnd() - 0.5) * len * 0.17;
+    mid1.y += (isMaple ? 0.05 : 0.09) * len;
+
+    const mid2 = origin.clone().addScaledVector(dir, len * 0.72);
+    mid2.x += (rnd() - 0.5) * len * 0.20;
+    mid2.z += (rnd() - 0.5) * len * 0.20;
+
+    const tip = origin.clone().addScaledVector(dir, len);
+    tip.x += (rnd() - 0.5) * len * 0.15;
+    tip.z += (rnd() - 0.5) * len * 0.15;
+
+    const endR = rad * (depth === 0 ? 0.62 : 0.56);
+    const rSeg = depth === 0 ? 10 : (depth === 1 ? 6 : 5);
+    parts.push(makeTaperedBranchGeo([origin, mid1, mid2, tip], rad, endR, rSeg, depth === 0));
+
+    if (depth >= maxDepth) {
+      const nCl = isMaple ? 5 : 4;
+      for (let k = 0; k < nCl; k++) {
+        anchors.push({
+          pos: tip.clone().add(V3((rnd() - 0.5) * 1.9, (rnd() - 0.24) * 1.45, (rnd() - 0.5) * 1.9)),
+          sc: isMaple ? (1.28 + rnd() * 0.76) : (1.02 + rnd() * 0.58),
+          hFrac: clamp(tip.y / (isMaple ? 12.2 : 13.4), 0.18, 1.0),
+        });
+      }
+      return;
+    }
+
+    if (depth >= 1) {
+      const inner = isMaple ? 2 : 2;
+      for (let k = 0; k < inner; k++) {
+        const anc = k === 0 ? mid2 : tip;
+        anchors.push({
+          pos: anc.clone().add(V3((rnd() - 0.5) * 1.6, 0.2 + rnd() * 1.1, (rnd() - 0.5) * 1.6)),
+          sc: isMaple ? (1.24 + rnd() * 0.62) : (0.98 + rnd() * 0.52),
+          hFrac: clamp((anc.y + 0.6) / (isMaple ? 12.2 : 13.4), 0.22, 1.0),
+        });
+      }
+    }
+
+    const children = depth === 0 ? (isMaple ? 4 : 3) : (depth === 1 ? 3 : 2);
+    const baseAz = rnd() * Math.PI * 2;
+    for (let c = 0; c < children; c++) {
+      const isLeader = depth === 0 && c === 0;
+      const az = baseAz + (c / children) * Math.PI * 2 + (rnd() - 0.5) * 0.55;
+      const spread = isLeader
+        ? 0.16 + rnd() * 0.12
+        : isMaple
+          ? (depth === 0 ? 0.50 + rnd() * 0.24 : 0.44 + rnd() * 0.28)
+          : (depth === 0 ? 0.32 + rnd() * 0.20 : 0.36 + rnd() * 0.24);
+      const cDir = dir.clone().lerp(V3(Math.cos(az), 0, Math.sin(az)), spread);
+      cDir.y = clamp(cDir.y + (isLeader ? 0.44 : (isMaple ? 0.22 : 0.30)), 0.20, 0.96);
+      cDir.normalize();
+      const spawn = (depth === 0 && c === 1) ? mid2.clone() : tip.clone();
+      const lSc = isLeader ? (0.86 + rnd() * 0.12) : (0.64 + rnd() * 0.20);
+      grow(spawn, cDir, len * lSc, endR * (isLeader ? 0.90 : 0.80), depth + 1, maxDepth);
+    }
+  }
+
+  const trunkStart = V3(0, -0.62, 0);
+  const trunkDir = V3((rnd() - 0.5) * 0.12, 1.0, (rnd() - 0.5) * 0.12).normalize();
+  const trunkLen = isMaple ? (4.4 + rnd() * 0.7) : (5.3 + rnd() * 0.8);
+  const trunkRad = isMaple ? 0.38 : 0.21;
+  grow(trunkStart, trunkDir, trunkLen, trunkRad, 0, 2);
+
+  // 白桦偶发双干并生，增强新英格兰林间自然韵律
+  if (!isMaple && rnd() < 0.45) {
+    const az2 = rnd() * Math.PI * 2;
+    const d2 = V3(Math.cos(az2) * 0.20, 1.0, Math.sin(az2) * 0.20).normalize();
+    grow(V3(Math.cos(az2) * 0.12, -0.58, Math.sin(az2) * 0.12), d2, trunkLen * 0.86, trunkRad * 0.74, 0, 2);
+  }
+
+  return { geo: mergeGeometriesSimple(parts), anchors };
+}
+
+const ARCHETYPES = [
+  { species: 'maple', ...buildTreeArchetype('maple', 4101) },
+  { species: 'maple', ...buildTreeArchetype('maple', 4102) },
+  { species: 'birch', ...buildTreeArchetype('birch', 4201) },
+  { species: 'birch', ...buildTreeArchetype('birch', 4202) },
+];
+
+const MAT_MAPLE_BARK = new THREE.MeshStandardMaterial({
+  map: TEX_MAPLE_BARK.tex,
+  bumpMap: MAPLE_BARK_PBR.bumpMap,
+  bumpScale: 0.26,
+  roughnessMap: MAPLE_BARK_PBR.roughnessMap,
+  roughness: 0.92,
+  metalness: 0.0,
+});
+const MAT_BIRCH_BARK = new THREE.MeshStandardMaterial({
+  map: TEX_BIRCH_BARK.tex,
+  bumpMap: BIRCH_BARK_PBR.bumpMap,
+  bumpScale: 0.16,
+  roughnessMap: BIRCH_BARK_PBR.roughnessMap,
+  roughness: 0.86,
+  metalness: 0.0,
+});
+
+// 规划林间树木点位（先布置构图精挑的主角枫树与白桦，再高密度散布全林）
+const TREE_LIST = [];
+const TREE_OCCUPIED = [];
+
+function canPlaceTree(x, z, minRoadGap, minTreeGap) {
+  // 留出前景「岔路全景」开阔入口视廊，避免树干遮挡首帧视线
+  if (z > 6.2 && z < 23.0 && Math.abs(x - trunkPathX(z)) < 3.4) return false;
+  const p = samplePaths(x, z);
+  if (p.minRoadDist < minRoadGap) return false;
+  if (p.forkMask > 0.12) return false;
+  for (let i = 0; i < TREE_OCCUPIED.length; i++) {
+    const o = TREE_OCCUPIED[i];
+    if (Math.hypot(x - o.x, z - o.z) < minTreeGap + o.r) return false;
+  }
+  return true;
+}
+
+function addTreeSpec(x, z, archIdx, scale, toneType = 0, rotY = null) {
+  const y = terrainH(x, z);
+  const ry = rotY !== null ? rotY : rnd() * Math.PI * 2;
+  const leanX = (rnd() - 0.5) * 0.09;
+  const leanZ = (rnd() - 0.5) * 0.09;
+  TREE_LIST.push({ x, y, z, archIdx, scale, ry, leanX, leanZ, toneType });
+  TREE_OCCUPIED.push({ x, z, r: 1.55 * scale });
+}
+
+seed(19152);
+// 精选构图主角树：环抱中央岔路、树丘楔顶及左右小径弯道
+const HERO_TREES = [
+  // 中央两条分岔小径之间的树丘核心（高大糖枫 + 优雅白桦）
+  { x: -0.15, z: -4.8,  arch: 0, sc: 1.18, tone: 0 }, // 金黄主糖枫
+  { x:  1.15, z: -10.8, arch: 2, sc: 1.12, tone: 3 }, // 中央丘银桦
+  { x: -2.20, z: -14.2, arch: 1, sc: 1.16, tone: 1 }, // 琥珀橙枫树
+  { x:  0.65, z: -19.2, arch: 0, sc: 1.14, tone: 2 }, // 绯红秋枫
+  // 前景主径左右护道大树（框景形成金色拱廊）
+  { x: -4.2,  z: 11.4,  arch: 1, sc: 1.24, tone: 0 },
+  { x:  4.5,  z: 10.6,  arch: 2, sc: 1.16, tone: 3 },
+  { x: -4.8,  z: 4.8,   arch: 0, sc: 1.28, tone: 1 },
+  { x:  4.9,  z: 4.2,   arch: 1, sc: 1.22, tone: 0 },
+  { x: -6.4,  z: 17.5,  arch: 3, sc: 1.18, tone: 3 },
+  { x:  5.8,  z: 16.8,  arch: 0, sc: 1.20, tone: 2 },
+  // 左侧宽阔小径外沿
+  { x: -6.2,  z: -2.6,  arch: 2, sc: 1.14, tone: 3 },
+  { x: -9.0,  z: -6.8,  arch: 1, sc: 1.20, tone: 0 },
+  { x: -13.2, z: -12.4, arch: 0, sc: 1.18, tone: 2 },
+  { x: -17.4, z: -18.2, arch: 3, sc: 1.14, tone: 3 },
+  { x: -21.8, z: -24.5, arch: 1, sc: 1.22, tone: 1 },
+  // 右侧幽静落叶小径外沿（烘托幽径探微纵深）
+  { x:  5.4,  z: -2.2,  arch: 0, sc: 1.20, tone: 1 },
+  { x:  7.8,  z: -6.6,  arch: 3, sc: 1.14, tone: 3 },
+  { x: 11.6,  z: -11.4, arch: 1, sc: 1.22, tone: 0 },
+  { x: 15.2,  z: -16.8, arch: 2, sc: 1.12, tone: 3 },
+  { x: 18.8,  z: -22.2, arch: 0, sc: 1.24, tone: 2 },
+];
+HERO_TREES.forEach((h) => addTreeSpec(h.x, h.z, h.arch, h.sc, h.tone));
+
+// 沿林间小径两侧与整个山谷高密度散布自然秋林（InstancedMesh）
+const TARGET_FOREST_COUNT = IS_MOBILE ? 112 : 168;
+let attempts = 0;
+while (TREE_LIST.length < TARGET_FOREST_COUNT && attempts < 2800) {
+  attempts++;
+  const nearPath = attempts < 900;
+  let x, z;
+  if (nearPath) {
+    z = lerp(28, -46, rnd());
+    const side = rnd() < 0.5 ? -1 : 1;
+    const roadX = z > FORK_Z ? trunkPathX(z) : (side < 0 ? leftPathX(z) : rightPathX(z));
+    x = roadX + side * (3.2 + rnd() * 14.0);
+  } else {
+    x = (rnd() - 0.5) * 114;
+    z = lerp(34, -56, rnd());
+  }
+  const distFromCenter = Math.hypot(x, z + 6);
+  const minGap = distFromCenter < 28 ? 2.55 : 3.2;
+  if (!canPlaceTree(x, z, 2.75, minGap)) continue;
+
+  const isBirch = rnd() < 0.42;
+  const archIdx = isBirch ? (rnd() < 0.5 ? 2 : 3) : (rnd() < 0.5 ? 0 : 1);
+  const sc = (isBirch ? 0.92 + rnd() * 0.36 : 0.94 + rnd() * 0.42) * lerp(1.0, 1.15, sstep(18, 48, distFromCenter));
+  // 枫树色彩类型：0 暖金黄，1 琥珀橙，2 深绯红；白桦统一 3 明亮柠檬金黄
+  const toneType = isBirch ? 3 : (rnd() < 0.52 ? 0 : rnd() < 0.80 ? 1 : 2);
+  addTreeSpec(x, z, archIdx, sc, toneType);
+}
+
+// 4 组 InstancedMesh 渲染所有自然分叉树干与粗枝 + 收集全部叶簇世界矩阵
+const mapleLeafInstances = [];
+const birchLeafInstances = [];
+
+{
+  const dummy = new THREE.Object3D();
+  const matWorld = new THREE.Matrix4();
+  const tmpPos = V3();
+  const treeBuckets = [[], [], [], []];
+  TREE_LIST.forEach((tr) => treeBuckets[tr.archIdx].push(tr));
+
+  treeBuckets.forEach((bucket, archIdx) => {
+    if (!bucket.length) return;
+    const arch = ARCHETYPES[archIdx];
+    const barkMat = arch.species === 'birch' ? MAT_BIRCH_BARK : MAT_MAPLE_BARK;
+    const trunkMesh = new THREE.InstancedMesh(arch.geo, barkMat, bucket.length);
+    trunkMesh.castShadow = true;
+    trunkMesh.receiveShadow = true;
+
+    bucket.forEach((tr, i) => {
+      dummy.position.set(tr.x, tr.y, tr.z);
+      dummy.rotation.set(tr.leanX, tr.ry, tr.leanZ);
+      dummy.scale.setScalar(tr.scale);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+      matWorld.copy(dummy.matrix);
+
+      const targetArr = arch.species === 'birch' ? birchLeafInstances : mapleLeafInstances;
+      for (let a = 0; a < arch.anchors.length; a++) {
+        const anc = arch.anchors[a];
+        tmpPos.copy(anc.pos).applyMatrix4(matWorld);
+        targetArr.push({
+          pos: tmpPos.clone(),
+          sc: anc.sc * tr.scale,
+          hFrac: anc.hFrac,
+          toneType: tr.toneType,
+        });
+      }
+    });
+    trunkMesh.instanceMatrix.needsUpdate = true;
+    scene.add(trunkMesh);
+  });
+}
+
+// 交叉微曲 3 片弧面叶簇几何体（空气感、透光层次，彻底杜绝生硬球体/圆锥）
+function createLeafClusterGeo() {
+  const positions = [], normals = [], uvs = [], indices = [];
+  let vOff = 0;
+  const cards = [
+    { ry: 0.0,               rx: 0.58,  rz: 0.14,  dy: 0.02,  sc: 1.04 },
+    { ry: Math.PI / 3,       rx: -0.56, rz: 0.20,  dy: 0.06,  sc: 0.96 },
+    { ry: (2 * Math.PI) / 3, rx: 1.12,  rz: -0.18, dy: -0.04, sc: 0.98 },
+  ];
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), p = V3(), n = V3();
+  cards.forEach((c) => {
+    e.set(c.rx, c.ry, c.rz);
+    q.setFromEuler(e);
+    const w = 0.80 * c.sc, h = 0.80 * c.sc;
+    for (let iy = 0; iy <= 2; iy++) {
+      for (let ix = 0; ix <= 2; ix++) {
+        const u = ix / 2, v = iy / 2;
+        const lx = (u - 0.5) * w * 2;
+        const ly = (v - 0.5) * h * 2;
+        const arch = -0.17 * (Math.pow(u - 0.5, 2) + Math.pow(v - 0.5, 2)) * 4.0;
+        p.set(lx, ly + c.dy, arch).applyQuaternion(q);
+        n.set(lx * 0.50, ly * 0.50 + 0.65, 0.72).normalize().applyQuaternion(q);
+        positions.push(p.x, p.y, p.z);
+        normals.push(n.x, n.y, n.z);
+        uvs.push(u, v);
+      }
+    }
+    for (let iy = 0; iy < 2; iy++) {
+      for (let ix = 0; ix < 2; ix++) {
+        const a = vOff + iy * 3 + ix;
+        indices.push(a, a + 1, a + 4, a, a + 4, a + 3);
+      }
+    }
+    vOff += 9;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+function makeAutumnCanopyMat(tex, cacheKey, sssTint) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    alphaTest: 0.34,
+    side: THREE.DoubleSide,
+    roughness: 0.76,
+    metalness: 0.0,
+    color: 0xffffff,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.uniforms.uSunDir = skyUniforms.uSunDir;
+    shader.uniforms.uSssTint = { value: sssTint };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vLWPos;')
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+          vec3 baseW = instanceMatrix[3].xyz;
+        #else
+          vec3 baseW = vec3(0.0);
+        #endif
+        float rustle = sin(uTime * 1.9 + baseW.x * 0.45 + baseW.z * 0.38 + position.x * 1.8) * 0.08;
+        float sway = cos(uTime * 1.4 + baseW.z * 0.52 - baseW.x * 0.35) * 0.045;
+        mvPosition.x += rustle;
+        mvPosition.z += rustle * 0.65;
+        mvPosition.y += sway;
+        vLWPos = mvPosition.xyz;
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;
+      `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSssTint;\nvarying vec3 vLWPos;')
+      .replace('#include <dithering_fragment>', `
+        // 逆光金秋树冠半透明透光暖辉，让仰望树冠通透明亮绝无黑块
+        vec3 vDir = normalize(cameraPosition - vLWPos);
+        float sss = pow(max(dot(-uSunDir, vDir), 0.0), 2.6) * 0.30 + 0.09;
+        gl_FragColor.rgb += uSssTint * sss * diffuseColor.rgb;
+        #include <dithering_fragment>
+      `);
+  };
+  mat.customProgramCacheKey = () => cacheKey;
+  return mat;
+}
+
+const clusterGeo = createLeafClusterGeo();
+const mapleCanopyMat = makeAutumnCanopyMat(TEX_MAPLE_CLUSTER.tex, 'road_maple_canopy_v1', new THREE.Color(0.88, 0.52, 0.14));
+const birchCanopyMat = makeAutumnCanopyMat(TEX_BIRCH_CLUSTER.tex, 'road_birch_canopy_v1', new THREE.Color(0.95, 0.74, 0.22));
+
+function buildCanopyMesh(instances, mat, seedVal) {
+  const mesh = new THREE.InstancedMesh(clusterGeo, mat, instances.length);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  seed(seedVal);
+  instances.forEach((cl, i) => {
+    dummy.position.copy(cl.pos);
+    dummy.rotation.set((rnd() - 0.5) * 0.7, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.7);
+    const s = cl.sc;
+    dummy.scale.set(s * (0.88 + rnd() * 0.28), s * (0.82 + rnd() * 0.26), s * (0.88 + rnd() * 0.28));
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+
+    const hLift = cl.hFrac * 0.14 + rnd() * 0.05;
+    if (cl.toneType === 3) {
+      // 白桦：通透明亮暖柠檬金与香槟金黄
+      col.setHSL(0.125 + (rnd() - 0.5) * 0.025, 0.78 + rnd() * 0.12, 0.52 + hLift);
+    } else if (cl.toneType === 0) {
+      // 暖金糖枫：明金黄与蜜糖金
+      col.setHSL(0.105 + (rnd() - 0.5) * 0.03, 0.80 + rnd() * 0.12, 0.48 + hLift);
+    } else if (cl.toneType === 1) {
+      // 琥珀橙糖枫：暖橙金与焦糖橘
+      col.setHSL(0.068 + (rnd() - 0.5) * 0.028, 0.78 + rnd() * 0.12, 0.44 + hLift);
+    } else {
+      // 深绯红糖枫：温润深红与暖朱红（高明度防死黑）
+      col.setHSL(0.024 + (rnd() - 0.5) * 0.022, 0.72 + rnd() * 0.12, 0.40 + hLift * 0.9);
+    }
+    mesh.setColorAt(i, col);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  return mesh;
+}
+const mapleCanopyMesh = buildCanopyMesh(mapleLeafInstances, mapleCanopyMat, 4501);
+const birchCanopyMesh = buildCanopyMesh(birchLeafInstances, birchCanopyMat, 4502);
+
+/* =========================================================================
+   7. 林下细节生态：灌木丛（undergrowth）、野草簇（grassy and wanted wear）、
+      3D 落叶（leaves no step had trodden black）、碎石与岔路口苔藓古木桩
+   ========================================================================= */
+
+// 7.1 岔路口视觉中枢：古朴低矮苔藓风化木桩 + 苔石（无现代字样，诗意留白）
+(function buildForkMilestone() {
+  const px = 0.16, pz = 1.38;
+  const py = terrainH(px, pz);
+  const group = new THREE.Group();
+  group.position.set(px, py, pz);
+
+  const postMat = new THREE.MeshStandardMaterial({
+    map: TEX_WOOD_POST.tex,
+    bumpMap: WOOD_POST_PBR.bumpMap,
+    bumpScale: 0.22,
+    roughnessMap: WOOD_POST_PBR.roughnessMap,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+  // 手工凿刻感不规则八棱风化木桩
+  const postGeo = new THREE.CylinderGeometry(0.125, 0.165, 1.32, 9, 8);
+  const pAttr = postGeo.attributes.position;
+  seed(19159);
+  for (let i = 0; i < pAttr.count; i++) {
+    const vx = pAttr.getX(i), vy = pAttr.getY(i), vz = pAttr.getZ(i);
+    const n = (smoothNoise(vx * 7 + vy * 3, vz * 7 - vy * 2) - 0.5) * 0.028;
+    const topSlant = vy > 0.52 ? (vx * 0.16 - 0.03) : 0;
+    pAttr.setXYZ(i, vx + n, vy + topSlant, vz + n);
+  }
+  postGeo.computeVertexNormals();
+  const postMesh = new THREE.Mesh(postGeo, postMat);
+  postMesh.position.y = 0.30; // 底部深埋 -0.36m 绝不悬空
+  postMesh.rotation.set(0.06, 0.35, -0.09);
+  postMesh.castShadow = true;
+  postMesh.receiveShadow = true;
+  group.add(postMesh);
+
+  // 木桩根部护石（3 块古朴圆润苔石）
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: TEX_MOSS_STONE.tex,
+    bumpMap: MOSS_STONE_PBR.bumpMap,
+    bumpScale: 0.18,
+    roughnessMap: MOSS_STONE_PBR.roughnessMap,
+    roughness: 0.90,
+    metalness: 0.0,
+  });
+  const baseStones = [
+    { x: -0.26, z: 0.18, sx: 0.30, sy: 0.18, sz: 0.24, ry: 0.4 },
+    { x:  0.24, z: 0.12, sx: 0.24, sy: 0.15, sz: 0.21, ry: 1.2 },
+    { x:  0.04, z: -0.24, sx: 0.34, sy: 0.20, sz: 0.26, ry: 2.1 },
+  ];
+  baseStones.forEach((st) => {
+    const sg = new THREE.IcosahedronGeometry(1, 2);
+    const sp = sg.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      const vx = sp.getX(i), vy = sp.getY(i), vz = sp.getZ(i);
+      const disp = 0.86 + smoothNoise(vx * 2.2 + st.ry, vz * 2.2 + vy) * 0.28;
+      sp.setXYZ(i, vx * disp * st.sx, vy * disp * st.sy, vz * disp * st.sz);
+    }
+    sg.computeVertexNormals();
+    const sm = new THREE.Mesh(sg, stoneMat);
+    const localY = terrainH(px + st.x, pz + st.z) - py;
+    sm.position.set(st.x, localY + st.sy * 0.32, st.z);
+    sm.rotation.y = st.ry;
+    sm.castShadow = true;
+    sm.receiveShadow = true;
+    group.add(sm);
+  });
+
+  scene.add(group);
+})();
+
+// 7.2 林下低饱和深绿/枯黄灌木丛与蕨类（undergrowth）
+(function buildUndergrowth() {
+  const positions = [], normals = [], uvs = [], indices = [];
+  let vOff = 0;
+  // 3 片交叉微外倾扇面组成饱满蕨类灌木簇
+  for (let c = 0; c < 3; c++) {
+    const ang = (c / 3) * Math.PI + 0.22;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.14, ang, 0));
+    const w = 0.72, h = 1.08;
+    const p = V3(), n = V3();
+    for (let iy = 0; iy <= 2; iy++) {
+      for (let ix = 0; ix <= 2; ix++) {
+        const u = ix / 2, v = iy / 2;
+        const lx = (u - 0.5) * w * 2;
+        const ly = v * h;
+        const curveZ = -0.18 * v * v;
+        p.set(lx, ly - 0.06, curveZ).applyQuaternion(q);
+        n.set(lx * 0.25, 0.78, 0.56).normalize().applyQuaternion(q);
+        positions.push(p.x, p.y, p.z);
+        normals.push(n.x, n.y, n.z);
+        uvs.push(u, v);
+      }
+    }
+    for (let iy = 0; iy < 2; iy++) {
+      for (let ix = 0; ix < 2; ix++) {
+        const a = vOff + iy * 3 + ix;
+        indices.push(a, a + 1, a + 4, a, a + 4, a + 3);
+      }
+    }
+    vOff += 9;
+  }
+  const ugGeo = new THREE.BufferGeometry();
+  ugGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  ugGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  ugGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  ugGeo.setIndex(indices);
+
+  const ugMat = new THREE.MeshStandardMaterial({
+    map: TEX_UNDERGROWTH.tex,
+    alphaTest: 0.34,
+    side: THREE.DoubleSide,
+    roughness: 0.90,
+    metalness: 0.0,
+  });
+  ugMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+          vec3 bw = instanceMatrix[3].xyz;
+        #else
+          vec3 bw = vec3(0.0);
+        #endif
+        float hW = clamp(position.y, 0.0, 1.1);
+        float sway = sin(uTime * 1.6 + bw.x * 0.65 + bw.z * 0.55) * 0.06 * hW;
+        mvPosition.x += sway;
+        mvPosition.z += sway * 0.6;
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;
+      `);
+  };
+  ugMat.customProgramCacheKey = () => 'road_undergrowth_v1';
+
+  const ugList = [];
+  seed(19161);
+  const countTarget = IS_MOBILE ? 480 : 780;
+
+  // 在树根周边先点缀一圈林下蕨类灌木
+  for (let i = 0; i < Math.min(TREE_LIST.length, 95); i++) {
+    const tr = TREE_LIST[i];
+    const perTree = 2 + Math.floor(rnd() * 2);
+    for (let k = 0; k < perTree; k++) {
+      const a = rnd() * Math.PI * 2;
+      const dist = 0.85 + rnd() * 1.65;
+      const x = tr.x + Math.cos(a) * dist;
+      const z = tr.z + Math.sin(a) * dist;
+      const p = samplePaths(x, z);
+      if (p.wornMask > 0.38 || p.rightMask > 0.55) continue;
+      ugList.push({ x, z, sc: 0.72 + rnd() * 0.76, dry: rnd() });
+    }
+  }
+
+  // 在两条小径边缘及远方弯入深处密布灌木丛（To where it bent in the undergrowth）
+  let tries = 0;
+  while (ugList.length < countTarget && tries < 4200) {
+    tries++;
+    let x, z;
+    if (tries < 2200) {
+      z = lerp(24, -44, rnd());
+      const branch = z > FORK_Z ? 0 : (rnd() < 0.52 ? 1 : 2);
+      const rx = branch === 0 ? trunkPathX(z) : (branch === 1 ? leftPathX(z) : rightPathX(z));
+      const side = rnd() < 0.5 ? -1 : 1;
+      const dist = (z < -18 ? 1.15 : 1.55) + rnd() * 6.5;
+      x = rx + side * dist;
+    } else {
+      x = (rnd() - 0.5) * 76;
+      z = lerp(26, -46, rnd());
+    }
+    const p = samplePaths(x, z);
+    if (p.wornMask > 0.25 || p.forkMask > 0.42) continue;
+    if (p.rightMask > 0.42 && z > -22) continue;
+    ugList.push({ x, z, sc: (0.68 + rnd() * 0.92) * lerp(0.95, 1.32, sstep(-8, -32, z)), dry: rnd() });
+  }
+
+  const ugMesh = new THREE.InstancedMesh(ugGeo, ugMat, ugList.length);
+  ugMesh.receiveShadow = true;
+  ugMesh.castShadow = !IS_MOBILE;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  ugList.forEach((u, i) => {
+    dummy.position.set(u.x, terrainH(u.x, u.z) - 0.04, u.z);
+    dummy.rotation.set((rnd() - 0.5) * 0.14, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.14);
+    dummy.scale.set(u.sc * (0.9 + rnd() * 0.3), u.sc * (0.82 + rnd() * 0.34), u.sc * (0.9 + rnd() * 0.3));
+    dummy.updateMatrix();
+    ugMesh.setMatrixAt(i, dummy.matrix);
+    // 低饱和深林绿与枯黄琥珀交织
+    if (u.dry < 0.46) {
+      col.setHSL(0.24 + (rnd() - 0.5) * 0.04, 0.30, 0.38 + rnd() * 0.12);
+    } else {
+      col.setHSL(0.11 + (rnd() - 0.5) * 0.03, 0.42, 0.44 + rnd() * 0.12);
+    }
+    ugMesh.setColorAt(i, col);
+  });
+  ugMesh.instanceMatrix.needsUpdate = true;
+  if (ugMesh.instanceColor) ugMesh.instanceColor.needsUpdate = true;
+  scene.add(ugMesh);
+})();
+
+// 7.3 右侧小径及林缘摇曳野草簇（呼应 Because it was grassy and wanted wear）
+(function buildWildGrass() {
+  const positions = [], normals = [], indices = [];
+  let vOff = 0;
+  const blades = 7;
+  seed(19165);
+  for (let b = 0; b < blades; b++) {
+    const ang = (b / blades) * Math.PI * 2 + (rnd() - 0.5) * 0.45;
+    const rad = 0.04 + rnd() * 0.12;
+    const ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad;
+    const h = 0.34 + rnd() * 0.26;
+    const w = 0.022 + rnd() * 0.012;
+    const bend = 0.12 + rnd() * 0.16;
+    const cx = Math.cos(ang), cz = Math.sin(ang);
+    const sx = -cz, sz = cx;
+    const segs = 3;
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs;
+      const bw = w * (1 - t * 0.92);
+      const bx = ox + cx * bend * t * t;
+      const bz = oz + cz * bend * t * t;
+      const by = h * t - 0.03;
+      positions.push(bx - sx * bw, by, bz - sz * bw, bx + sx * bw, by, bz + sz * bw);
+      normals.push(cx * 0.3, 0.92, cz * 0.3, cx * 0.3, 0.92, cz * 0.3);
+    }
+    for (let s = 0; s < segs; s++) {
+      const a = vOff + s * 2;
+      indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+    }
+    vOff += (segs + 1) * 2;
+  }
+  const grassGeo = new THREE.BufferGeometry();
+  grassGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  grassGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  grassGeo.setIndex(indices);
+
+  const grassMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.88,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  grassMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = windUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+          vec3 bw = instanceMatrix[3].xyz;
+        #else
+          vec3 bw = vec3(0.0);
+        #endif
+        float tip = clamp(position.y * 2.2, 0.0, 1.0);
+        float w = sin(uTime * 2.3 + bw.x * 0.9 + bw.z * 0.7) * 0.08 * tip * tip;
+        mvPosition.x += w;
+        mvPosition.z += w * 0.55;
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;
+      `);
+  };
+  grassMat.customProgramCacheKey = () => 'road_wild_grass_v1';
+
+  const gList = [];
+  const gTarget = IS_MOBILE ? 1050 : 1850;
+  seed(19166);
+  // 1) 重点沿右侧小径边缘与径心零星散落（grassy and wanted wear）
+  for (let i = 0; i < Math.floor(gTarget * 0.48); i++) {
+    const z = lerp(FORK_Z - 0.3, -34.0, rnd());
+    const rx = rightPathX(z);
+    // 两侧密、径心零星，让右侧幽径一眼看出荒草萋萋却仍清晰可辨路形
+    const u = rnd();
+    const offset = u < 0.24
+      ? (rnd() - 0.5) * 1.45
+      : (rnd() < 0.5 ? -1 : 1) * (0.72 + rnd() * 2.15);
+    const x = rx + offset;
+    gList.push({ x, z, sc: (u < 0.24 ? 0.62 : 0.88) + rnd() * 0.45, lush: u < 0.5 });
+  }
+  // 2) 主径、左径路肩及岔路口木桩周围零星秋草
+  let tries = 0;
+  while (gList.length < gTarget && tries < 5000) {
+    tries++;
+    const z = lerp(24.0, -32.0, rnd());
+    const useLeft = z < FORK_Z && rnd() < 0.65;
+    const cx = z >= FORK_Z ? trunkPathX(z) : (useLeft ? leftPathX(z) : rightPathX(z));
+    const side = rnd() < 0.5 ? -1 : 1;
+    const x = cx + side * (1.28 + rnd() * 4.2);
+    const p = samplePaths(x, z);
+    if (p.wornMask > 0.48) continue;
+    gList.push({ x, z, sc: 0.72 + rnd() * 0.58, lush: rnd() < 0.55 });
+  }
+
+  const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, gList.length);
+  grassMesh.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  gList.forEach((g, i) => {
+    dummy.position.set(g.x, terrainH(g.x, g.z) - 0.02, g.z);
+    dummy.rotation.set((rnd() - 0.5) * 0.12, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.12);
+    dummy.scale.setScalar(g.sc);
+    dummy.updateMatrix();
+    grassMesh.setMatrixAt(i, dummy.matrix);
+    if (g.lush) {
+      col.setHSL(0.22 + (rnd() - 0.5) * 0.04, 0.36, 0.42 + rnd() * 0.12);
+    } else {
+      col.setHSL(0.13 + (rnd() - 0.5) * 0.03, 0.48, 0.48 + rnd() * 0.14);
+    }
+    grassMesh.setColorAt(i, col);
+  });
+  grassMesh.instanceMatrix.needsUpdate = true;
+  if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+  scene.add(grassMesh);
+})();
+
+// 7.4 地面立体微卷金黄落叶散落（In leaves no step had trodden black）
+(function buildGroundFallenLeaves() {
+  const leafGeo = new THREE.PlaneGeometry(0.24, 0.24, 2, 2);
+  leafGeo.rotateX(-Math.PI / 2);
+  const lp = leafGeo.attributes.position;
+  for (let i = 0; i < lp.count; i++) {
+    const x = lp.getX(i), z = lp.getZ(i);
+    // 叶片边缘微微上翘，呈现干燥未踩碎的立体落叶质感
+    lp.setY(i, (x * x + z * z) * 2.2);
+  }
+  leafGeo.computeVertexNormals();
+
+  const leafFloorMat = new THREE.MeshStandardMaterial({
+    map: TEX_SINGLE_LEAF.tex,
+    alphaTest: 0.38,
+    side: THREE.DoubleSide,
+    roughness: 0.86,
+    metalness: 0.0,
+  });
+
+  const count = IS_MOBILE ? 1200 : 2200;
+  const mesh = new THREE.InstancedMesh(leafGeo, leafFloorMat, count);
+  mesh.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  const up = V3(0, 1, 0);
+  const nrm = V3();
+  const qAlign = new THREE.Quaternion();
+  const qSpin = new THREE.Quaternion();
+  const col = new THREE.Color();
+  seed(19171);
+
+  for (let i = 0; i < count; i++) {
+    let x, z;
+    const mode = rnd();
+    if (mode < 0.44) {
+      // 重点厚铺在右侧幽径全段，呈现未曾被脚步踩黑的金黄落叶毯
+      z = lerp(FORK_Z + 1.2, -26.0, rnd());
+      x = rightPathX(z) + (rnd() - 0.5) * 3.1;
+    } else if (mode < 0.72) {
+      // 岔路口与前景主径两侧路肩
+      z = lerp(19.0, -22.0, rnd());
+      const cx = z >= FORK_Z ? trunkPathX(z) : leftPathX(z);
+      const side = rnd() < 0.5 ? -1 : 1;
+      x = cx + side * (0.95 + rnd() * 2.8);
+    } else {
+      // 左侧小径零星飘落及中央树丘
+      z = lerp(18.0, -24.0, rnd());
+      x = (rnd() - 0.5) * 26.0;
+    }
+    const y = terrainH(x, z);
+    terrainNormal(x, z, nrm);
+    qAlign.setFromUnitVectors(up, nrm);
+    qSpin.setFromAxisAngle(up, rnd() * Math.PI * 2);
+    dummy.position.set(x, y + 0.016 + rnd() * 0.018, z);
+    dummy.quaternion.copy(qAlign).multiply(qSpin);
+    const s = 0.72 + rnd() * 0.85;
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+
+    const r = rnd();
+    if (r < 0.56) col.setHSL(0.115 + (rnd() - 0.5) * 0.025, 0.84, 0.54 + rnd() * 0.10);
+    else if (r < 0.84) col.setHSL(0.072 + (rnd() - 0.5) * 0.022, 0.80, 0.48 + rnd() * 0.10);
+    else col.setHSL(0.028 + (rnd() - 0.5) * 0.020, 0.74, 0.42 + rnd() * 0.08);
+    mesh.setColorAt(i, col);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+})();
+
+// 7.5 路缘苔藓碎石（完全嵌地贴合，零悬空）
+(function buildWoodlandStones() {
+  const stoneGeo = new THREE.IcosahedronGeometry(0.24, 1);
+  const sp = stoneGeo.attributes.position;
+  seed(19175);
+  for (let i = 0; i < sp.count; i++) {
+    const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i);
+    const d = 0.82 + smoothNoise(x * 6 + 1.2, z * 6 + y * 4) * 0.36;
+    sp.setXYZ(i, x * d * 1.15, y * d * 0.66, z * d * 1.0);
+  }
+  stoneGeo.computeVertexNormals();
+
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: TEX_MOSS_STONE.tex,
+    bumpMap: MOSS_STONE_PBR.bumpMap,
+    bumpScale: 0.16,
+    roughnessMap: MOSS_STONE_PBR.roughnessMap,
+    roughness: 0.90,
+    metalness: 0.0,
+  });
+
+  const count = IS_MOBILE ? 64 : 108;
+  const mesh = new THREE.InstancedMesh(stoneGeo, stoneMat, count);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let idx = 0, tries = 0;
+  while (idx < count && tries < 900) {
+    tries++;
+    const z = lerp(22.0, -30.0, rnd());
+    const useLeft = z < FORK_Z && rnd() < 0.5;
+    const cx = z >= FORK_Z ? trunkPathX(z) : (useLeft ? leftPathX(z) : rightPathX(z));
+    const side = rnd() < 0.5 ? -1 : 1;
+    const x = cx + side * (1.25 + rnd() * 4.4);
+    const p = samplePaths(x, z);
+    if (p.wornMask > 0.55 || p.rightMask > 0.55) continue;
+    const s = 0.55 + rnd() * 1.45;
+    dummy.position.set(x, terrainH(x, z) + 0.04 * s, z);
+    dummy.rotation.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35);
+    dummy.scale.set(s * (0.85 + rnd() * 0.4), s * (0.75 + rnd() * 0.35), s * (0.85 + rnd() * 0.4));
+    dummy.updateMatrix();
+    mesh.setMatrixAt(idx, dummy.matrix);
+    col.setHSL(0.11 + (rnd() - 0.5) * 0.06, 0.10 + rnd() * 0.08, 0.52 + rnd() * 0.16);
+    mesh.setColorAt(idx, col);
+    idx++;
+  }
+  mesh.count = idx;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+})();
+
+/* =========================================================================
+   8. 丁达尔斜阳体积光束（God Rays）+ 极克制的飘落金黄枫叶与林间花粉光尘
+   ========================================================================= */
+const godRayGroup = new THREE.Group();
+const godRayMeshes = [];
+const godRayUniforms = {
+  uTime: windUniforms.uTime,
+  uColor: { value: new THREE.Color(0xffe19c) },
+  uStrength: { value: 0.24 },
+};
+
+(function buildGodRays() {
+  const rayMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: godRayUniforms,
+    vertexShader: `
+      attribute float aPhase;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying float vPhase;
+      void main() {
+        vUv = uv;
+        vPhase = aPhase;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uStrength;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      varying float vPhase;
+      void main() {
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndv = abs(dot(normalize(vNormalW), V));
+        // 柔和边缘羽化，杜绝任何几何圆筒硬边
+        float edgeSoft = pow(ndv, 1.75) * 0.72 + pow(ndv, 3.8) * 0.42;
+        float topFade = smoothstep(1.0, 0.74, vUv.y);
+        float botFade = smoothstep(0.0, 0.34, vUv.y);
+        // 树冠晃动形成的柔和光丝明暗呼吸
+        float streak = 0.70 + 0.30 * sin(vUv.x * 18.85 + vPhase * 4.2 + uTime * 0.38);
+        float shimmer = 0.82 + 0.18 * sin(uTime * 0.65 + vPhase * 6.2831 + vUv.y * 1.8);
+        float dist = length(cameraPosition - vWorldPos);
+        float nearFade = smoothstep(1.4, 4.2, dist);
+        float farFade = exp(-dist * 0.015);
+        float alpha = edgeSoft * topFade * botFade * streak * shimmer * nearFade * farFade * uStrength;
+        gl_FragColor = vec4(uColor * alpha, alpha);
+      }
+    `,
+  });
+
+  // 10 道秋日斜阳体积光束，穿过金黄高树冠精准洒落岔路口与两条分岔小径
+  const specs = [
+    { x:  0.1, z:  2.2, rTop: 1.05, rBot: 2.35, h: 17.5 },
+    { x: -1.6, z:  5.8, rTop: 0.95, rBot: 2.15, h: 17.0 },
+    { x:  2.4, z: -0.6, rTop: 0.92, rBot: 2.10, h: 16.5 },
+    { x: -3.2, z: -3.6, rTop: 1.02, rBot: 2.30, h: 17.2 },
+    { x:  5.2, z: -5.4, rTop: 0.90, rBot: 2.05, h: 16.5 },
+    { x: -5.8, z: -9.0, rTop: 1.00, rBot: 2.25, h: 17.0 },
+    { x:  8.4, z: -10.8, rTop: 0.96, rBot: 2.15, h: 16.8 },
+    { x:  0.8, z:  9.6, rTop: 0.95, rBot: 2.05, h: 16.5 },
+    { x: -2.2, z: -13.2, rTop: 1.05, rBot: 2.35, h: 17.5 },
+    { x: 11.4, z: -16.2, rTop: 1.00, rBot: 2.20, h: 17.2 },
+  ];
+
+  seed(19180);
+  specs.forEach((sp, idx) => {
+    const geo = new THREE.CylinderGeometry(sp.rTop, sp.rBot, sp.h, 18, 1, true);
+    // 锚点落在地面落点处，向上顺着太阳光方向延伸，便于随双天时平滑调整斜射角度
+    geo.translate(0, sp.h * 0.5, 0);
+    const phaseArr = new Float32Array(geo.attributes.position.count).fill(idx / specs.length + rnd() * 0.25);
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phaseArr, 1));
+    const mesh = new THREE.Mesh(geo, rayMat);
+    mesh.position.set(sp.x, terrainH(sp.x, sp.z) - 0.55, sp.z);
+    mesh.renderOrder = 6;
+    mesh.frustumCulled = false;
+    godRayGroup.add(mesh);
+    godRayMeshes.push(mesh);
+  });
+  scene.add(godRayGroup);
+})();
+
+const _upAxis = V3(0, 1, 0);
+const _rayQ = new THREE.Quaternion();
+const _rayDirClamped = V3();
+function updateGodRayDirection(sunDir) {
+  // 适度限制极低倾角，保证暮色光束仍能穿过树冠斜洒岔路口
+  _rayDirClamped.set(sunDir.x, Math.max(sunDir.y, 0.34), sunDir.z).normalize();
+  _rayQ.setFromUnitVectors(_upAxis, _rayDirClamped);
+  for (let i = 0; i < godRayMeshes.length; i++) {
+    godRayMeshes[i].quaternion.copy(_rayQ);
+  }
+}
+updateGodRayDirection(SUN_DIR_NOON);
+
+// 8.2 极克制地空中飘落的金黄枫叶（螺旋滑翔落向小径）
+const FALL_LEAF_COUNT = IS_MOBILE ? 52 : 84;
+const fallingLeavesData = [];
+let fallingLeavesMesh = null;
+
+(function buildFallingLeaves() {
+  const geo = new THREE.PlaneGeometry(0.26, 0.26, 2, 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, (x * x - y * y) * 1.4);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    map: TEX_SINGLE_LEAF.tex,
+    alphaTest: 0.36,
+    side: THREE.DoubleSide,
+    roughness: 0.74,
+    metalness: 0.0,
+  });
+  fallingLeavesMesh = new THREE.InstancedMesh(geo, mat, FALL_LEAF_COUNT);
+  const col = new THREE.Color();
+  seed(19185);
+  for (let i = 0; i < FALL_LEAF_COUNT; i++) {
+    const cx = (rnd() - 0.5) * 34;
+    const cz = lerp(18, -26, rnd());
+    const groundY = terrainH(cx, cz);
+    fallingLeavesData.push({
+      cx, cz, groundY,
+      yOffset: rnd() * 11.5,
+      maxH: 9.5 + rnd() * 4.5,
+      fallSpeed: 0.36 + rnd() * 0.34,
+      swayAmp: 0.45 + rnd() * 0.75,
+      swayFreq: 0.55 + rnd() * 0.55,
+      phase: rnd() * Math.PI * 2,
+      spinX: 0.6 + rnd() * 0.9,
+      spinY: 0.5 + rnd() * 0.8,
+      scale: 0.75 + rnd() * 0.55,
+    });
+    const r = rnd();
+    if (r < 0.58) col.setHSL(0.118 + (rnd() - 0.5) * 0.025, 0.88, 0.58);
+    else if (r < 0.84) col.setHSL(0.070 + (rnd() - 0.5) * 0.022, 0.84, 0.52);
+    else col.setHSL(0.025 + (rnd() - 0.5) * 0.018, 0.78, 0.46);
+    fallingLeavesMesh.setColorAt(i, col);
+  }
+  if (fallingLeavesMesh.instanceColor) fallingLeavesMesh.instanceColor.needsUpdate = true;
+  scene.add(fallingLeavesMesh);
+})();
+
+// 8.3 极其克制的林间金色花粉光尘（仅在阳光林荫中微弱浮游）
+const pollenUniforms = {
+  uTime: windUniforms.uTime,
+  uColor: { value: new THREE.Color(0xffe9b0) },
+  uOpacity: { value: 0.52 },
+};
+(function buildPollenDust() {
+  const cnt = IS_MOBILE ? 140 : 240;
+  const pos = new Float32Array(cnt * 3);
+  const seedAttr = new Float32Array(cnt * 3);
+  seed(19188);
+  for (let i = 0; i < cnt; i++) {
+    const x = (rnd() - 0.5) * 30;
+    const z = lerp(17, -24, rnd());
+    const y = terrainH(x, z) + 0.65 + rnd() * 7.8;
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    seedAttr[i * 3] = rnd() * 6.2831;
+    seedAttr[i * 3 + 1] = 0.5 + rnd() * 0.9;
+    seedAttr[i * 3 + 2] = 0.6 + rnd() * 1.1;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seedAttr, 3));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: pollenUniforms,
+    vertexShader: `
+      uniform float uTime;
+      attribute vec3 aSeed;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.34 * aSeed.y + aSeed.x) * 0.55;
+        p.y += cos(uTime * 0.28 * aSeed.y + aSeed.x * 1.7) * 0.32;
+        p.z += sin(uTime * 0.30 * aSeed.y - aSeed.x) * 0.48;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = max(1.0, -mv.z);
+        gl_PointSize = clamp((24.0 * aSeed.z) / dist, 1.8, 7.5);
+        vAlpha = (0.45 + 0.55 * sin(uTime * 1.1 + aSeed.x * 3.0)) * smoothstep(42.0, 8.0, dist);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        float soft = smoothstep(0.5, 0.04, d);
+        float a = soft * soft * vAlpha * uOpacity;
+        if (a < 0.005) discard;
+        gl_FragColor = vec4(uColor * a, a);
+      }
+    `,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.renderOrder = 7;
+  scene.add(pts);
+})();
+
+/* =========================================================================
+   9. 后处理（ACESFilmicToneMapping + 克制 UnrealBloomPass）与双天时氛围切换
+      「金秋晴午」（默认） / 「暮色微凉」
+   ========================================================================= */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(INIT_DPR);
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.20, // 克制 Bloom strength
+  0.38,
+  0.86  // threshold 约 0.86，秋阳穿透树冠不过曝
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+const MOOD_NOON = {
+  sunDir: SUN_DIR_NOON.clone(),
+  sunCol: new THREE.Color(0xffe0aa),
+  sunInt: 2.25,
+  hemiSky: new THREE.Color(0xa4d2f4),
+  hemiGnd: new THREE.Color(0xc88d44),
+  hemiInt: 1.48,
+  fillCol: new THREE.Color(0xcbe2f8),
+  fillInt: 0.66,
+  ambCol: new THREE.Color(0xe6d6bc),
+  ambInt: 0.28,
+  fogCol: new THREE.Color(0xdfc9a6),
+  fogDensity: 0.0112,
+  skyTop: new THREE.Color(0x4f84b6),
+  skyMid: new THREE.Color(0x9bc0d6),
+  skyHor: new THREE.Color(0xe6d2b0),
+  skyWarmHor: new THREE.Color(0xffdfa6),
+  skyGnd: new THREE.Color(0xc29e6c),
+  rayCol: new THREE.Color(0xffe19c),
+  rayStr: 0.23,
+  pollenCol: new THREE.Color(0xffe9b0),
+  pollenOp: 0.52,
+  exposure: 1.05,
+  bloomStr: 0.20,
+  envInt: 0.56,
+};
+
+const MOOD_DUSK = {
+  sunDir: SUN_DIR_DUSK.clone(),
+  sunCol: new THREE.Color(0xf69c56),
+  sunInt: 1.98,
+  hemiSky: new THREE.Color(0x9d90c4),
+  hemiGnd: new THREE.Color(0xa6693c),
+  hemiInt: 1.24,
+  fillCol: new THREE.Color(0xbca8dc),
+  fillInt: 0.62,
+  ambCol: new THREE.Color(0xc2aec8),
+  ambInt: 0.30,
+  fogCol: new THREE.Color(0xb096a8),
+  fogDensity: 0.0136,
+  skyTop: new THREE.Color(0x3a3b68),
+  skyMid: new THREE.Color(0x7c6a92),
+  skyHor: new THREE.Color(0xc89a9c),
+  skyWarmHor: new THREE.Color(0xf2a666),
+  skyGnd: new THREE.Color(0x886c74),
+  rayCol: new THREE.Color(0xffac64),
+  rayStr: 0.20,
+  pollenCol: new THREE.Color(0xffcc8c),
+  pollenOp: 0.42,
+  exposure: 1.02,
+  bloomStr: 0.21,
+  envInt: 0.48,
+};
+
+let moodTarget = 0;
+let moodMix = 0;
+const _tmpSun = V3();
+const timeBtns = [...document.querySelectorAll('#timeBar [data-time]')];
+
+function applyMood(m) {
+  _tmpSun.lerpVectors(MOOD_NOON.sunDir, MOOD_DUSK.sunDir, m).normalize();
+  skyUniforms.uSunDir.value.copy(_tmpSun);
+  sunLight.position.copy(_tmpSun).multiplyScalar(64);
+  sunLight.color.lerpColors(MOOD_NOON.sunCol, MOOD_DUSK.sunCol, m);
+  sunLight.intensity = lerp(MOOD_NOON.sunInt, MOOD_DUSK.sunInt, m);
+  updateGodRayDirection(_tmpSun);
+
+  hemiLight.color.lerpColors(MOOD_NOON.hemiSky, MOOD_DUSK.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_NOON.hemiGnd, MOOD_DUSK.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_NOON.hemiInt, MOOD_DUSK.hemiInt, m);
+
+  fillLight.color.lerpColors(MOOD_NOON.fillCol, MOOD_DUSK.fillCol, m);
+  fillLight.intensity = lerp(MOOD_NOON.fillInt, MOOD_DUSK.fillInt, m);
+
+  ambientLight.color.lerpColors(MOOD_NOON.ambCol, MOOD_DUSK.ambCol, m);
+  ambientLight.intensity = lerp(MOOD_NOON.ambInt, MOOD_DUSK.ambInt, m);
+
+  scene.fog.color.lerpColors(MOOD_NOON.fogCol, MOOD_DUSK.fogCol, m);
+  scene.fog.density = lerp(MOOD_NOON.fogDensity, MOOD_DUSK.fogDensity, m);
+
+  skyUniforms.uTop.value.lerpColors(MOOD_NOON.skyTop, MOOD_DUSK.skyTop, m);
+  skyUniforms.uMid.value.lerpColors(MOOD_NOON.skyMid, MOOD_DUSK.skyMid, m);
+  skyUniforms.uHorizon.value.lerpColors(MOOD_NOON.skyHor, MOOD_DUSK.skyHor, m);
+  skyUniforms.uWarmHorizon.value.lerpColors(MOOD_NOON.skyWarmHor, MOOD_DUSK.skyWarmHor, m);
+  skyUniforms.uGround.value.lerpColors(MOOD_NOON.skyGnd, MOOD_DUSK.skyGnd, m);
+
+  godRayUniforms.uColor.value.lerpColors(MOOD_NOON.rayCol, MOOD_DUSK.rayCol, m);
+  godRayUniforms.uStrength.value = lerp(MOOD_NOON.rayStr, MOOD_DUSK.rayStr, m);
+
+  pollenUniforms.uColor.value.lerpColors(MOOD_NOON.pollenCol, MOOD_DUSK.pollenCol, m);
+  pollenUniforms.uOpacity.value = lerp(MOOD_NOON.pollenOp, MOOD_DUSK.pollenOp, m);
+
+  renderer.toneMappingExposure = lerp(MOOD_NOON.exposure, MOOD_DUSK.exposure, m);
+  bloomPass.strength = lerp(MOOD_NOON.bloomStr, MOOD_DUSK.bloomStr, m);
+  scene.environmentIntensity = lerp(MOOD_NOON.envInt, MOOD_DUSK.envInt, m);
+}
+
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+}
+
+function setMood(index, instant = false) {
+  moodTarget = index ? 1 : 0;
+  timeBtns.forEach((b, i) => b.classList.toggle('active', i === moodTarget));
+  if (instant) {
+    moodMix = moodTarget;
+    applyMood(moodMix);
+  } else {
+    showToast(moodTarget === 0 ? '已切换：金秋晴午 · 暖阳丁达尔光束' : '已切换：暮色微凉 · 铁锈金夕照与淡紫林雾');
+  }
+}
+timeBtns.forEach((btn) => btn.addEventListener('click', () => setMood(Number(btn.dataset.time))));
+applyMood(0);
+
+/* =========================================================================
+   10. 四个平滑切换镜头 + 纯净视角（H 键）+ 双语研习卡片
+   ========================================================================= */
+const CAMERAS = [
+  {
+    name: '岔路全景',
+    pos: V3(0.42, terrainH(0.42, 16.4) + 2.45, 16.4),
+    target: V3(0.0, terrainH(0.0, -3.5) + 1.55, -3.5),
+    en: '“Two roads diverged in a yellow wood, and sorry I could not travel both…”',
+    zh: '黄色的树林里分出两条路，可惜我不能同时去涉足',
+  },
+  {
+    name: '幽径探微',
+    pos: V3(2.25, terrainH(2.25, 1.9) + 1.32, 1.9),
+    target: V3(8.6, terrainH(8.6, -12.6) + 0.95, -12.6),
+    en: '“Because it was grassy and wanted wear… in leaves no step had trodden black.”',
+    zh: '因为它荒草萋萋，十分幽寂；落叶上还没有被踩黑的脚印',
+  },
+  {
+    name: '林荫仰望',
+    pos: V3(-1.35, terrainH(-1.35, 5.4) + 1.45, 5.4),
+    target: V3(-0.85, terrainH(-0.85, -3.8) + 9.2, -3.8),
+    en: '“And looked down one as far as I could, to where it bent in the undergrowth.”',
+    zh: '我久久伫立金林华盖之下，看秋阳斜穿枫桦叶隙，极目望入幽深林径',
+  },
+  {
+    name: '暮林远眺',
+    pos: V3(-10.2, terrainH(-10.2, 22.8) + 9.5, 22.8),
+    target: V3(1.2, terrainH(1.2, -13.5) + 2.0, -13.5),
+    en: '“I took the one less traveled by, and that has made all the difference.”',
+    zh: '我选择了人迹更少的那一条，从此决定了我一生的道路',
+  },
+];
+
+let activeCam = 0;
+let camAnim = null;
+const camBtns = [...document.querySelectorAll('#camBar [data-cam]')];
+const quoteEn = document.querySelector('#quote .en');
+const quoteZh = document.querySelector('#quote .zh');
+
+function goCam(index, instant = false) {
+  const c = CAMERAS[index] || CAMERAS[0];
+  activeCam = index;
+  camBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+  quoteEn.textContent = c.en;
+  quoteZh.textContent = c.zh;
+  syncStanzaActive(index);
+
+  if (instant) {
+    camAnim = null;
+    camera.position.copy(c.pos);
+    controls.target.copy(c.target);
+    controls.update();
+    return;
+  }
+  camAnim = {
+    t: 0,
+    dur: 1.45,
+    p0: camera.position.clone(),
+    t0: controls.target.clone(),
+    p1: c.pos.clone(),
+    t1: c.target.clone(),
+  };
+}
+camBtns.forEach((btn) => btn.addEventListener('click', () => goCam(Number(btn.dataset.cam))));
+controls.addEventListener('start', () => { camAnim = null; });
+
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure(force) {
+  const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', next);
+  pureBtn.setAttribute('aria-pressed', String(next));
+}
+pureBtn.addEventListener('click', () => togglePure(true));
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+// 双语研习卡片：经典四节英文原文 + 优美中文译文 + 6 大核心高亮词条赏析
+const GLOSSARY = {
+  diverged: {
+    word: 'diverged',
+    phonetic: '/daɪˈvɜːrdʒd/ · v.',
+    tag: '核心动词 · 抉择意象',
+    meaning: '分岔、分道扬镳（由拉丁语 dis-「分开」+ vergere「倾向、转向」构成）。',
+    note: '首句即抛出人生最根本的隐喻：两条林间小径在同一处分开，人身为「one traveler」只能择一而行，奠定全诗沉静而不可逆的抉择基调。',
+  },
+  'yellow wood': {
+    word: 'yellow wood',
+    phonetic: '/ˈjeloʊ wʊd/ · n. phr.',
+    tag: '秋林意象 · 人生季候',
+    meaning: '金黄色的秋日树林。',
+    note: '新英格兰深秋漫山枫桦染金，既赋予全诗澄明温暖的视觉底色，又隐喻生命行至成熟与转折之秋——一切看似静谧华美，却暗含时光流逝与选择的分量。',
+  },
+  undergrowth: {
+    word: 'undergrowth',
+    phonetic: '/ˈʌndərɡroʊθ/ · n.',
+    tag: '未知隐喻 · 视野边界',
+    meaning: '林下密生的灌木丛与低矮草木。',
+    note: '诗人极目远望，视线终被拐入灌木丛深处的弯道截断——正如人生站在岔路口时，无论如何权衡，都无法看清远方真正的结局。',
+  },
+  'wanted wear': {
+    word: 'wanted wear',
+    phonetic: '/ˈwɒntɪd weər/ · v. phr.',
+    tag: '一语双关 · 荒草幽径',
+    meaning: '缺少踩踏磨损、尚待行旅（want 在古雅英语中意为「缺乏、需要」）。',
+    note: '与 grassy 并置，写另一条小径草木葱茏、人迹尚稀的诱人姿态；然而紧接后两句又悄然反转，指出两条路其实磨损近乎相同，耐人寻味。',
+  },
+  'trodden black': {
+    word: 'trodden black',
+    phonetic: '/ˈtrɒdən blæk/ · adj. phr.',
+    tag: '视觉细节 · 清晨落叶',
+    meaning: '被脚步踩得发黑发暗（tread 的过去分词 trodden）。',
+    note: '秋晨新落的金黄枫叶同样铺满两条小径，尚未被往来脚步踩成泥黑。这一极细腻的画面，打破「一条明显热门、一条荒无人烟」的刻板想象，更显选择的纯粹偶然。',
+  },
+  'all the difference': {
+    word: 'all the difference',
+    phonetic: '/ɔːl ðə ˈdɪfrəns/ · n. phr.',
+    tag: '全诗点睛 · 多义回响',
+    meaning: '截然不同、决定了一生的迥异走向。',
+    note: '全诗最著名的收束，带着一声意味深长的 sigh（叹息）：既可理解为走上少有人行之路后的欣慰与骄傲，也暗藏对「那条未选择之路」挥之不去的惆怅与自我宽慰。',
+  },
+};
+
+const STANZAS = [
+  {
+    id: 0,
+    label: 'Stanza 1 · 黄林岔路',
+    camName: '岔路全景',
+    cam: 0,
+    enHtml: [
+      'Two roads <button type="button" class="hl-term" data-term="diverged">diverged</button> in a <button type="button" class="hl-term" data-term="yellow wood">yellow wood</button>,',
+      'And sorry I could not travel both',
+      'And be one traveler, long I stood',
+      'And looked down one as far as I could',
+      'To where it bent in the <button type="button" class="hl-term" data-term="undergrowth">undergrowth</button>;',
+    ],
+    zh: '黄色的树林里分出两条路，可惜我不能同时去涉足；我在那路口久久伫立，我向着一条路极目望去，直到它消失在丛林深处。',
+  },
+  {
+    id: 1,
+    label: 'Stanza 2 · 荒草幽径',
+    camName: '幽径探微',
+    cam: 1,
+    enHtml: [
+      'Then took the other, as just as fair,',
+      'And having perhaps the better claim,',
+      'Because it was grassy and <button type="button" class="hl-term" data-term="wanted wear">wanted wear</button>;',
+      'Though as for that the passing there',
+      'Had worn them really about the same,',
+    ],
+    zh: '但我却选了另外一条路，它荒草萋萋，十分幽寂，显得更诱人、更美丽；虽然在这两条小路上，都很少留下旅人的足迹。',
+  },
+  {
+    id: 2,
+    label: 'Stanza 3 · 晨叶未踏',
+    camName: '林荫仰望',
+    cam: 2,
+    enHtml: [
+      'And both that morning equally lay',
+      'In leaves no step had <button type="button" class="hl-term" data-term="trodden black">trodden black</button>.',
+      'Oh, I kept the first for another day!',
+      'Yet knowing how way leads on to way,',
+      'I doubted if I should ever come back.',
+    ],
+    zh: '虽然那天清晨落叶满地，两条路都未经脚印污染。啊，留下一条路等改日再见！但我知道路径延绵无尽头，恐怕我难以再回返。',
+  },
+  {
+    id: 3,
+    label: 'Stanza 4 · 岁月回望',
+    camName: '暮林远眺',
+    cam: 3,
+    enHtml: [
+      'I shall be telling this with a sigh',
+      'Somewhere ages and ages hence:',
+      'Two roads diverged in a wood, and I—',
+      'I took the one less traveled by,',
+      'And that has made <button type="button" class="hl-term" data-term="all the difference">all the difference</button>.',
+    ],
+    zh: '也许多少年后在某个地方，我将轻声叹息把往事回顾：一片树林里分出两条路，而我选了人迹更少的一条，从此决定了我一生的道路。',
+  },
+];
+
+const studyCard = document.getElementById('study-card');
+const studyBody = document.getElementById('study-body');
+const termPopover = document.getElementById('term-popover');
+const studyBtn = document.getElementById('studyBtn');
+const studyCloseBtn = document.getElementById('studyCloseBtn');
+
+function toggleStudy(force) {
+  const collapsed = typeof force === 'boolean' ? !force : !studyCard.classList.contains('is-collapsed');
+  studyCard.classList.toggle('is-collapsed', collapsed);
+  studyBtn.classList.toggle('on', !collapsed);
+  studyBtn.setAttribute('aria-pressed', String(!collapsed));
+}
+studyBtn.addEventListener('click', () => toggleStudy());
+studyCloseBtn.addEventListener('click', () => toggleStudy(false));
+
+let selectedTermBtn = null;
+function openTerm(key, btnEl = null) {
+  const item = GLOSSARY[key];
+  if (!item) return;
+  if (selectedTermBtn) selectedTermBtn.classList.remove('is-selected');
+  selectedTermBtn = btnEl || studyBody.querySelector(`.hl-term[data-term="${key}"]`);
+  if (selectedTermBtn) selectedTermBtn.classList.add('is-selected');
+
+  termPopover.innerHTML = `
+    <div class="popover-head">
+      <div class="popover-word-wrap">
+        <span class="popover-word">${item.word}</span>
+        <span class="popover-phonetic">${item.phonetic}</span>
+      </div>
+      <button type="button" class="popover-close" aria-label="关闭释义">×</button>
+    </div>
+    <div class="popover-tag">${item.tag}</div>
+    <div class="popover-note">
+      <p><b>释义：</b>${item.meaning}</p>
+      <p><b>意象赏析：</b>${item.note}</p>
+    </div>
+  `;
+  termPopover.hidden = false;
+  termPopover.querySelector('.popover-close').addEventListener('click', () => {
+    termPopover.hidden = true;
+    if (selectedTermBtn) { selectedTermBtn.classList.remove('is-selected'); selectedTermBtn = null; }
+  });
+}
+
+function renderStanzas() {
+  studyBody.innerHTML = STANZAS.map((st) => `
+    <section class="stanza-card" data-cam="${st.cam}">
+      <div class="stanza-head">
+        <span class="stanza-label">${st.label}</span>
+        <button type="button" class="stanza-cam-btn" data-cam="${st.cam}">${st.camName}</button>
+      </div>
+      <div class="stanza-en">${st.enHtml.map((l) => `<span class="poem-line">${l}</span>`).join('')}</div>
+      <div class="stanza-zh">${st.zh}</div>
+    </section>
+  `).join('');
+
+  studyBody.querySelectorAll('.stanza-card').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      const termBtn = e.target.closest('.hl-term');
+      if (termBtn) {
+        e.stopPropagation();
+        openTerm(termBtn.dataset.term, termBtn);
+        return;
+      }
+      goCam(Number(card.dataset.cam));
+    });
+  });
+}
+
+function syncStanzaActive(camIdx) {
+  studyBody.querySelectorAll('.stanza-card').forEach((sec) => {
+    sec.classList.toggle('is-active', Number(sec.dataset.cam) === camIdx);
+  });
+}
+
+renderStanzas();
+if (IS_MOBILE) toggleStudy(false);
+
+/* =========================================================================
+   11. Web Audio 秋林声景合成（M 键切换）
+       秋风拂过干燥树叶沙沙声 + 轻踏落叶的细微质感 + 极安静的远处林鸟鸣叫
+   ========================================================================= */
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
+let audioCtx = null;
+let masterGain = null;
+let audioOn = false;
+let birdTimer = null;
+let stepTimer = null;
+
+function createPinkNoiseBuffer(ctx, durationSec = 5) {
+  const len = Math.floor(ctx.sampleRate * durationSec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.996 * b0 + w * 0.030;
+    b1 = 0.982 * b1 + w * 0.034;
+    b2 = 0.945 * b2 + w * 0.050;
+    d[i] = (b0 + b1 + b2 + w * 0.022) * 1.35;
+  }
+  return buf;
+}
+
+function createCrispLeafBuffer(ctx, durationSec = 0.22) {
+  const len = Math.floor(ctx.sampleRate * durationSec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / len;
+    const env = Math.sin(t * Math.PI) * Math.pow(1 - t, 0.7);
+    const crackle = Math.random() < 0.18 ? (Math.random() * 2 - 1) * 1.4 : (Math.random() * 2 - 1) * 0.35;
+    d[i] = crackle * env;
+  }
+  return buf;
+}
+
+function scheduleLeafFootstep() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const steps = Math.random() < 0.55 ? 2 : 3;
+  for (let i = 0; i < steps; i++) {
+    const t0 = now + i * (0.64 + Math.random() * 0.16);
+    const src = audioCtx.createBufferSource();
+    src.buffer = createCrispLeafBuffer(audioCtx, 0.16 + Math.random() * 0.08);
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1850 + Math.random() * 950;
+    bp.Q.value = 1.4;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.055 + Math.random() * 0.02, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(t0);
+  }
+  stepTimer = setTimeout(scheduleLeafFootstep, 5400 + Math.random() * 5200);
+}
+
+function scheduleDistantWoodlandBird() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const notes = Math.random() < 0.6 ? 2 : 3;
+  const baseF = 2150 + Math.random() * 680;
+  for (let i = 0; i < notes; i++) {
+    const t0 = now + i * (0.18 + Math.random() * 0.09);
+    const dur = 0.13 + Math.random() * 0.07;
+    const osc = audioCtx.createOscillator();
+    const lp = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    const f1 = baseF * (i === 0 ? 1.0 : 0.86 + Math.random() * 0.24);
+    const f2 = f1 * (0.82 + Math.random() * 0.26);
+    osc.frequency.setValueAtTime(f1, t0);
+    osc.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    lp.type = 'lowpass';
+    lp.frequency.value = 2600;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.015, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+  birdTimer = setTimeout(scheduleDistantWoodlandBird, 6800 + Math.random() * 7200);
+}
+
+function initAutumnAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const noiseBuf = createPinkNoiseBuffer(audioCtx, 5);
+
+  // 1) 秋林温和底风（低中频缓慢起伏）
+  const windSrc = audioCtx.createBufferSource();
+  windSrc.buffer = noiseBuf;
+  windSrc.loop = true;
+  const windBP = audioCtx.createBiquadFilter();
+  windBP.type = 'bandpass';
+  windBP.frequency.value = 440;
+  windBP.Q.value = 1.2;
+  const windGain = audioCtx.createGain();
+  windGain.gain.value = 0.20;
+  const windLfo = audioCtx.createOscillator();
+  windLfo.frequency.value = 0.09;
+  const windLfoD = audioCtx.createGain();
+  windLfoD.gain.value = 155;
+  windLfo.connect(windLfoD);
+  windLfoD.connect(windBP.frequency);
+  windSrc.connect(windBP);
+  windBP.connect(windGain);
+  windGain.connect(masterGain);
+  windSrc.start();
+  windLfo.start();
+
+  // 2) 秋风拂过干燥树叶的沙沙声（高频呼吸带通调制）
+  const leafSrc = audioCtx.createBufferSource();
+  leafSrc.buffer = noiseBuf;
+  leafSrc.loop = true;
+  const leafBP = audioCtx.createBiquadFilter();
+  leafBP.type = 'bandpass';
+  leafBP.frequency.value = 2350;
+  leafBP.Q.value = 1.65;
+  const leafGain = audioCtx.createGain();
+  leafGain.gain.value = 0.075;
+  const leafLfo = audioCtx.createOscillator();
+  leafLfo.frequency.value = 0.16;
+  const leafLfoG = audioCtx.createGain();
+  leafLfoG.gain.value = 0.045;
+  leafLfo.connect(leafLfoG);
+  leafLfoG.connect(leafGain.gain);
+  leafSrc.connect(leafBP);
+  leafBP.connect(leafGain);
+  leafGain.connect(masterGain);
+  leafSrc.start();
+  leafLfo.start();
+}
+
+function toggleAudio(force) {
+  const next = typeof force === 'boolean' ? force : !audioOn;
+  if (next) {
+    initAutumnAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = true;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0.66, now, 0.36);
+    clearTimeout(stepTimer);
+    clearTimeout(birdTimer);
+    stepTimer = setTimeout(scheduleLeafFootstep, 2200 + Math.random() * 1800);
+    birdTimer = setTimeout(scheduleDistantWoodlandBird, 3400 + Math.random() * 2600);
+    showToast('秋林落叶声景已开启（M 键静音）');
+  } else {
+    audioOn = false;
+    clearTimeout(stepTimer);
+    clearTimeout(birdTimer);
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.22);
+    }
+    showToast('声景已静音');
+  }
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  if (audioLabel) audioLabel.textContent = audioOn ? '声景开启' : '声音开关';
+}
+audioBtn.addEventListener('click', () => toggleAudio());
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+});
+
+goCam(0, true);
+
+/* =========================================================================
+   12. 视口 resize 完整同步（杜绝右侧黑块与裁剪异常）与主渲染循环
+   ========================================================================= */
+function handleResize() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+  if (bloomPass.resolution) bloomPass.resolution.set(w, h);
+}
+window.addEventListener('resize', handleResize);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(handleResize).observe(document.documentElement);
+}
+handleResize();
+
+// 调试与验收接口
+window.__ROAD_NOT_TAKEN = {
+  goCam,
+  setMood,
+  togglePure,
+  toggleStudy,
+  toggleAudio,
+  openTerm,
+  handleResize,
+  get activeCam() { return activeCam; },
+  get moodTarget() { return moodTarget; },
+  get audioOn() { return audioOn; },
+  cameras: CAMERAS.map((c) => c.name),
+  treeCount: TREE_LIST.length,
+  mapleClusterCount: mapleLeafInstances.length,
+  birchClusterCount: birchLeafInstances.length,
+  godRayCount: godRayMeshes.length,
+  terrainH,
+  camera,
+  controls,
+};
+
+const clock = new THREE.Clock();
+const leafDummy = new THREE.Object3D();
+let firstFrame = true;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  windUniforms.uTime.value = t;
+  skyUniforms.uTime.value = t;
+
+  // 极克制地更新空中螺旋飘落的金黄枫叶
+  if (fallingLeavesMesh) {
+    for (let i = 0; i < FALL_LEAF_COUNT; i++) {
+      const f = fallingLeavesData[i];
+      f.yOffset -= f.fallSpeed * dt;
+      if (f.yOffset < 0.08) f.yOffset = f.maxH;
+      const swayX = Math.sin(t * f.swayFreq + f.phase) * f.swayAmp;
+      const swayZ = Math.cos(t * f.swayFreq * 0.82 + f.phase * 1.3) * f.swayAmp * 0.82;
+      const wx = f.cx + swayX;
+      const wz = f.cz + swayZ;
+      const wy = f.groundY + f.yOffset;
+      leafDummy.position.set(wx, wy, wz);
+      leafDummy.rotation.set(
+        Math.sin(t * f.spinX + f.phase) * 0.95,
+        t * f.spinY + f.phase,
+        Math.cos(t * f.spinX * 0.78 + f.phase) * 0.85
+      );
+      leafDummy.scale.setScalar(f.scale);
+      leafDummy.updateMatrix();
+      fallingLeavesMesh.setMatrixAt(i, leafDummy.matrix);
+    }
+    fallingLeavesMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // 双天时氛围平滑过渡
+  if (Math.abs(moodMix - moodTarget) > 0.0005) {
+    moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.5);
+    applyMood(moodMix);
+  }
+
+  // 平滑镜头切换
+  if (camAnim) {
+    camAnim.t += dt;
+    const p = clamp(camAnim.t / camAnim.dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, ease);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  controls.update();
+
+  // OrbitControls 更新后执行地形防穿模包络校验
+  const cx = camera.position.x, cz = camera.position.z;
+  const localGround = Math.max(
+    terrainH(cx, cz),
+    terrainH(cx + 0.5, cz),
+    terrainH(cx - 0.5, cz),
+    terrainH(cx, cz + 0.5),
+    terrainH(cx, cz - 0.5)
+  );
+  const minCamY = localGround + 0.58;
+  if (camera.position.y < minCamY) {
+    camera.position.y = minCamY;
+    camera.lookAt(controls.target);
+  }
+
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.add('done');
+  }
+}
+
+animate();
+setTimeout(() => {
+  const loader = document.getElementById('loader');
+  if (loader) loader.classList.add('done');
+}, 2200);
+</script>
+</body>
+</html>

@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Stopping by Woods on a Snowy Evening · 雪夜林边小驻 · 3D 数字展厅</title>
+<style>
+  :root {
+    --glass: rgba(14, 21, 34, 0.64);
+    --glass-hi: rgba(24, 35, 54, 0.84);
+    --line: rgba(186, 212, 240, 0.24);
+    --line-warm: rgba(245, 190, 112, 0.78);
+    --text: #f2f5fa;
+    --muted: rgba(214, 226, 242, 0.80);
+    --amber: #f5b966;
+    --ice: #9ecdf5;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0d1626;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.42s var(--ease), transform 0.42s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(14px, env(safe-area-inset-top)) 20px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(180deg, rgba(6, 11, 22, 0.88) 0%, rgba(8, 14, 26, 0.56) 56%, rgba(8, 14, 26, 0) 100%);
+    z-index: 14; pointer-events: none;
+  }
+  .short-lbl { display: none; }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
+  }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 17.5px; font-weight: 600; letter-spacing: 0.04em; color: #f8fbff;
+    text-shadow: 0 2px 14px rgba(5, 10, 20, 0.92);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 11.8px; color: rgba(212, 226, 245, 0.86); letter-spacing: 0.12em;
+    text-shadow: 0 1px 10px rgba(5, 10, 20, 0.90);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13px; letter-spacing: 0.07em;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transition: all 0.26s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(4, 9, 18, 0.32);
+  }
+  .btn:hover {
+    border-color: var(--line-warm); color: #fffaf0;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(245, 185, 102, 0.24);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-warm); color: #fffaf0;
+    background: linear-gradient(135deg, rgba(188, 114, 42, 0.84), rgba(114, 68, 30, 0.88));
+    box-shadow: 0 0 20px rgba(245, 178, 92, 0.34);
+  }
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.72;
+  }
+  #audioBtn.on .audio-bars span { animation: snowBar 0.95s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.24s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.48s; }
+  @keyframes snowBar { from { height: 3px; opacity: 0.6; } to { height: 11px; opacity: 1; } }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 28;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 42;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(14, 21, 34, 0.88); border: 1px solid rgba(245, 185, 102, 0.46);
+    color: #fff6e6; font-size: 12.5px; letter-spacing: 0.08em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 悬浮双语研习卡片（深灰半透明毛玻璃，手机端自适应底部抽屉） */
+  #study-card {
+    position: fixed; top: 68px; right: 20px; bottom: 122px; width: 372px; max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 14px;
+    border: 1px solid rgba(190, 214, 240, 0.24);
+    background: linear-gradient(165deg, rgba(16, 23, 36, 0.86), rgba(11, 16, 27, 0.90));
+    box-shadow: 0 18px 44px rgba(3, 7, 15, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    overflow: hidden; z-index: 22; color: #eef3fa; user-select: text;
+    transition: transform 0.36s var(--ease), opacity 0.28s ease;
+  }
+  #study-card.is-collapsed, body.pure #study-card {
+    opacity: 0; pointer-events: none; transform: translateX(30px);
+  }
+  .drawer-handle {
+    display: none; width: 38px; height: 4px; border-radius: 999px;
+    background: rgba(206, 222, 242, 0.35); margin: 8px auto 2px; flex-shrink: 0;
+  }
+  .study-head {
+    flex-shrink: 0; padding: 13px 15px 11px;
+    border-bottom: 1px solid rgba(190, 214, 240, 0.15);
+    background: rgba(20, 29, 44, 0.62);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .study-title {
+    font-size: 14.5px; font-weight: 600; color: #fff6e6; letter-spacing: 0.03em; line-height: 1.35;
+  }
+  .study-sub {
+    margin-top: 3px; font-size: 11px; font-family: var(--sans); color: rgba(196, 214, 236, 0.76); line-height: 1.4;
+  }
+  .study-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .mini-btn {
+    border: 1px solid rgba(245, 185, 102, 0.38); background: rgba(245, 185, 102, 0.12);
+    color: #ffe2b3; border-radius: 7px; padding: 4px 9px; font-size: 11.5px;
+    font-family: var(--sans); cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+  }
+  .mini-btn:hover { background: rgba(245, 185, 102, 0.26); border-color: rgba(245, 185, 102, 0.72); }
+  .mini-btn.ghost {
+    border-color: rgba(190, 214, 240, 0.26); background: rgba(255, 255, 255, 0.06); color: #dce7f5;
+  }
+  .mini-btn.ghost:hover { background: rgba(255, 255, 255, 0.15); }
+
+  .study-body {
+    flex: 1; overflow-y: auto; padding: 11px 13px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    scrollbar-width: thin; scrollbar-color: rgba(190, 214, 240, 0.26) transparent;
+    touch-action: pan-y;
+  }
+  .stanza-box {
+    padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(190, 214, 240, 0.14);
+    background: rgba(255, 255, 255, 0.045);
+    cursor: pointer; transition: all 0.22s ease;
+  }
+  .stanza-box:hover {
+    border-color: rgba(245, 185, 102, 0.42); background: rgba(255, 255, 255, 0.08);
+  }
+  .stanza-box.is-active {
+    border-color: rgba(245, 185, 102, 0.72);
+    background: rgba(245, 185, 102, 0.085);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+  }
+  .stanza-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px dashed rgba(190, 214, 240, 0.16);
+  }
+  .stanza-label { font-size: 11.8px; color: #f6c478; letter-spacing: 0.06em; font-weight: 600; }
+  .stanza-cam {
+    font-size: 10.5px; font-family: var(--sans); padding: 2px 7px; border-radius: 999px;
+    border: 1px solid rgba(158, 205, 245, 0.34); background: rgba(158, 205, 245, 0.10);
+    color: #cbe6ff;
+  }
+  .stanza-en {
+    font-family: Georgia, "Times New Roman", serif; font-size: 13.2px; line-height: 1.76; color: #f6f9fe;
+  }
+  .stanza-en .ln { display: block; }
+  .stanza-zh {
+    margin-top: 7px; padding-top: 6px; border-top: 1px dotted rgba(190, 214, 240, 0.16);
+    font-size: 12px; line-height: 1.72; color: rgba(208, 222, 240, 0.84); letter-spacing: 0.03em;
+  }
+  .hl {
+    display: inline; font: inherit; color: #ffdca4;
+    background: rgba(245, 185, 102, 0.16);
+    border: none; border-bottom: 1.6px solid rgba(245, 185, 102, 0.78);
+    padding: 0 3px; border-radius: 3px; cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+  .hl:hover, .hl.is-selected {
+    background: rgba(245, 185, 102, 0.32); color: #fff8ea;
+    box-shadow: 0 0 0 2px rgba(245, 185, 102, 0.25);
+  }
+
+  .study-popover {
+    flex-shrink: 0; margin: 0 13px 13px; padding: 11px 13px; border-radius: 10px;
+    border: 1px solid rgba(245, 185, 102, 0.48);
+    background: rgba(22, 31, 48, 0.96);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+    animation: popIn 0.2s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .pop-term { font-size: 14.5px; font-weight: 700; color: #ffdfa8; font-family: Georgia, serif; }
+  .pop-tag {
+    font-size: 10.5px; font-family: var(--sans); color: #cbe6ff;
+    background: rgba(158, 205, 245, 0.14); border: 1px solid rgba(158, 205, 245, 0.28);
+    padding: 1px 7px; border-radius: 999px; margin-left: 6px;
+  }
+  .pop-close {
+    border: none; background: rgba(255, 255, 255, 0.10); color: #eef3fa;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1;
+  }
+  .pop-note { font-size: 12px; line-height: 1.66; font-family: var(--sans); color: rgba(232, 240, 250, 0.92); }
+  .pop-note b { color: #ffdba0; }
+  .pop-note p + p { margin-top: 4px; }
+
+  #bottom {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 14;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(960px, 96vw); pointer-events: none;
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  #quote {
+    text-align: center; padding: 7px 18px; border-radius: 16px;
+    background: rgba(12, 19, 32, 0.58);
+    border: 1px solid rgba(190, 214, 240, 0.22);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+    max-width: 100%;
+  }
+  #quote .en { display: block; font-style: italic; font-size: 13.4px; color: #f8fbff; line-height: 1.42; }
+  #quote .zh { display: block; font-size: 11.8px; color: rgba(218, 230, 245, 0.86); letter-spacing: 0.10em; margin-top: 2px; }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    padding: 5px; border-radius: 999px;
+    background: rgba(12, 19, 32, 0.62);
+    border: 1px solid rgba(190, 214, 240, 0.24);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(4, 9, 18, 0.40);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(circle at 50% 42%, #1c314e 0%, #101c30 58%, #09101d 100%);
+    transition: opacity 0.72s var(--ease), visibility 0.72s var(--ease);
+  }
+  #loader b {
+    font-size: 22px; font-weight: 500; font-style: italic; letter-spacing: 0.05em;
+    color: #fff5e2; text-shadow: 0 2px 18px rgba(245, 178, 92, 0.35);
+    text-align: center; padding: 0 16px;
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.22em;
+    color: rgba(206, 224, 246, 0.86);
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    #topbar { padding: 10px 10px 10px; gap: 6px; }
+    .top-left { gap: 6px; flex: 0 1 auto; }
+    .top-actions { gap: 5px; flex-shrink: 0; }
+    .full-lbl { display: none; }
+    .short-lbl { display: inline; }
+    #title { display: none; }
+    .btn { font-size: 11.5px; padding: 6px 9px; letter-spacing: 0.02em; }
+    #quote { padding: 6px 12px; }
+    #quote .en { font-size: 11.5px; }
+    #quote .zh { font-size: 10.6px; }
+    .cam-bar { gap: 4px; padding: 4px; }
+    /* 手机端自适应底部抽屉 */
+    #study-card {
+      top: auto; left: 0; right: 0; bottom: 0;
+      width: 100%; max-width: 100%; height: min(56vh, 430px);
+      border-radius: 18px 18px 0 0; border-bottom: none;
+      z-index: 34;
+    }
+    #study-card.is-collapsed, body.pure #study-card {
+      transform: translateY(105%);
+    }
+    .drawer-handle { display: block; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="Stopping by Woods on a Snowy Evening 3D 交互数字展厅"></canvas>
+<div id="loader">
+  <b>Stopping by Woods on a Snowy Evening</b>
+  <i>雪夜林边小驻 · 罗伯特·弗罗斯特 · 新英格兰冬夜</i>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html">← <span class="full-lbl">返回博物馆首页</span><span class="short-lbl">首页</span></a>
+    <div id="title">
+      <h1>Stopping by Woods on a Snowy Evening · Robert Frost</h1>
+      <span>雪夜林边小驻 · 新英格兰深冬林径与冰封湖畔</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片">研习卡片</button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="林间寒风、松针落雪与马具银铃（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel">声音开关</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部 HUD（H）">纯净视角</button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<aside id="study-card" class="hud" aria-label="《Stopping by Woods on a Snowy Evening》双语研习卡片">
+  <div class="drawer-handle" aria-hidden="true"></div>
+  <div class="study-head">
+    <div>
+      <div class="study-title">双语研习 · 雪夜林边小驻</div>
+      <div class="study-sub">点击诗节切换对应镜头 · 点击金色词条查看释义与赏析</div>
+    </div>
+    <div class="study-head-actions">
+      <button type="button" class="mini-btn" id="bellBtn" title="摇响马具银铃">轻摇银铃</button>
+      <button type="button" class="mini-btn ghost" id="studyCloseBtn" title="收起卡片">收起</button>
+    </div>
+  </div>
+  <div class="study-body" id="study-body"></div>
+  <div class="study-popover" id="study-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">“Between the woods and frozen lake / The darkest evening of the year.”</span>
+    <span class="zh">在树林与冰封的湖面之间 / 一年中最幽暗的傍晚</span>
+  </div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="moodBar" role="group" aria-label="双天时氛围切换">
+      <button type="button" class="btn active" data-mood="0">深蓝雪夜</button>
+      <button type="button" class="btn" data-mood="1">微光破晓</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">林边全景</button>
+      <button type="button" class="btn" data-cam="1">马车提灯</button>
+      <button type="button" class="btn" data-cam="2">冰封湖面</button>
+      <button type="button" class="btn" data-cam="3">幽深雪林</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性随机与平滑 FBM 工具
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 19220621; // 1922 年罗伯特·弗罗斯特于新英格兰佛蒙特写就《雪夜林边小驻》
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fz);
+}
+function smoothFbm(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.02;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、PMREM 冬夜反射环境、天空穹顶与防死黑布光体系
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const getPR = () => Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(getPR());
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.14;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x1e3552, 0.0112);
+
+const MOON_DIR = V3(0.58, 0.34, -0.74).normalize();
+
+// 程序化冷青蓝冬夜 PMREM 环境反射贴图（确保黑马轮廓、黄铜提灯与冰湖细节通透绝无死黑）
+(function buildEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        float y = vP.y;
+        vec3 sky = mix(vec3(0.24, 0.39, 0.58), vec3(0.08, 0.14, 0.27), smoothstep(0.0, 0.80, max(y, 0.0)));
+        vec3 snowGnd = mix(vec3(0.32, 0.43, 0.56), vec3(0.18, 0.26, 0.38), smoothstep(0.0, -0.8, min(y, 0.0)));
+        vec3 col = y >= 0.0 ? sky : snowGnd;
+        col += vec3(0.58, 0.74, 0.96) * pow(max(dot(vP, normalize(vec3(0.58, 0.34, -0.74))), 0.0), 6.0) * 0.42;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    })
+  );
+  envScene.add(envDome);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  scene.environment = rt.texture;
+  scene.environmentIntensity = 0.62;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+})();
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.18, 650);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.maxPolarAngle = Math.PI * 0.486;
+controls.minPolarAngle = 0.09;
+controls.minDistance = 2.4;
+controls.maxDistance = 54.0;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.88;
+controls.panSpeed = 0.60;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 冬夜微星 + 低垂薄云 + 双天时渐变天空穹顶 Shader
+const skyUniforms = {
+  uTime: { value: 0 },
+  uMoonDir: { value: MOON_DIR.clone() },
+  uTop: { value: new THREE.Color(0x0b1528) },
+  uMid: { value: new THREE.Color(0x192e4b) },
+  uHorizon: { value: new THREE.Color(0x2d4d70) },
+  uGlowHor: { value: new THREE.Color(0x466b90) },
+  uStarVis: { value: 1.0 },
+  uDawnMix: { value: 0.0 },
+};
+
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: skyUniforms,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime, uStarVis, uDawnMix;
+    uniform vec3 uMoonDir, uTop, uMid, uHorizon, uGlowHor;
+    varying vec3 vDir;
+
+    float h21(vec2 p) {
+      p = fract(p * vec2(127.34, 311.71));
+      p += dot(p, p + 41.23);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+        mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbmC(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = p * 2.04 + vec2(4.1, 2.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec2 dHor = normalize(vec2(d.x, d.z) + 1e-4);
+      vec2 mHor = normalize(vec2(uMoonDir.x, uMoonDir.z));
+      float azGlow = smoothstep(-0.35, 0.94, dot(dHor, mHor));
+
+      vec3 hor = mix(uHorizon, uGlowHor, azGlow * (0.48 + uDawnMix * 0.42) * exp(-abs(h) * 3.8));
+      vec3 col = mix(hor, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.24, 0.85, max(h, 0.0)));
+      if (h < 0.0) {
+        col = mix(hor, uMid * 0.72, smoothstep(0.0, -0.25, h));
+      }
+
+      // 破晓天际的淡紫与冰粉薄霞带
+      float dawnBand = exp(-pow((h - 0.055) / 0.11, 2.0)) * (0.45 + 0.55 * azGlow) * uDawnMix;
+      col += vec3(0.46, 0.25, 0.34) * dawnBand * 0.75;
+
+      // 清冷冬夜微星
+      if (h > 0.04 && uStarVis > 0.01) {
+        vec2 suv = vec2(atan(d.z, d.x) * 38.0, asin(clamp(h, 0.0, 1.0)) * 56.0);
+        vec2 gid = floor(suv);
+        vec2 gv = fract(suv) - 0.5;
+        float rndS = h21(gid);
+        if (rndS > 0.935) {
+          vec2 off = vec2(h21(gid + 13.7) - 0.5, h21(gid + 29.1) - 0.5) * 0.55;
+          float dist = length(gv - off);
+          float twinkle = 0.65 + 0.35 * sin(uTime * (1.8 + rndS * 3.2) + rndS * 42.0);
+          float star = smoothstep(0.11, 0.0, dist) * twinkle * smoothstep(0.04, 0.24, h);
+          vec3 sCol = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.93, 0.84), fract(rndS * 17.3));
+          col += sCol * star * 0.92 * uStarVis;
+        }
+      }
+
+      // 低垂冬夜薄云（半透明冷蓝灰/破晓微粉）
+      if (h > 0.015) {
+        vec2 cuv = d.xz / (h + 0.28) * 0.82 + vec2(uTime * 0.0045, uTime * 0.0022);
+        float cl = fbmC(cuv * 1.45);
+        float mask = smoothstep(0.48, 0.82, cl) * smoothstep(0.015, 0.20, h) * smoothstep(0.88, 0.28, h);
+        vec3 cNight = mix(vec3(0.16, 0.27, 0.42), vec3(0.32, 0.48, 0.68), azGlow * 0.65);
+        vec3 cDawn = mix(vec3(0.45, 0.42, 0.58), vec3(0.88, 0.68, 0.72), azGlow * 0.72);
+        col = mix(col, mix(cNight, cDawn, uDawnMix), mask * 0.46);
+      }
+
+      // 柔和朦胧冷月光晕
+      float md = max(dot(d, uMoonDir), 0.0);
+      vec3 moonTint = mix(vec3(0.68, 0.84, 1.0), vec3(1.0, 0.86, 0.82), uDawnMix);
+      col += moonTint * pow(md, 10.0) * (0.20 + uDawnMix * 0.14);
+      col += moonTint * pow(md, 180.0) * (0.55 - uDawnMix * 0.25);
+
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(480, 40, 24), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 防死黑布光体系：明显抬高冷青蓝 HemisphereLight + 柔和月光主光 + 天际侧逆补光 + 提灯暖光
+const hemiLight = new THREE.HemisphereLight(0x7aaee0, 0x3b5678, 1.32);
+scene.add(hemiLight);
+
+const moonLight = new THREE.DirectionalLight(0xa6ccf2, 1.18);
+moonLight.position.copy(MOON_DIR).multiplyScalar(64);
+moonLight.target.position.set(0, 1.0, 0);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(moonLight.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, near: 10, far: 145 });
+moonLight.shadow.bias = -0.00045;
+moonLight.shadow.normalBias = 0.036;
+scene.add(moonLight, moonLight.target);
+
+// 森林侧柔和冷蓝天光补光，勾勒马匹与雪松暗部轮廓绝无纯黑死块
+const rimLight = new THREE.DirectionalLight(0x7fb4e8, 0.68);
+rimLight.position.set(-34, 22, 26);
+scene.add(rimLight);
+
+const ambientLight = new THREE.AmbientLight(0x4c6e94, 0.42);
+scene.add(ambientLight);
+
+/* =========================================================================
+   3. 统一地形高度场 terrainH(x, z)：林间雪道、车辙印、左侧冷杉丘陵、右侧冰封湖面
+      所有松树、马车、黑马、岩石、木栅栏严格共享此高度场，零悬空零穿模
+   ========================================================================= */
+const LAKE_Y = 0.0;
+
+// 蜿蜒林间马车雪径中心线 x = roadCenterX(z)
+function roadCenterX(z) {
+  return -0.9 + Math.sin(z * 0.048 + 0.35) * 2.9 + Math.cos(z * 0.022 - 0.25) * 1.1;
+}
+function roadSlopeDXDZ(z) {
+  return Math.cos(z * 0.048 + 0.35) * 2.9 * 0.048 - Math.sin(z * 0.022 - 0.25) * 1.1 * 0.022;
+}
+
+// 右侧冰封湖岸线 x = lakeShoreX(z)（位于马车雪道右侧约 5~8m，构成“Between the woods and frozen lake”）
+function lakeShoreX(z) {
+  const bayCurve = 2.6 * Math.sin(z * 0.064 - 0.4) + 1.3 * Math.cos(z * 0.13 + 0.7);
+  const farPinch = -1.8 * Math.exp(-((z + 36.0) * (z + 36.0)) / (24.0 * 24.0));
+  return roadCenterX(z) + 5.6 + bayCurve + farPinch;
+}
+
+// 远岸围合雪丘线，让湖面在远方被绵延冬林环抱
+function farLakeBankDist(x, z) {
+  const eastDist = x - (52.0 + Math.sin(z * 0.055) * 7.0);
+  const northDist = -(z + 64.0 + Math.cos(x * 0.05) * 6.5);
+  const southDist = z - (52.0 + Math.sin(x * 0.045) * 5.0);
+  return Math.max(eastDist, northDist, southDist);
+}
+
+// 返回车辙与道路信息（供地形几何与材质共享）
+function roadMetrics(x, z) {
+  const rx = roadCenterX(z);
+  const dx = x - rx;
+  const absDx = Math.abs(dx);
+  const onRoad = 1.0 - sstep(1.35, 3.05, absDx);
+  // 双平行雪橇滑板/马车车辙印（±0.72m）
+  const rutL = Math.exp(-Math.pow((dx + 0.72) / 0.22, 2.0));
+  const rutR = Math.exp(-Math.pow((dx - 0.72) / 0.22, 2.0));
+  const ruts = clamp(rutL + rutR, 0, 1);
+  // 道路两侧被铲起/挤压的柔和雪埂
+  const berm = Math.exp(-Math.pow((absDx - 1.55) / 0.55, 2.0));
+  return { dx, absDx, onRoad, ruts, berm };
+}
+
+function terrainH(x, z) {
+  const nBroad = smoothFbm(x * 0.024 + 3.1, z * 0.024 - 1.8, 4) - 0.5;
+  const nMed = smoothFbm(x * 0.068 - 2.4, z * 0.068 + 4.2, 3) - 0.5;
+  const nFine = smoothFbm(x * 0.19 + 7.5, z * 0.19 - 5.1, 2) - 0.5;
+
+  const sx = lakeShoreX(z);
+  const shoreSigned = sx - x; // >0 陆地（马车道与森林），<0 冰封湖盆
+
+  const rm = roadMetrics(x, z);
+  const roadBaseY = 0.92 + Math.sin(z * 0.032) * 0.22 + nBroad * 0.45;
+
+  let h;
+  if (shoreSigned < 0) {
+    // 冰封湖面下方缓缓下陷的浅湖床（使冰层贴合自然，岸边雪堤厚实过渡）
+    const w = -shoreSigned;
+    h = -0.04 - 1.55 * (1.0 - Math.exp(-w * 0.28)) + nMed * 0.12;
+  } else {
+    // 湖岸厚雪堤（0..3.4m 柔和抬升至道路高程）
+    const bankRise = roadBaseY * sstep(0.0, 3.2, shoreSigned) + 0.18 * Math.exp(-Math.pow((shoreSigned - 1.6) / 1.4, 2.0));
+    // 道路左侧：层叠起伏的新英格兰深冬松林丘陵
+    const woodsDepth = Math.max(0, roadCenterX(z) - 2.2 - x);
+    const hillRise = 0.155 * woodsDepth + 0.0042 * Math.pow(woodsDepth, 1.62)
+                   + (nBroad * 2.8 + nMed * 0.78) * sstep(0.6, 12.0, woodsDepth);
+    // 柔和积雪微起伏
+    const snowDrift = (nMed * 0.36 + nFine * 0.09) * sstep(0.2, 2.2, shoreSigned);
+    h = bankRise + hillRise + snowDrift;
+  }
+
+  // 在道路走廊内平滑过渡到微微下陷的林间雪径与双车辙印
+  if (rm.onRoad > 0.001 && shoreSigned > 1.2) {
+    const roadSurface = roadBaseY - 0.14 - rm.ruts * 0.115 + rm.berm * 0.14 + nFine * 0.035;
+    h = lerp(h, roadSurface, rm.onRoad * sstep(1.2, 2.8, shoreSigned));
+  }
+
+  // 远岸雪山森林围合（光滑抬升，消除孤岛与天空硬切线）
+  const fb = farLakeBankDist(x, z);
+  if (fb > -12.0) {
+    const tFar = sstep(-12.0, 28.0, fb);
+    const farH = 0.8 + tFar * (9.6 + (nBroad + 0.5) * 7.5 + nMed * 1.8);
+    h = Math.max(h, lerp(-0.8, farH, tFar));
+  }
+
+  return h;
+}
+
+/* =========================================================================
+   4. 程序化 Canvas PBR 贴图生成（零外部本地图片依赖）
+   ========================================================================= */
+function makeCanvasTex(w, h, draw, rep = [1, 1], srgb = true) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  draw(ctx, w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(rep[0], rep[1]);
+  tex.anisotropy = MAX_ANISO;
+  return { tex, canvas: cv };
+}
+
+function derivePBR(sourceCanvas, rep, rMin = 0.85, rMax = 0.95, dim = 384) {
+  const c = document.createElement('canvas');
+  c.width = c.height = dim;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(sourceCanvas, 0, 0, dim, dim);
+  const data = ctx.getImageData(0, 0, dim, dim).data;
+  const bC = document.createElement('canvas'); bC.width = bC.height = dim;
+  const rC = document.createElement('canvas'); rC.width = rC.height = dim;
+  const bCtx = bC.getContext('2d'), rCtx = rC.getContext('2d');
+  const bImg = bCtx.createImageData(dim, dim), rImg = rCtx.createImageData(dim, dim);
+  for (let i = 0; i < dim * dim; i++) {
+    const k = i * 4;
+    const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
+    const bv = clamp(Math.round(lum * 255), 0, 255);
+    const rv = clamp(Math.round(lerp(rMax, rMin, lum) * 255), Math.round(rMin * 255), Math.round(rMax * 255));
+    bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bv; bImg.data[k + 3] = 255;
+    rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rv; rImg.data[k + 3] = 255;
+  }
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  const toTex = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep[0], rep[1]);
+    t.anisotropy = MAX_ANISO;
+    t.colorSpace = THREE.NoColorSpace;
+    return t;
+  };
+  return { bumpMap: toTex(bC), roughnessMap: toTex(rC) };
+}
+
+seed(1922);
+
+// 1) 柔和哑光积雪 PBR 贴图（roughness 0.85~0.95，带细腻风吹雪纹与雪粒微凹凸）
+const TEX_SNOW = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#dde8f4';
+  g.fillRect(0, 0, w, h);
+  // 柔和风蚀雪波（sastrugi）明暗起伏
+  for (let i = 0; i < 140; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const rx = 28 + rnd() * 78, ry = 10 + rnd() * 28;
+    const gr = g.createRadialGradient(x, y, 2, x, y, rx);
+    const cool = rnd() < 0.5;
+    gr.addColorStop(0, cool ? 'rgba(182, 204, 228, 0.22)' : 'rgba(248, 252, 255, 0.26)');
+    gr.addColorStop(1, 'rgba(220, 232, 244, 0)');
+    g.save();
+    g.translate(x, y); g.rotate((rnd() - 0.5) * 0.45); g.scale(1, ry / rx);
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // 细腻雪粒微质感
+  for (let i = 0; i < 6500; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 0.5 + rnd() * 1.4;
+    g.fillStyle = rnd() < 0.52 ? 'rgba(255,255,255,0.28)' : 'rgba(164,188,214,0.20)';
+    g.fillRect(x, y, r, r);
+  }
+}, [20, 20], true);
+const snowPBR = derivePBR(TEX_SNOW.canvas, [20, 20], 0.85, 0.95, 384);
+
+// 2) 深色针叶松树皮 PBR 贴图（带细微冻霜纹）
+const TEX_BARK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#3c312b';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * w, y = rnd() * h;
+    const bw = 2 + rnd() * 7, bh = 30 + rnd() * 110;
+    const v = rnd();
+    g.fillStyle = v < 0.42 ? 'rgba(34,26,22,0.52)' : v < 0.84 ? 'rgba(84,68,58,0.40)' : 'rgba(186,204,222,0.18)';
+    g.fillRect(x, y, bw, bh);
+  }
+}, [1.5, 4.0], true);
+const barkPBR = derivePBR(TEX_BARK.canvas, [1.5, 4.0], 0.84, 0.95, 256);
+
+// 3) 19 世纪美式胡桃木马车/雪橇木纹 PBR 贴图
+const TEX_WOOD = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#4f3021';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 420; i++) {
+    const y = rnd() * h, lh = 1 + rnd() * 3.5;
+    g.fillStyle = rnd() < 0.5 ? 'rgba(42,22,14,0.34)' : 'rgba(116,74,48,0.26)';
+    g.fillRect(0, y, w, lh);
+  }
+  // 细木板拼缝
+  g.strokeStyle = 'rgba(26,14,9,0.52)';
+  g.lineWidth = 2;
+  for (let py = 64; py < h; py += 64) {
+    g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke();
+  }
+}, [2, 2], true);
+const woodPBR = derivePBR(TEX_WOOD.canvas, [2, 2], 0.56, 0.78, 256);
+
+// 4) 冰封湖面细腻冰裂纹与冻结霜纹贴图
+const TEX_ICE_CRACK = makeCanvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, w, h);
+  // 冻结气泡斑云（绿色通道存雾霜感）
+  for (let i = 0; i < 110; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 48;
+    const gr = g.createRadialGradient(x, y, 1, x, y, r);
+    gr.addColorStop(0, 'rgba(0, 125, 0, 0.24)');
+    gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // 多级分支冰裂纹（红色通道存锐利主裂纹，蓝色通道存次级冰晶微裂）
+  const drawCrack = (x0, y0, ang, len, depth, lw) => {
+    if (depth <= 0 || len < 8) return;
+    let cx = x0, cy = y0, a = ang;
+    const segs = 4 + Math.floor(rnd() * 4);
+    g.strokeStyle = depth >= 2 ? `rgba(245, 90, 180, ${0.42 + rnd() * 0.45})` : `rgba(140, 40, 220, ${0.22 + rnd() * 0.32})`;
+    g.lineWidth = lw;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(cx, cy);
+    for (let s = 0; s < segs; s++) {
+      a += (rnd() - 0.5) * 0.52;
+      const step = len / segs;
+      cx += Math.cos(a) * step;
+      cy += Math.sin(a) * step;
+      g.lineTo(cx, cy);
+      if (rnd() < 0.36 && depth > 1) {
+        drawCrack(cx, cy, a + (rnd() > 0.5 ? 0.55 : -0.55) + (rnd() - 0.5) * 0.3, len * 0.56, depth - 1, lw * 0.62);
+      }
+    }
+    g.stroke();
+  };
+  for (let i = 0; i < 24; i++) {
+    const sx = rnd() * w, sy = rnd() * h;
+    drawCrack(sx, sy, rnd() * Math.PI * 2, 75 + rnd() * 140, 3, 1.35 + rnd() * 0.9);
+  }
+}, [1, 1], false);
+
+// 5) 新英格兰花岗岩岩石贴图
+const TEX_ROCK = makeCanvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#4d5866';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 600; i++) {
+    const tone = 56 + Math.floor(rnd() * 58);
+    g.fillStyle = `rgba(${tone},${tone + 6},${tone + 15},0.35)`;
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, 2 + rnd() * 12, 0, Math.PI * 2); g.fill();
+  }
+}, [2, 2], true);
+
+// 6) 柔和鹅毛雪片与提灯光晕贴图
+const TEX_FLAKE = makeCanvasTex(64, 64, (g, w, h) => {
+  const gr = g.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.48);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.45, 'rgba(235,244,255,0.78)');
+  gr.addColorStop(1, 'rgba(200,224,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+}, [1, 1], true).tex;
+
+const TEX_GLOW = makeCanvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w * 0.5, h * 0.5, 2, w * 0.5, h * 0.5, w * 0.48);
+  gr.addColorStop(0, 'rgba(255, 232, 178, 0.95)');
+  gr.addColorStop(0.28, 'rgba(255, 168, 74, 0.48)');
+  gr.addColorStop(0.65, 'rgba(255, 118, 38, 0.14)');
+  gr.addColorStop(1, 'rgba(255, 96, 24, 0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+}, [1, 1], true).tex;
+
+/* =========================================================================
+   5. 积雪丘陵与林间雪径网格（matte roughness 0.85~0.95 + 细微雪粒高光与车辙层次）
+   ========================================================================= */
+const sharedUniforms = {
+  uTime: { value: 0 },
+  uLanternPos: { value: V3(0, 2.5, 2.0) },
+  uLanternInt: { value: 1.0 },
+  uDawnMix: { value: 0.0 },
+};
+
+const snowTerrainMat = new THREE.MeshStandardMaterial({
+  map: TEX_SNOW.tex,
+  bumpMap: snowPBR.bumpMap,
+  bumpScale: 0.14,
+  roughnessMap: snowPBR.roughnessMap,
+  roughness: 0.91,
+  metalness: 0.0,
+  color: 0xeaf2fb,
+  vertexColors: true,
+});
+
+snowTerrainMat.onBeforeCompile = (shader) => {
+  shader.uniforms.uLanternPos = sharedUniforms.uLanternPos;
+  shader.uniforms.uLanternInt = sharedUniforms.uLanternInt;
+  shader.uniforms.uDawnMix = sharedUniforms.uDawnMix;
+
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNorm;')
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vWNorm = normalize(mat3(modelMatrix) * objectNormal);`);
+
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform vec3 uLanternPos;
+      uniform float uLanternInt;
+      uniform float uDawnMix;
+      varying vec3 vWPos;
+      varying vec3 vWNorm;
+      float sHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }`)
+    .replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor, 0.85, 0.95);
+    `)
+    .replace('#include <dithering_fragment>', `
+      // 细微冰晶雪粒微闪（近景雪径与提灯暖晕处微光闪烁，克制自然不塑料）
+      vec3 vDir = normalize(cameraPosition - vWPos);
+      vec2 cell = floor(vWPos.xz * 26.0);
+      float sparkRnd = sHash(cell);
+      vec3 sparkN = normalize(vWNorm + vec3(sHash(cell + 7.1) - 0.5, 0.0, sHash(cell + 19.3) - 0.5) * 0.55);
+      vec3 lVec = uLanternPos - vWPos;
+      float lDist = length(lVec);
+      vec3 lDir = lVec / max(lDist, 0.001);
+      float warmGlint = pow(max(dot(reflect(-lDir, sparkN), vDir), 0.0), 42.0) * smoothstep(0.91, 0.99, sparkRnd) * exp(-lDist * 0.14);
+      float moonGlint = pow(max(dot(reflect(-normalize(vec3(0.58, 0.34, -0.74)), sparkN), vDir), 0.0), 56.0) * smoothstep(0.95, 0.995, sparkRnd) * smoothstep(26.0, 2.0, length(cameraPosition - vWPos));
+      gl_FragColor.rgb += vec3(1.0, 0.82, 0.54) * warmGlint * 0.52 * uLanternInt;
+      gl_FragColor.rgb += mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.90, 0.94), uDawnMix) * moonGlint * 0.28;
+      #include <dithering_fragment>
+    `);
+};
+snowTerrainMat.customProgramCacheKey = () => 'frost_snow_terrain_v1';
+
+const TERRAIN_W = 190;
+const TERRAIN_D = 190;
+const TERRAIN_SEG = IS_MOBILE ? 168 : 230;
+const terrainGeo = new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, TERRAIN_SEG, TERRAIN_SEG);
+terrainGeo.rotateX(-Math.PI * 0.5);
+const tPos = terrainGeo.attributes.position;
+const tCol = new Float32Array(tPos.count * 3);
+const TERRAIN_CX = 4;
+const TERRAIN_CZ = -8;
+const _cSnow = new THREE.Color();
+
+for (let i = 0; i < tPos.count; i++) {
+  const wx = tPos.getX(i) + TERRAIN_CX;
+  const wz = tPos.getZ(i) + TERRAIN_CZ;
+  const wy = terrainH(wx, wz);
+  tPos.setXYZ(i, wx, wy, wz);
+
+  const rm = roadMetrics(wx, wz);
+  const shoreDist = lakeShoreX(wz) - wx;
+  // 车辙沟槽略带冷蓝压实雪影，雪埂与松林坡面保持清透柔白
+  _cSnow.setRGB(0.95, 0.97, 1.0);
+  if (rm.onRoad > 0.01) {
+    const rutShade = rm.ruts * 0.17 + rm.onRoad * 0.04;
+    _cSnow.r -= rutShade * 1.15;
+    _cSnow.g -= rutShade * 0.72;
+    _cSnow.b -= rutShade * 0.25;
+  }
+  // 湖岸过渡处微冷冰蓝
+  if (shoreDist < 1.2) {
+    const tSh = 1.0 - sstep(-0.5, 1.2, shoreDist);
+    _cSnow.lerp(new THREE.Color(0.76, 0.86, 0.96), tSh * 0.45);
+  }
+  tCol[i * 3] = _cSnow.r;
+  tCol[i * 3 + 1] = _cSnow.g;
+  tCol[i * 3 + 2] = _cSnow.b;
+}
+terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+terrainGeo.computeVertexNormals();
+
+const terrainMesh = new THREE.Mesh(terrainGeo, snowTerrainMat);
+terrainMesh.receiveShadow = true;
+terrainMesh.castShadow = false;
+scene.add(terrainMesh);
+
+/* =========================================================================
+   6. 冰封湖面（frozen lake）— 低粗糙度半透明冰层 GLSL 材质
+      带细腻冰裂纹纹理、冷蓝月光/星空倒影、提灯暖光冰面微影与岸边厚雪自然过渡
+   ========================================================================= */
+const iceUniforms = {
+  uTime: sharedUniforms.uTime,
+  uCrackMap: { value: TEX_ICE_CRACK.tex },
+  uMoonDir: skyUniforms.uMoonDir,
+  uLanternPos: sharedUniforms.uLanternPos,
+  uLanternInt: sharedUniforms.uLanternInt,
+  uSkyTop: { value: new THREE.Color(0x0f1f38) },
+  uSkyHor: { value: new THREE.Color(0x3a618c) },
+  uIceDeep: { value: new THREE.Color(0x162e48) },
+  uIceShallow: { value: new THREE.Color(0x355a7e) },
+  uFogColor: { value: scene.fog.color.clone() },
+  uFogDensity: { value: scene.fog.density },
+  uDawnMix: sharedUniforms.uDawnMix,
+};
+
+const iceMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: true,
+  uniforms: iceUniforms,
+  vertexShader: `
+    attribute float aDepth;
+    varying vec3 vWPos;
+    varying float vDepth;
+    void main() {
+      vDepth = aDepth;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime, uLanternInt, uFogDensity, uDawnMix;
+    uniform sampler2D uCrackMap;
+    uniform vec3 uMoonDir, uLanternPos, uSkyTop, uSkyHor, uIceDeep, uIceShallow, uFogColor;
+    varying vec3 vWPos;
+    varying float vDepth;
+
+    float h21(vec2 p) {
+      p = fract(p * vec2(127.1, 311.7));
+      p += dot(p, p + 34.5);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+        mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+
+    void main() {
+      vec3 V = normalize(cameraPosition - vWPos);
+
+      // 双层视差冰裂纹采样（表层冷裂 + 冰下深层折射裂纹，营造半透明冰层厚度感）
+      vec2 uv1 = vWPos.xz * 0.072;
+      vec2 uv2 = vWPos.xz * 0.052 - V.xz * 0.045 + vec2(0.37, 0.61);
+      vec3 cTop = texture2D(uCrackMap, uv1).rgb;
+      vec3 cSub = texture2D(uCrackMap, uv2).rgb;
+
+      float frostN = vnoise(vWPos.xz * 0.14) * 0.6 + vnoise(vWPos.xz * 0.42 + 4.3) * 0.4;
+      float snowPatch = smoothstep(0.58, 0.86, frostN + (1.0 - smoothstep(0.0, 0.72, vDepth)) * 0.42);
+
+      // 细微冰面微法线扰动（保持低粗糙度平滑冰面感）
+      float eps = 0.015;
+      float nX = texture2D(uCrackMap, uv1 + vec2(eps, 0.0)).r - cTop.r;
+      float nZ = texture2D(uCrackMap, uv1 + vec2(0.0, eps)).r - cTop.r;
+      float ripple = (vnoise(vWPos.xz * 0.55) - 0.5) * 0.045;
+      vec3 N = normalize(vec3(-nX * 0.32 + ripple, 1.0, -nZ * 0.32 - ripple));
+
+      float NdotV = max(dot(N, V), 0.001);
+      float fresnel = clamp(0.08 + 0.88 * pow(1.0 - NdotV, 3.8), 0.0, 1.0);
+
+      // 半透明深浅冰底色彩
+      float depthT = smoothstep(0.05, 1.45, vDepth);
+      vec3 iceBase = mix(uIceShallow, uIceDeep, depthT);
+      // 冰内雾霜与气泡云层次
+      iceBase = mix(iceBase, vec3(0.46, 0.64, 0.82), cTop.g * 0.42 + cSub.g * 0.25);
+
+      // 反射夜空/破晓天色与星点微光
+      vec3 R = reflect(-V, N);
+      vec3 skyRefl = mix(uSkyHor, uSkyTop, smoothstep(0.0, 0.65, max(R.y, 0.0)));
+      // 冰面微弱星光倒影
+      vec2 rStarGrid = floor(R.xz * 48.0);
+      float rStar = smoothstep(0.955, 0.995, h21(rStarGrid)) * (0.55 + 0.45 * sin(uTime * 2.2 + h21(rStarGrid) * 30.0));
+      skyRefl += vec3(0.76, 0.90, 1.0) * rStar * 0.42 * (1.0 - uDawnMix * 0.65);
+
+      // 冰面清冷月光/破晓镜面高光
+      vec3 Hmoon = normalize(uMoonDir + V);
+      float moonSpec = pow(max(dot(N, Hmoon), 0.0), mix(110.0, 26.0, snowPatch));
+      vec3 moonCol = mix(vec3(0.74, 0.88, 1.0), vec3(1.0, 0.82, 0.80), uDawnMix);
+
+      // 岸边马车暖黄提灯在冰湖上的柔和冷暖倒影
+      vec3 lVec = uLanternPos - vWPos;
+      float lDist = length(lVec);
+      vec3 L = lVec / max(lDist, 0.001);
+      vec3 Hlan = normalize(L + V);
+      float lanSpec = pow(max(dot(N, Hlan), 0.0), mix(46.0, 16.0, snowPatch)) * exp(-lDist * 0.072);
+      float lanDiff = max(dot(N, L), 0.0) * exp(-lDist * 0.095);
+
+      vec3 col = mix(iceBase, skyRefl, fresnel * (1.0 - snowPatch * 0.68));
+      // 叠加细腻冰裂纹冷白微光（深层裂纹偏冰青，表层裂纹偏霜白）
+      col += vec3(0.45, 0.72, 0.92) * cSub.r * 0.34 * (1.0 - snowPatch * 0.7);
+      col += vec3(0.76, 0.90, 1.00) * (cTop.r * 0.42 + cTop.b * 0.16) * (1.0 - snowPatch * 0.55);
+      // 镜面冷光与暖光
+      col += moonCol * moonSpec * 0.78 * (1.0 - snowPatch * 0.75);
+      col += vec3(1.0, 0.68, 0.34) * (lanSpec * 0.92 + lanDiff * 0.24) * uLanternInt;
+
+      // 冰面风吹积雪薄斑与湖岸厚雪无缝过渡
+      vec3 snowEdgeCol = mix(vec3(0.56, 0.70, 0.86), vec3(0.76, 0.72, 0.80), uDawnMix);
+      snowEdgeCol += vec3(0.95, 0.58, 0.26) * exp(-lDist * 0.10) * 0.45 * uLanternInt;
+      col = mix(col, snowEdgeCol, snowPatch * 0.78);
+
+      // 与场景一致的冷青蓝指数雾（FogExp2）
+      float dist = length(cameraPosition - vWPos);
+      float fogFac = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+      col = mix(col, uFogColor, clamp(fogFac, 0.0, 1.0));
+
+      float alpha = clamp(smoothstep(-0.08, 0.16, vDepth) * 0.94, 0.0, 0.96);
+      gl_FragColor = vec4(col, alpha);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+
+const lakeGeo = new THREE.PlaneGeometry(130, 160, 120, 140);
+lakeGeo.rotateX(-Math.PI * 0.5);
+const lPos = lakeGeo.attributes.position;
+const lDepths = new Float32Array(lPos.count);
+const LAKE_CX = 40;
+const LAKE_CZ = -8;
+for (let i = 0; i < lPos.count; i++) {
+  const wx = lPos.getX(i) + LAKE_CX;
+  const wz = lPos.getZ(i) + LAKE_CZ;
+  lPos.setXYZ(i, wx, LAKE_Y, wz);
+  lDepths[i] = LAKE_Y - terrainH(wx, wz);
+}
+lakeGeo.setAttribute('aDepth', new THREE.BufferAttribute(lDepths, 1));
+const lakeMesh = new THREE.Mesh(lakeGeo, iceMat);
+lakeMesh.renderOrder = 2;
+scene.add(lakeMesh);
+
+/* =========================================================================
+   7. 深邃冷杉/松树林（InstancedMesh：分层垂枝形态 + 厚重积雪顶层，绝非简陋圆锥）
+   ========================================================================= */
+function buildConiferGeometries() {
+  // 1) 树干（底部根膨大，自然收细）
+  const trunkGeo = new THREE.CylinderGeometry(0.06, 0.24, 6.2, 8, 5);
+  trunkGeo.translate(0, 2.75, 0); // 底部深入 -0.35m 防悬空
+
+  // 2) 分层下垂冷杉针叶枝群 + 3) 对应枝顶厚重积雪垫（合并为精致多轮错落枝冠）
+  const fPos = [], fNorm = [], fCol = [], fIdx = [];
+  const sPos = [], sNorm = [], sIdx = [];
+  let fv = 0, sv = 0;
+
+  const tiers = [
+    { y: 1.55, r: 2.38, n: 9, droop: 0.62, tilt: 0.28, thick: 0.34, bright: 0.72 },
+    { y: 2.38, r: 2.15, n: 9, droop: 0.56, tilt: 0.26, thick: 0.32, bright: 0.78 },
+    { y: 3.18, r: 1.88, n: 8, droop: 0.50, tilt: 0.24, thick: 0.30, bright: 0.84 },
+    { y: 3.92, r: 1.60, n: 8, droop: 0.44, tilt: 0.22, thick: 0.28, bright: 0.90 },
+    { y: 4.60, r: 1.32, n: 7, droop: 0.38, tilt: 0.20, thick: 0.25, bright: 0.95 },
+    { y: 5.24, r: 1.02, n: 7, droop: 0.30, tilt: 0.18, thick: 0.22, bright: 1.00 },
+    { y: 5.82, r: 0.72, n: 6, droop: 0.22, tilt: 0.15, thick: 0.19, bright: 1.06 },
+    { y: 6.32, r: 0.44, n: 5, droop: 0.14, tilt: 0.12, thick: 0.16, bright: 1.12 },
+    { y: 6.72, r: 0.22, n: 4, droop: 0.07, tilt: 0.08, thick: 0.13, bright: 1.16 },
+  ];
+
+  const pushTri = (arr, a, b, c) => arr.push(a, b, c);
+  const addVert = (pArr, nArr, x, y, z, nx, ny, nz, cArr, cr, cg, cb) => {
+    pArr.push(x, y, z);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nArr.push(nx / l, ny / l, nz / l);
+    if (cArr) cArr.push(cr, cg, cb);
+  };
+
+  seed(7741);
+  tiers.forEach((tier, ti) => {
+    const azBase = ti * 0.73;
+    for (let bi = 0; bi < tier.n; bi++) {
+      const ang = azBase + (bi / tier.n) * Math.PI * 2 + (rnd() - 0.5) * 0.26;
+      const len = tier.r * (0.86 + rnd() * 0.26);
+      const halfW = len * (0.34 + rnd() * 0.08);
+      const droop = tier.droop * (0.85 + rnd() * 0.3);
+      const y0 = tier.y + (rnd() - 0.5) * 0.16;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const px = -sa, pz = ca; // 侧向切向量
+
+      // 每支下垂枝片由 7 顶点有机立体棱叶（根部、中左/中脊/中右、外左/外脊/外右 + 下垂尖端）组成
+      const rMid = len * 0.48, rOut = len * 0.78;
+      const yMid = y0 - droop * 0.34;
+      const yOut = y0 - droop * 0.76;
+      const yTip = y0 - droop * 1.06;
+      const arch = tier.thick;
+
+      // 深绿冷杉针叶基础色（根部幽暗深翠，枝梢微亮防死黑）
+      const darkR = 0.075 * tier.bright, darkG = 0.175 * tier.bright, darkB = 0.155 * tier.bright;
+      const midR = 0.115 * tier.bright, midG = 0.255 * tier.bright, midB = 0.215 * tier.bright;
+      const tipR = 0.165 * tier.bright, tipG = 0.335 * tier.bright, tipB = 0.280 * tier.bright;
+
+      const baseIdx = fv;
+      // 0: 根部
+      addVert(fPos, fNorm, ca * 0.10, y0 + 0.06, sa * 0.10, ca * 0.2, 0.9, sa * 0.2, fCol, darkR, darkG, darkB);
+      // 1: 中左, 2: 中脊(上拱), 3: 中右
+      addVert(fPos, fNorm, ca * rMid - px * halfW, yMid - arch * 0.45, sa * rMid - pz * halfW, -px * 0.6 + ca * 0.3, 0.45, -pz * 0.6 + sa * 0.3, fCol, midR, midG, midB);
+      addVert(fPos, fNorm, ca * rMid, yMid + arch * 0.32, sa * rMid, ca * 0.3, 0.92, sa * 0.3, fCol, midR * 1.06, midG * 1.08, midB * 1.06);
+      addVert(fPos, fNorm, ca * rMid + px * halfW, yMid - arch * 0.45, sa * rMid + pz * halfW, px * 0.6 + ca * 0.3, 0.45, pz * 0.6 + sa * 0.3, fCol, midR, midG, midB);
+      // 4: 外左, 5: 外脊, 6: 外右
+      addVert(fPos, fNorm, ca * rOut - px * halfW * 0.72, yOut - arch * 0.38, sa * rOut - pz * halfW * 0.72, -px * 0.55 + ca * 0.5, 0.38, -pz * 0.55 + sa * 0.5, fCol, tipR, tipG, tipB);
+      addVert(fPos, fNorm, ca * rOut, yOut + arch * 0.16, sa * rOut, ca * 0.5, 0.82, sa * 0.5, fCol, tipR, tipG, tipB);
+      addVert(fPos, fNorm, ca * rOut + px * halfW * 0.72, yOut - arch * 0.38, sa * rOut + pz * halfW * 0.72, px * 0.55 + ca * 0.5, 0.38, pz * 0.55 + sa * 0.5, fCol, tipR, tipG, tipB);
+      // 7: 枝梢下垂尖端
+      addVert(fPos, fNorm, ca * len, yTip, sa * len, ca * 0.78, 0.25, sa * 0.78, fCol, tipR * 1.12, tipG * 1.12, tipB * 1.14);
+      // 8: 枝腹（给枝叶厚度，避免薄纸片感）
+      addVert(fPos, fNorm, ca * rMid, yMid - arch * 0.85, sa * rMid, ca * 0.2, -0.85, sa * 0.2, fCol, darkR * 0.8, darkG * 0.82, darkB * 0.85);
+
+      pushTri(fIdx, baseIdx + 0, baseIdx + 1, baseIdx + 2);
+      pushTri(fIdx, baseIdx + 0, baseIdx + 2, baseIdx + 3);
+      pushTri(fIdx, baseIdx + 1, baseIdx + 4, baseIdx + 5);
+      pushTri(fIdx, baseIdx + 1, baseIdx + 5, baseIdx + 2);
+      pushTri(fIdx, baseIdx + 2, baseIdx + 5, baseIdx + 6);
+      pushTri(fIdx, baseIdx + 2, baseIdx + 6, baseIdx + 3);
+      pushTri(fIdx, baseIdx + 4, baseIdx + 7, baseIdx + 5);
+      pushTri(fIdx, baseIdx + 5, baseIdx + 7, baseIdx + 6);
+      // 枝底面厚度
+      pushTri(fIdx, baseIdx + 0, baseIdx + 8, baseIdx + 1);
+      pushTri(fIdx, baseIdx + 0, baseIdx + 3, baseIdx + 8);
+      pushTri(fIdx, baseIdx + 1, baseIdx + 8, baseIdx + 4);
+      pushTri(fIdx, baseIdx + 3, baseIdx + 6, baseIdx + 8);
+      fv += 9;
+
+      // 对应枝条上表面的厚重圆润积雪垫（略微内缩于枝缘，露出下垂深绿松针）
+      const snowLift = 0.075 + arch * 0.42;
+      const sW = halfW * 0.74;
+      const sBase = sv;
+      addVert(sPos, sNorm, ca * (len * 0.16), y0 + snowLift * 0.65, sa * (len * 0.16), ca * 0.15, 0.96, sa * 0.15);
+      addVert(sPos, sNorm, ca * rMid - px * sW, yMid + snowLift * 0.08, sa * rMid - pz * sW, -px * 0.35 + ca * 0.2, 0.88, -pz * 0.35 + sa * 0.2);
+      addVert(sPos, sNorm, ca * rMid, yMid + snowLift * 1.18, sa * rMid, ca * 0.2, 0.98, sa * 0.2);
+      addVert(sPos, sNorm, ca * rMid + px * sW, yMid + snowLift * 0.08, sa * rMid + pz * sW, px * 0.35 + ca * 0.2, 0.88, pz * 0.35 + sa * 0.2);
+      addVert(sPos, sNorm, ca * (len * 0.84) - px * sW * 0.52, yOut + snowLift * 0.04, sa * (len * 0.84) - pz * sW * 0.52, -px * 0.3 + ca * 0.4, 0.84, -pz * 0.3 + sa * 0.4);
+      addVert(sPos, sNorm, ca * (len * 0.84), yOut + snowLift * 0.78, sa * (len * 0.84), ca * 0.35, 0.92, sa * 0.35);
+      addVert(sPos, sNorm, ca * (len * 0.84) + px * sW * 0.52, yOut + snowLift * 0.04, sa * (len * 0.84) + pz * sW * 0.52, px * 0.3 + ca * 0.4, 0.84, pz * 0.3 + sa * 0.4);
+      addVert(sPos, sNorm, ca * (len * 0.95), yTip + snowLift * 0.26, sa * (len * 0.95), ca * 0.62, 0.76, sa * 0.62);
+
+      pushTri(sIdx, sBase + 0, sBase + 1, sBase + 2);
+      pushTri(sIdx, sBase + 0, sBase + 2, sBase + 3);
+      pushTri(sIdx, sBase + 1, sBase + 4, sBase + 5);
+      pushTri(sIdx, sBase + 1, sBase + 5, sBase + 2);
+      pushTri(sIdx, sBase + 2, sBase + 5, sBase + 6);
+      pushTri(sIdx, sBase + 2, sBase + 6, sBase + 3);
+      pushTri(sIdx, sBase + 4, sBase + 7, sBase + 5);
+      pushTri(sIdx, sBase + 5, sBase + 7, sBase + 6);
+      sv += 8;
+    }
+  });
+
+  // 树顶尖梢小簇雪帽
+  const topCap = sv;
+  addVert(sPos, sNorm, 0, 7.12, 0, 0, 1, 0);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    addVert(sPos, sNorm, Math.cos(a) * 0.22, 6.72, Math.sin(a) * 0.22, Math.cos(a) * 0.5, 0.86, Math.sin(a) * 0.5);
+  }
+  for (let k = 0; k < 5; k++) {
+    pushTri(sIdx, topCap, topCap + 1 + k, topCap + 1 + ((k + 1) % 5));
+  }
+
+  const foliageGeo = new THREE.BufferGeometry();
+  foliageGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+  foliageGeo.setAttribute('normal', new THREE.Float32BufferAttribute(fNorm, 3));
+  foliageGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
+  foliageGeo.setIndex(fIdx);
+
+  const snowCapGeo = new THREE.BufferGeometry();
+  snowCapGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+  snowCapGeo.setAttribute('normal', new THREE.Float32BufferAttribute(sNorm, 3));
+  snowCapGeo.setIndex(sIdx);
+
+  return { trunkGeo, foliageGeo, snowCapGeo };
+}
+
+const coniferGeos = buildConiferGeometries();
+
+const trunkMat = new THREE.MeshStandardMaterial({
+  map: TEX_BARK.tex,
+  bumpMap: barkPBR.bumpMap,
+  bumpScale: 0.20,
+  roughness: 0.90,
+  metalness: 0.0,
+  color: 0xa89b90,
+});
+
+const pineFoliageMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.86,
+  metalness: 0.0,
+  side: THREE.DoubleSide,
+  color: 0xffffff,
+});
+// 给冷杉针叶注入柔和微风摆动（与雪帽完全同步）
+function injectPineWind(mat, cacheKey) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = sharedUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float hFlex = max(position.y - 1.0, 0.0) * 0.045;
+        vec3 treeOrg = vec3(0.0);
+        #ifdef USE_INSTANCING
+          treeOrg = instanceMatrix[3].xyz;
+        #endif
+        float sway = sin(uTime * 0.95 + treeOrg.x * 0.37 + treeOrg.z * 0.29) * 0.14 * hFlex;
+        transformed.x += sway;
+        transformed.z += sway * 0.55;
+      `);
+  };
+  mat.customProgramCacheKey = () => cacheKey;
+}
+injectPineWind(pineFoliageMat, 'frost_pine_foliage_v1');
+
+const pineSnowMat = new THREE.MeshStandardMaterial({
+  map: TEX_SNOW.tex,
+  roughness: 0.92,
+  metalness: 0.0,
+  color: 0xe6effa,
+});
+injectPineWind(pineSnowMat, 'frost_pine_snow_v1');
+
+// 散布高密度深邃冷杉松树林（沿雪道左侧、前方深处与对岸远山围合）
+const treePlacements = [];
+seed(1923);
+
+// 1) 前景与中景林缘核心松树（精细布景，构图层次饱满且严防遮挡镜头与雪道）
+const heroTrees = [
+  [-5.8,  10.8, 1.48], [-8.8,  6.2, 1.72], [-5.4,  2.4, 1.38],
+  [-8.2,  -1.8, 1.82], [-5.2, -5.8, 1.44], [-9.4, -9.2, 1.92],
+  [-5.6, -13.6, 1.56], [-11.4, 1.8, 1.95], [-13.6, -5.2, 2.04],
+  [-12.5,  8.5, 1.78], [-6.8, 16.5, 1.52], [-4.8, -19.5, 1.62],
+  [-9.8, -17.5, 1.88], [-15.2, -13.2, 2.10], [-16.8, 3.6, 1.96],
+  // 马车道右侧极少数低矮雪松点缀（绝不阻挡湖面视野）
+  [ 2.8, -14.8, 0.82], [ 4.2, -26.5, 1.25], [ 3.6, 18.8, 1.12],
+];
+heroTrees.forEach(([x, z, sc]) => {
+  const y = terrainH(x, z);
+  treePlacements.push({ x, y, z, sXZ: sc * (0.94 + rnd() * 0.14), sY: sc * (0.96 + rnd() * 0.16), ry: rnd() * Math.PI * 2, leanX: (rnd() - 0.5) * 0.05, leanZ: (rnd() - 0.5) * 0.05, tint: 0.88 + rnd() * 0.24 });
+});
+
+// 2) 幽深森林纵深高密度散布（营造 "The woods are lovely, dark and deep"）
+const TARGET_TREES = IS_MOBILE ? 230 : 340;
+let attempts = 0;
+while (treePlacements.length < TARGET_TREES && attempts < 4500) {
+  attempts++;
+  const zone = rnd();
+  let x, z;
+  if (zone < 0.72) {
+    // 左侧与深处主松林（密林纵深）
+    z = lerp(-72, 34, rnd());
+    const rx = roadCenterX(z);
+    x = rx - 3.6 - Math.pow(rnd(), 0.72) * 58.0;
+  } else if (zone < 0.88) {
+    // 道路尽头远方林雾深处两侧
+    z = lerp(-76, -24, rnd());
+    x = lerp(-24, 24, rnd());
+  } else {
+    // 冰封湖对岸远山冷杉剪影带
+    z = lerp(-68, 42, rnd());
+    x = lerp(44, 78, rnd());
+  }
+
+  // 严守道路走廊净空与冰湖水面净空
+  const roadDist = Math.abs(x - roadCenterX(z));
+  if (roadDist < 3.45 && z > -46) continue;
+  const h = terrainH(x, z);
+  if (h < LAKE_Y + 0.28) continue;
+
+  // 最小间距防重叠穿模
+  let tooClose = false;
+  const minD2 = x < -14 ? 4.8 : 6.4;
+  for (let k = 0; k < treePlacements.length; k++) {
+    const tp = treePlacements[k];
+    const ddx = tp.x - x, ddz = tp.z - z;
+    if (ddx * ddx + ddz * ddz < minD2) { tooClose = true; break; }
+  }
+  if (tooClose) continue;
+
+  const sc = (0.78 + rnd() * 1.18) * (x < -12 ? 1.12 : 1.0);
+  treePlacements.push({
+    x, y: h, z,
+    sXZ: sc * (0.88 + rnd() * 0.24),
+    sY: sc * (0.94 + rnd() * 0.28),
+    ry: rnd() * Math.PI * 2,
+    leanX: (rnd() - 0.5) * 0.06,
+    leanZ: (rnd() - 0.5) * 0.06,
+    tint: 0.78 + rnd() * 0.34,
+  });
+}
+
+const treeCount = treePlacements.length;
+const trunkIM = new THREE.InstancedMesh(coniferGeos.trunkGeo, trunkMat, treeCount);
+const foliageIM = new THREE.InstancedMesh(coniferGeos.foliageGeo, pineFoliageMat, treeCount);
+const snowCapIM = new THREE.InstancedMesh(coniferGeos.snowCapGeo, pineSnowMat, treeCount);
+trunkIM.castShadow = true; trunkIM.receiveShadow = true;
+foliageIM.castShadow = true; foliageIM.receiveShadow = true;
+snowCapIM.castShadow = false; snowCapIM.receiveShadow = true;
+
+{
+  const dummy = new THREE.Object3D();
+  const c = new THREE.Color();
+  treePlacements.forEach((t, i) => {
+    dummy.position.set(t.x, t.y - 0.08, t.z);
+    dummy.rotation.set(t.leanX, t.ry, t.leanZ);
+    dummy.scale.set(t.sXZ, t.sY, t.sXZ);
+    dummy.updateMatrix();
+    trunkIM.setMatrixAt(i, dummy.matrix);
+    foliageIM.setMatrixAt(i, dummy.matrix);
+    snowCapIM.setMatrixAt(i, dummy.matrix);
+
+    c.setRGB(t.tint * 0.94, t.tint * 1.02, t.tint * 1.04);
+    foliageIM.setColorAt(i, c);
+  });
+  trunkIM.instanceMatrix.needsUpdate = true;
+  foliageIM.instanceMatrix.needsUpdate = true;
+  snowCapIM.instanceMatrix.needsUpdate = true;
+  if (foliageIM.instanceColor) foliageIM.instanceColor.needsUpdate = true;
+}
+scene.add(trunkIM, foliageIM, snowCapIM);
+
+/* =========================================================================
+   8. 积雪花岗岩石与新英格兰旧木栅栏（严丝合缝贴合地形高度）
+   ========================================================================= */
+const snowRockMat = new THREE.MeshStandardMaterial({
+  map: TEX_ROCK.tex,
+  roughness: 0.88,
+  metalness: 0.0,
+  color: 0xa5b6ca,
+});
+// 岩石顶面自然覆盖厚雪，并柔和提亮背光底面受雪地漫反射，杜绝暗黑低模折面
+snowRockMat.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRN;')
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vRN = normalize(mat3(modelMatrix) * objectNormal);`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRN;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float snowCap = smoothstep(0.28, 0.68, vRN.y);
+      float bounceFill = smoothstep(0.15, -0.75, vRN.y) * 0.24;
+      diffuseColor.rgb = mix(diffuseColor.rgb + vec3(0.08, 0.11, 0.16) * bounceFill, vec3(0.88, 0.93, 0.99), snowCap);
+    `);
+};
+snowRockMat.customProgramCacheKey = () => 'frost_snow_rock_v2';
+
+function addSnowBoulder(x, z, rx, ry, rz, sVal) {
+  seed(sVal);
+  const geo = new THREE.IcosahedronGeometry(1.0, 3);
+  const p = geo.attributes.position;
+  const v = V3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const disp = 0.80 + smoothFbm(v.x * 1.5 + sVal * 0.13, v.z * 1.5 - v.y * 1.2, 3) * 0.36;
+    const flatB = v.y < -0.25 ? lerp(1.0, 0.58, sstep(-0.25, -0.95, v.y)) : 1.0;
+    p.setXYZ(i, v.x * rx * disp, v.y * ry * disp * flatB, v.z * rz * disp);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, snowRockMat);
+  const y = terrainH(x, z);
+  m.position.set(x, y + ry * 0.22 - 0.16, z);
+  m.rotation.set((rnd() - 0.5) * 0.2, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.2);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+[
+  [-3.8,  7.4, 0.95, 0.56, 0.78, 801],
+  [-4.4, -3.4, 1.15, 0.64, 0.92, 802],
+  [ 3.6,  5.6, 0.88, 0.44, 0.72, 803],
+  [ 4.8,  1.2, 1.05, 0.52, 0.86, 804], // 湖岸边积雪卧石
+  [ 4.2, -7.8, 0.96, 0.46, 0.76, 805],
+  [ 6.1, 11.4, 1.25, 0.58, 0.98, 806],
+  [-3.9, 13.6, 0.82, 0.48, 0.68, 807],
+  [-4.8, -11.6, 1.18, 0.62, 0.88, 808],
+].forEach((b) => addSnowBoulder(...b));
+
+// 沿林缘铺设几段古朴新英格兰风化木栅栏（被厚雪半埋，勾勒乡村林径意境）
+(function buildSplitRailFence() {
+  const fenceGroup = new THREE.Group();
+  const postMat = new THREE.MeshStandardMaterial({
+    map: TEX_BARK.tex, roughness: 0.92, metalness: 0.0, color: 0x8f837a,
+  });
+  const snowStripMat = new THREE.MeshStandardMaterial({
+    map: TEX_SNOW.tex, roughness: 0.92, color: 0xe8f1fc,
+  });
+  const zList = [13.5, 10.6, 7.7, 4.8, -4.4, -7.4, -10.4, -13.4];
+  const posts = zList.map((z) => {
+    const x = roadCenterX(z) - 2.75;
+    const y = terrainH(x, z);
+    return { x, y, z };
+  });
+  const postGeo = new THREE.CylinderGeometry(0.062, 0.078, 1.28, 7);
+  posts.forEach((p, idx) => {
+    const pm = new THREE.Mesh(postGeo, postMat);
+    pm.position.set(p.x, p.y + 0.46, p.z);
+    pm.rotation.set((idx % 2 ? 0.04 : -0.03), idx * 0.7, (idx % 3 - 1) * 0.04);
+    pm.castShadow = true; pm.receiveShadow = true;
+    fenceGroup.add(pm);
+    // 柱顶一撮积雪帽
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.078, 8, 6), snowStripMat);
+    cap.scale.set(1.05, 0.52, 1.05);
+    cap.position.set(p.x, p.y + 1.10, p.z);
+    fenceGroup.add(cap);
+  });
+  // 连接横木与顶面覆雪条
+  const pairs = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7]];
+  pairs.forEach(([a, b]) => {
+    const pA = posts[a], pB = posts[b];
+    [0.52, 0.92].forEach((hOff) => {
+      const start = V3(pA.x, pA.y + hOff, pA.z);
+      const end = V3(pB.x, pB.y + hOff, pB.z);
+      const mid = start.clone().lerp(end, 0.5);
+      const len = start.distanceTo(end) + 0.14;
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, len, 6), postMat);
+      rail.position.copy(mid);
+      rail.quaternion.setFromUnitVectors(V3(0, 1, 0), end.clone().sub(start).normalize());
+      rail.castShadow = true; rail.receiveShadow = true;
+      fenceGroup.add(rail);
+      if (hOff > 0.7) {
+        const sStrip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, len * 0.92, 6), snowStripMat);
+        sStrip.scale.set(1.1, 1.0, 0.55);
+        sStrip.position.copy(mid).add(V3(0, 0.038, 0));
+        sStrip.quaternion.copy(rail.quaternion);
+        fenceGroup.add(sStrip);
+      }
+    });
+  });
+  scene.add(fenceGroup);
+})();
+
+/* =========================================================================
+   9. 视觉核心：19 世纪美式木质雪橇马车、身姿沉静的黑马与暖黄古典黄铜煤油提灯
+   ========================================================================= */
+const carriageRoot = new THREE.Group();
+const HERO_Z = 2.2;
+const HERO_X = roadCenterX(HERO_Z);
+const HERO_Y = terrainH(HERO_X, HERO_Z);
+// 马车沿林间雪道朝前（-Z 方向）停驻，微微偏向森林与冰湖之间
+const roadDirX = -roadSlopeDXDZ(HERO_Z);
+const roadYaw = Math.atan2(roadDirX, -1.0);
+carriageRoot.position.set(HERO_X, HERO_Y, HERO_Z);
+carriageRoot.rotation.y = roadYaw;
+scene.add(carriageRoot);
+
+// 精细材质库
+const matCarriageWood = new THREE.MeshStandardMaterial({
+  map: TEX_WOOD.tex, bumpMap: woodPBR.bumpMap, bumpScale: 0.08,
+  roughnessMap: woodPBR.roughnessMap, roughness: 0.64, metalness: 0.06,
+  color: 0x7b4c32,
+});
+const matDarkLeather = new THREE.MeshStandardMaterial({
+  roughness: 0.62, metalness: 0.06, color: 0x2a2528,
+});
+const matBurgundyCloth = new THREE.MeshStandardMaterial({
+  roughness: 0.88, metalness: 0.0, color: 0x6b282b,
+});
+const matIron = new THREE.MeshStandardMaterial({
+  roughness: 0.42, metalness: 0.74, color: 0x3b424c,
+});
+const matBrass = new THREE.MeshStandardMaterial({
+  roughness: 0.28, metalness: 0.88, color: 0xdca554,
+});
+const matBellGold = new THREE.MeshStandardMaterial({
+  roughness: 0.22, metalness: 0.92, color: 0xedd088,
+  emissive: new THREE.Color(0x5a3c12), emissiveIntensity: 0.35,
+});
+const matHorseCoat = new THREE.MeshStandardMaterial({
+  roughness: 0.64, metalness: 0.08, color: 0x2c2b33,
+});
+const matHorseMane = new THREE.MeshStandardMaterial({
+  roughness: 0.82, metalness: 0.04, color: 0x1e1d24,
+});
+const matSnowDust = new THREE.MeshStandardMaterial({
+  map: TEX_SNOW.tex, roughness: 0.92, metalness: 0.0, color: 0xeaf2fc,
+});
+
+// 辅助平滑曲线管道生成
+function makeTube(pts, r, mat, seg = 20, radSeg = 10, cast = true) {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, radSeg, false), mat);
+  mesh.castShadow = cast;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ---------- 9A. 19 世纪美式木质雪橇马车（曲面木棚 + 卷翘滑板 + 暖毯座椅） ----------
+const sleighGroup = new THREE.Group();
+sleighGroup.position.set(0, 0, 0.95); // 车厢居后，黑马居前（local +Z 为后，-Z 为前）
+carriageRoot.add(sleighGroup);
+
+// 双侧优雅卷翘木质雪橇滑板（精准落于雪辙 y ≈ -0.02 处）
+[-0.70, 0.70].forEach((sx) => {
+  const runnerPts = [
+    V3(sx, 0.04,  1.45),
+    V3(sx, 0.03,  0.40),
+    V3(sx, 0.03, -0.75),
+    V3(sx, 0.14, -1.35),
+    V3(sx, 0.48, -1.68),
+    V3(sx, 0.74, -1.62),
+    V3(sx, 0.78, -1.42),
+  ];
+  sleighGroup.add(makeTube(runnerPts, 0.036, matCarriageWood, 28, 8));
+  // 滑板底部锻铁包边
+  const shoePts = runnerPts.map((p) => p.clone().add(V3(0, -0.024, 0)));
+  sleighGroup.add(makeTube(shoePts, 0.016, matIron, 24, 6, false));
+
+  // 3 组弧形锻铁支撑立柱（连接滑板与车底大梁）
+  [-0.78, 0.08, 0.92].forEach((sz) => {
+    const strut = makeTube([
+      V3(sx, 0.06, sz),
+      V3(sx * 0.95, 0.28, sz + 0.04),
+      V3(sx * 0.88, 0.48, sz),
+    ], 0.022, matIron, 10, 6);
+    sleighGroup.add(strut);
+  });
+});
+
+// 横向底盘连梁与雪橇底板
+[-0.78, 0.08, 0.92].forEach((sz) => {
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.32, 8), matIron);
+  beam.rotation.z = Math.PI * 0.5;
+  beam.position.set(0, 0.46, sz);
+  sleighGroup.add(beam);
+});
+
+// 19 世纪美式 Portland Cutter 曲面木质车体侧壁（ExtrudeGeometry 优雅流线轮廓）
+const bodyShape = new THREE.Shape();
+bodyShape.moveTo(-1.18, 0.48);
+bodyShape.lineTo(1.12, 0.48);
+bodyShape.bezierCurveTo(1.26, 0.62, 1.24, 1.06, 1.04, 1.24);
+bodyShape.bezierCurveTo(0.72, 1.22, 0.34, 1.12, 0.05, 0.92);
+bodyShape.bezierCurveTo(-0.34, 0.84, -0.78, 0.88, -1.04, 1.18);
+bodyShape.bezierCurveTo(-1.24, 1.02, -1.26, 0.68, -1.18, 0.48);
+
+const sidePanelGeo = new THREE.ExtrudeGeometry(bodyShape, {
+  depth: 0.065, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 2,
+});
+sidePanelGeo.rotateY(Math.PI * 0.5); // 使 Shape 的 X 映射到 local -Z/+Z
+
+[-0.60, 0.54].forEach((sx) => {
+  const panel = new THREE.Mesh(sidePanelGeo, matCarriageWood);
+  panel.position.set(sx, 0, 0);
+  panel.castShadow = true; panel.receiveShadow = true;
+  sleighGroup.add(panel);
+});
+
+// 车厢底板、后背板与弧形前挡雪板（Dashboard）
+const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.06, 2.22), matCarriageWood);
+floorMesh.position.set(0, 0.51, -0.02);
+floorMesh.castShadow = true; floorMesh.receiveShadow = true;
+sleighGroup.add(floorMesh);
+
+const backBoard = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.72, 0.07), matCarriageWood);
+backBoard.position.set(0, 0.86, 1.08);
+backBoard.rotation.x = -0.14;
+backBoard.castShadow = true;
+sleighGroup.add(backBoard);
+
+// 优雅弯曲的前挡板 + 黄铜扶手
+const dashGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.66, 16, 1, true, -Math.PI * 0.38, Math.PI * 0.76);
+const dashMesh = new THREE.Mesh(dashGeo, matCarriageWood);
+dashMesh.position.set(0, 0.84, -0.64);
+dashMesh.rotation.y = Math.PI;
+dashMesh.scale.set(1.0, 1.0, 0.52);
+dashMesh.castShadow = true;
+sleighGroup.add(dashMesh);
+
+const brassRail = makeTube([
+  V3(-0.54, 1.16, -0.98),
+  V3(-0.34, 1.24, -1.06),
+  V3( 0.00, 1.27, -1.09),
+  V3( 0.34, 1.24, -1.06),
+  V3( 0.54, 1.16, -0.98),
+], 0.015, matBrass, 18, 6, false);
+sleighGroup.add(brassRail);
+
+// 座椅靠垫与搭在车座上的温暖酒红羊毛冬毯
+const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.16, 0.54), matDarkLeather);
+seatCushion.position.set(0, 0.82, 0.66);
+sleighGroup.add(seatCushion);
+
+const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.56, 0.14), matDarkLeather);
+seatBack.position.set(0, 1.14, 0.94);
+seatBack.rotation.x = -0.15;
+sleighGroup.add(seatBack);
+
+const woolBlanket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.76, 12), matBurgundyCloth);
+woolBlanket.rotation.z = Math.PI * 0.5;
+woolBlanket.scale.set(1.0, 1.0, 0.62);
+woolBlanket.position.set(-0.08, 0.95, 0.54);
+sleighGroup.add(woolBlanket);
+
+// 精致曲面折叠木棚 / 皮革篷顶（含 4 根弧形骨架与顶部薄积雪）
+const hoodGroup = new THREE.Group();
+hoodGroup.position.set(0, 1.18, 0.96);
+sleighGroup.add(hoodGroup);
+
+const hoodGeo = new THREE.SphereGeometry(0.78, 22, 14, 0, Math.PI, 0, Math.PI * 0.62);
+const hoodMesh = new THREE.Mesh(hoodGeo, matDarkLeather);
+hoodMesh.scale.set(0.84, 1.12, 1.18);
+hoodMesh.rotation.y = Math.PI;
+hoodMesh.position.set(0, 0.02, -0.14);
+hoodMesh.castShadow = true; hoodMesh.receiveShadow = true;
+hoodGroup.add(hoodMesh);
+
+// 棚顶 3 根弧形木/铁肋条
+[-0.12, -0.44, -0.76].forEach((rz, idx) => {
+  const spread = 0.63;
+  const hTop = 0.85 - idx * 0.03;
+  const bow = makeTube([
+    V3(-spread, 0.0, rz * 0.3),
+    V3(-spread * 0.96, hTop * 0.65, rz),
+    V3(0, hTop, rz - 0.04),
+    V3(spread * 0.96, hTop * 0.65, rz),
+    V3(spread, 0.0, rz * 0.3),
+  ], 0.018, matCarriageWood, 18, 6);
+  hoodGroup.add(bow);
+});
+
+// 棚顶自然积落的一层柔和白雪
+const hoodSnow = new THREE.Mesh(
+  new THREE.SphereGeometry(0.795, 18, 10, 0, Math.PI, 0, Math.PI * 0.38),
+  matSnowDust
+);
+hoodSnow.scale.set(0.82, 1.09, 1.14);
+hoodSnow.rotation.y = Math.PI;
+hoodSnow.position.set(0, 0.06, -0.15);
+hoodGroup.add(hoodSnow);
+
+// 双辕木（连接雪橇前端延伸至黑马两侧）
+[-0.46, 0.46].forEach((sx) => {
+  const shaft = makeTube([
+    V3(sx * 0.92, 0.56, -1.06),
+    V3(sx * 1.04, 0.72, -1.85),
+    V3(sx * 0.92, 0.98, -2.75),
+    V3(sx * 0.86, 1.06, -3.55),
+  ], 0.026, matCarriageWood, 18, 7);
+  sleighGroup.add(shaft);
+});
+
+// ---------- 9B. 身姿沉静的黑马剪影 + 马具银铃（有机分段雕塑） ----------
+const horseGroup = new THREE.Group();
+horseGroup.position.set(0, 0.0, -2.28);
+carriageRoot.add(horseGroup);
+
+// 躯干（饱满流线型马身）
+const torsoGroup = new THREE.Group();
+horseGroup.add(torsoGroup);
+
+const bodyPts = [
+  V3(0, 1.24,  0.64),
+  V3(0, 1.22,  0.18),
+  V3(0, 1.20, -0.34),
+  V3(0, 1.24, -0.68),
+];
+const bodyTube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bodyPts), 16, 0.31, 14, false), matHorseCoat);
+bodyTube.scale.set(0.84, 1.04, 1.0);
+bodyTube.castShadow = true; bodyTube.receiveShadow = true;
+torsoGroup.add(bodyTube);
+
+// 浑圆胸膛与马臀
+const chestMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), matHorseCoat);
+chestMesh.scale.set(0.84, 1.05, 1.15);
+chestMesh.position.set(0, 1.21, -0.64);
+chestMesh.castShadow = true;
+torsoGroup.add(chestMesh);
+
+const croupMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), matHorseCoat);
+croupMesh.scale.set(0.86, 1.02, 1.18);
+croupMesh.position.set(0, 1.24, 0.62);
+croupMesh.castShadow = true;
+torsoGroup.add(croupMesh);
+
+// 优雅昂起的颈部与马首（独立枢轴，支持摇铃时微微摇头！）
+const horseHeadPivot = new THREE.Group();
+horseHeadPivot.position.set(0, 1.32, -0.74);
+torsoGroup.add(horseHeadPivot);
+
+const neckCurve = new THREE.CatmullRomCurve3([
+  V3(0, -0.06,  0.04),
+  V3(0,  0.22, -0.18),
+  V3(0,  0.48, -0.34),
+  V3(0,  0.64, -0.44),
+]);
+const neckGeo = new THREE.TubeGeometry(neckCurve, 14, 0.19, 12, false);
+const nPos = neckGeo.attributes.position;
+for (let i = 0; i < nPos.count; i++) {
+  const y = nPos.getY(i);
+  const taper = lerp(1.12, 0.62, clamp((y + 0.06) / 0.72, 0, 1));
+  nPos.setX(i, nPos.getX(i) * taper * 0.78);
+}
+neckGeo.computeVertexNormals();
+const neckMesh = new THREE.Mesh(neckGeo, matHorseCoat);
+neckMesh.castShadow = true;
+horseHeadPivot.add(neckMesh);
+
+// 雕塑感流线型马首、颊骨、鼻梁与柔和口鼻（平滑渐变曲线管道，绝无生硬圆柱感）
+const headCurve = new THREE.CatmullRomCurve3([
+  V3(0, 0.69, -0.42), // 额顶与颊部
+  V3(0, 0.62, -0.56), // 鼻梁中段
+  V3(0, 0.50, -0.73), // 鼻翼
+  V3(0, 0.43, -0.84), // 柔软口鼻端
+]);
+const headGeo = new THREE.TubeGeometry(headCurve, 18, 0.135, 14, false);
+const hPos = headGeo.attributes.position;
+const hV = V3();
+for (let i = 0; i <= 18; i++) {
+  const t = i / 18;
+  const ctr = headCurve.getPointAt(t);
+  // 颊部丰满、鼻梁修长、鼻尖圆润收束
+  const rx = lerp(0.82, 0.48, Math.pow(t, 0.85));
+  const ry = lerp(1.08, 0.56, Math.pow(t, 0.78));
+  for (let j = 0; j <= 14; j++) {
+    const idx = i * 15 + j;
+    hV.fromBufferAttribute(hPos, idx).sub(ctr);
+    hV.x *= rx;
+    hV.y *= ry;
+    hV.add(ctr);
+    hPos.setXYZ(idx, hV.x, hV.y, hV.z);
+  }
+}
+headGeo.computeVertexNormals();
+const headMesh = new THREE.Mesh(headGeo, matHorseCoat);
+headMesh.castShadow = true;
+horseHeadPivot.add(headMesh);
+
+// 圆润颊下颌与鼻尖封口
+const cheekMesh = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), matHorseCoat);
+cheekMesh.scale.set(0.84, 1.06, 1.12);
+cheekMesh.position.set(0, 0.64, -0.46);
+horseHeadPivot.add(cheekMesh);
+
+const noseCap = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), matHorseCoat);
+noseCap.scale.set(0.92, 0.96, 1.12);
+noseCap.position.set(0, 0.425, -0.855);
+horseHeadPivot.add(noseCap);
+
+// 温润微光的马眼
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0x161418, roughness: 0.12, metalness: 0.25 });
+[-0.088, 0.088].forEach((ex) => {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.020, 8, 8), eyeMat);
+  eye.position.set(ex, 0.64, -0.57);
+  horseHeadPivot.add(eye);
+});
+
+// 警觉竖立的微弯双耳
+[-0.062, 0.062].forEach((ex) => {
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.030, 0.155, 8), matHorseCoat);
+  ear.scale.set(0.78, 1.0, 1.15);
+  ear.position.set(ex, 0.80, -0.44);
+  ear.rotation.set(0.16, ex < 0 ? 0.14 : -0.14, ex < 0 ? 0.15 : -0.15);
+  horseHeadPivot.add(ear);
+});
+
+// 柔顺鬃毛（颈脊一列深色弧线簇）
+for (let m = 0; m < 7; m++) {
+  const t = m / 6;
+  const mp = neckCurve.getPointAt(t);
+  const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), matHorseMane);
+  tuft.scale.set(0.45, 1.35, 1.15);
+  tuft.position.set(0.02, mp.y + 0.09, mp.z + 0.09);
+  horseHeadPivot.add(tuft);
+}
+
+// 皮革笼头 + 马颈鞍具 + 闪亮黄铜/银质马具铃铛（"He gives his harness bells a shake"）
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 18), matDarkLeather);
+collarRing.position.set(0, 0.04, -0.06);
+collarRing.rotation.x = 0.58;
+collarRing.scale.set(0.85, 1.18, 1.0);
+horseHeadPivot.add(collarRing);
+
+const harnessBells = [];
+for (let bi = 0; bi < 7; bi++) {
+  const a = lerp(-Math.PI * 0.68, Math.PI * 0.68, bi / 6);
+  const bx = Math.sin(a) * 0.22;
+  const by = 0.04 - Math.cos(a) * 0.24;
+  const bz = -0.06 - Math.cos(a) * 0.14;
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), matBellGold);
+  bell.position.set(bx, by, bz);
+  horseHeadPivot.add(bell);
+  harnessBells.push(bell);
+}
+
+// 笼头皮带与缰绳（连接马口与雪橇前栏）
+const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.012, 6, 14), matDarkLeather);
+bridle.position.set(0, 0.45, -0.78);
+bridle.rotation.x = 0.32;
+horseHeadPivot.add(bridle);
+
+[-0.09, 0.09].forEach((rx) => {
+  const rein = makeTube([
+    V3(rx, 1.72, -3.02),
+    V3(rx * 2.4, 1.38, -2.05),
+    V3(rx * 3.1, 1.14, -0.95),
+    V3(rx * 2.6, 1.24, -0.10),
+  ], 0.0085, matDarkLeather, 16, 5, false);
+  carriageRoot.add(rein);
+});
+
+// 马鞍皮带
+const saddleBand = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.026, 8, 18), matDarkLeather);
+saddleBand.position.set(0, 1.21, -0.16);
+saddleBand.scale.set(0.86, 1.06, 1.0);
+torsoGroup.add(saddleBand);
+
+// 四肢（解剖比例分明：健硕肩臀上腿 -> 收细管骨 -> 球节 -> 斜系部 -> 马蹄稳稳踏入雪地）
+const legSpecs = [
+  { x: -0.17, z: -0.60, kneeZ: -0.57, fetZ: -0.60, hoofZ: -0.66, front: true },  // 左前腿
+  { x:  0.17, z: -0.58, kneeZ: -0.55, fetZ: -0.57, hoofZ: -0.61, front: true },  // 右前腿
+  { x: -0.18, z:  0.62, kneeZ:  0.79, fetZ:  0.68, hoofZ:  0.62, front: false }, // 左后腿（明显飞节转折）
+  { x:  0.18, z:  0.60, kneeZ:  0.76, fetZ:  0.65, hoofZ:  0.58, front: false }, // 右后腿
+];
+legSpecs.forEach((lg) => {
+  const legCurve = new THREE.CatmullRomCurve3([
+    V3(lg.x, 1.15, lg.z),
+    V3(lg.x, 0.64, lg.kneeZ),
+    V3(lg.x, 0.22, lg.fetZ),
+    V3(lg.x, 0.06, lg.hoofZ),
+    V3(lg.x, -0.05, lg.hoofZ),
+  ]);
+  const lGeo = new THREE.TubeGeometry(legCurve, 20, 0.070, 10, false);
+  const lp = lGeo.attributes.position;
+  const lv = V3();
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20; // 0 = 大腿/肩根, 0.45 = 膝/飞节, 0.78 = 球节, 1.0 = 蹄
+    const ctr = legCurve.getPointAt(t);
+    let rFac;
+    if (t < 0.42) {
+      rFac = lerp(lg.front ? 1.52 : 1.72, 0.84, t / 0.42);
+    } else if (t < 0.76) {
+      rFac = lerp(0.84, 0.58, (t - 0.42) / 0.34);
+    } else {
+      rFac = lerp(0.68, 0.74, (t - 0.76) / 0.24);
+    }
+    for (let j = 0; j <= 10; j++) {
+      const idx = i * 11 + j;
+      lv.fromBufferAttribute(lp, idx).sub(ctr);
+      lv.x *= rFac * 0.88;
+      lv.z *= rFac * (t < 0.35 ? 1.18 : 1.0);
+      lv.add(ctr);
+      lp.setXYZ(idx, lv.x, lv.y, lv.z);
+    }
+  }
+  lGeo.computeVertexNormals();
+  const legMesh = new THREE.Mesh(lGeo, matHorseCoat);
+  legMesh.castShadow = true;
+  horseGroup.add(legMesh);
+
+  const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.064, 0.10, 10), matIron);
+  hoof.position.set(lg.x, 0.02, lg.hoofZ);
+  horseGroup.add(hoof);
+});
+
+// 垂顺蓬松马尾（带微风轻拂动画枢轴）
+const horseTailPivot = new THREE.Group();
+horseTailPivot.position.set(0, 1.24, 0.88);
+torsoGroup.add(horseTailPivot);
+const tailMesh = makeTube([
+  V3(0, 0.0, 0.0),
+  V3(0.02, -0.24, 0.16),
+  V3(0.04, -0.58, 0.22),
+  V3(0.03, -0.88, 0.20),
+], 0.058, matHorseMane, 14, 8);
+horseTailPivot.add(tailMesh);
+
+// ---------- 9C. 车旁古典黄铜煤油提灯（微晃 + 暖橘 PointLight 电影感冷暖对撞） ----------
+// 锻铁卷草灯架挂于马车右侧前棚柱（面向冰湖与观者侧，光照同时洒满雪径、车身、马侧与湖岸）
+const bracketMesh = makeTube([
+  V3(0.60, 1.22, -0.18),
+  V3(0.78, 1.36, -0.28),
+  V3(0.92, 1.48, -0.34),
+  V3(0.96, 1.44, -0.36),
+], 0.015, matIron, 14, 6);
+sleighGroup.add(bracketMesh);
+
+const lanternPivot = new THREE.Group();
+lanternPivot.position.set(0.96, 1.44, -0.36);
+sleighGroup.add(lanternPivot);
+
+// 吊环与黄铜灯帽
+const bail = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 14), matBrass);
+bail.position.set(0, -0.04, 0);
+lanternPivot.add(bail);
+
+const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.095, 0.075, 14), matBrass);
+topCap.position.set(0, -0.11, 0);
+lanternPivot.add(topCap);
+
+const topRim = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.022, 14), matBrass);
+topRim.position.set(0, -0.155, 0);
+lanternPivot.add(topRim);
+
+// 吹制暖光玻璃灯罩
+const lanternGlassMat = new THREE.MeshStandardMaterial({
+  color: 0xffd796,
+  emissive: new THREE.Color(0xff9b38),
+  emissiveIntensity: 2.3,
+  roughness: 0.16,
+  metalness: 0.0,
+  transparent: true,
+  opacity: 0.88,
+});
+const glassGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), lanternGlassMat);
+glassGlobe.scale.set(1.0, 1.34, 1.0);
+glassGlobe.position.set(0, -0.275, 0);
+lanternPivot.add(glassGlobe);
+
+// 内部跳动的暖橘灯芯火苗（高亮度触发克制 UnrealBloomPass 柔和泛晕）
+const flameMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8 });
+const flameMesh = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), flameMat);
+flameMesh.scale.set(0.72, 1.55, 0.72);
+flameMesh.position.set(0, -0.285, 0);
+lanternPivot.add(flameMesh);
+
+// 4 根保护灯笼的黄铜弧形护丝
+for (let gi = 0; gi < 4; gi++) {
+  const a = (gi / 4) * Math.PI * 2 + Math.PI * 0.25;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const wire = makeTube([
+    V3(ca * 0.098, -0.16, sa * 0.098),
+    V3(ca * 0.112, -0.275, sa * 0.112),
+    V3(ca * 0.094, -0.39, sa * 0.094),
+  ], 0.006, matBrass, 10, 5, false);
+  lanternPivot.add(wire);
+}
+
+// 底部黄铜煤油壶底座
+const oilBase = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.118, 0.085, 16), matBrass);
+oilBase.position.set(0, -0.425, 0);
+lanternPivot.add(oilBase);
+
+// 提灯柔和体积光晕精灵
+const lanternGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: TEX_GLOW, color: 0xffa64c, transparent: true, opacity: 0.54,
+  blending: THREE.AdditiveBlending, depthWrite: false,
+}));
+lanternGlowSprite.position.set(0, -0.275, 0);
+lanternGlowSprite.scale.set(1.55, 1.55, 1.0);
+lanternPivot.add(lanternGlowSprite);
+
+// 主暖橙提灯光（PointLight）+ 柔和二次漫反射暖晕（营造神级冷暖对撞）
+const lanternLight = new THREE.PointLight(0xff9c3e, 5.4, 24, 1.48);
+lanternLight.position.set(0, -0.28, 0);
+lanternLight.castShadow = true;
+lanternLight.shadow.mapSize.set(512, 512);
+lanternLight.shadow.bias = -0.0015;
+lanternPivot.add(lanternLight);
+
+const lanternBounce = new THREE.PointLight(0xff7e2b, 1.75, 36, 1.75);
+lanternBounce.position.set(0, -0.35, 0);
+lanternPivot.add(lanternBounce);
+
+/* =========================================================================
+   10. 鹅毛大雪粒子（downy flake）与微风斜飘细腻雪雾
+   ========================================================================= */
+function buildSnowSystem(count, areaX, areaZ, heightY, baseSize, driftSpeed, fallSpeed, opacity, seedVal) {
+  seed(seedVal);
+  const pos = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = (rnd() - 0.5) * areaX;
+    pos[i * 3 + 1] = rnd() * heightY;
+    pos[i * 3 + 2] = (rnd() - 0.5) * areaZ - 6.0;
+    seeds[i * 3] = rnd() * Math.PI * 2;
+    seeds[i * 3 + 1] = 0.65 + rnd() * 0.85;
+    seeds[i * 3 + 2] = 0.6 + rnd() * 0.9;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uMap: { value: TEX_FLAKE },
+      uLanternPos: sharedUniforms.uLanternPos,
+      uLanternInt: sharedUniforms.uLanternInt,
+      uDawnMix: sharedUniforms.uDawnMix,
+      uSize: { value: baseSize * getPR() },
+      uArea: { value: new THREE.Vector3(areaX, heightY, areaZ) },
+      uDrift: { value: driftSpeed },
+      uFall: { value: fallSpeed },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      attribute vec3 aSeed;
+      uniform float uTime, uSize, uDrift, uFall;
+      uniform vec3 uArea, uLanternPos;
+      varying float vWarm;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float t = uTime * aSeed.y;
+        p.y = mod(p.y - t * uFall, uArea.y);
+        p.x = mod(p.x + t * uDrift + sin(t * 0.9 + aSeed.x) * 1.15 + uArea.x * 0.5, uArea.x) - uArea.x * 0.5;
+        p.z = mod(p.z + t * (uDrift * 0.35) + cos(t * 0.75 + aSeed.x * 1.3) * 0.95 + uArea.z * 0.5, uArea.z) - uArea.z * 0.5 - 6.0;
+
+        float lDist = length(p - uLanternPos);
+        vWarm = exp(-lDist * 0.16);
+        vAlpha = smoothstep(0.0, 1.4, p.y) * smoothstep(uArea.y, uArea.y - 2.5, p.y);
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(uSize * aSeed.z * (18.0 / max(-mv.z, 1.5)), 1.5, 28.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity, uLanternInt, uDawnMix;
+      varying float vWarm;
+      varying float vAlpha;
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        if (tex.a < 0.04) discard;
+        vec3 coldCol = mix(vec3(0.84, 0.91, 1.0), vec3(0.98, 0.91, 0.94), uDawnMix);
+        vec3 warmCol = vec3(1.0, 0.80, 0.52);
+        vec3 col = mix(coldCol, warmCol, clamp(vWarm * 1.15 * uLanternInt, 0.0, 0.92));
+        gl_FragColor = vec4(col, tex.a * uOpacity * vAlpha);
+      }
+    `,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 5;
+  scene.add(pts);
+  return { pts, mat };
+}
+
+// 1) 轻柔飘落的鹅毛大雪（downy flake）
+const downySnow = buildSnowSystem(IS_MOBILE ? 1400 : 2400, 68, 72, 24, 15.0, 0.58, 0.92, 0.84, 9001);
+// 2) 随微风缓慢横斜飘移的细腻雪雾（easy wind）
+const windSnowMist = buildSnowSystem(IS_MOBILE ? 520 : 950, 76, 78, 12, 26.0, 1.95, 0.36, 0.28, 9002);
+
+/* =========================================================================
+   11. 后处理（ACESFilmicToneMapping + 克制 UnrealBloomPass）与双天时切换
+   ========================================================================= */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(getPR());
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.22,
+  0.40,
+  0.85
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// 双天时配置：「深蓝雪夜」（默认） / 「微光破晓」
+const MOOD_NIGHT = {
+  moonDir: V3(0.58, 0.34, -0.74).normalize(),
+  moonCol: new THREE.Color(0xa6ccf2),
+  moonInt: 1.18,
+  hemiSky: new THREE.Color(0x7aaee0),
+  hemiGnd: new THREE.Color(0x3b5678),
+  hemiInt: 1.32,
+  rimCol: new THREE.Color(0x7fb4e8),
+  rimInt: 0.68,
+  ambCol: new THREE.Color(0x4c6e94),
+  ambInt: 0.42,
+  fogCol: new THREE.Color(0x1e3552),
+  fogDen: 0.0112,
+  skyTop: new THREE.Color(0x0b1528),
+  skyMid: new THREE.Color(0x192e4b),
+  skyHor: new THREE.Color(0x2d4d70),
+  skyGlow: new THREE.Color(0x466b90),
+  starVis: 1.0,
+  iceSkyTop: new THREE.Color(0x0f1f38),
+  iceSkyHor: new THREE.Color(0x3a618c),
+  iceDeep: new THREE.Color(0x162e48),
+  iceShallow: new THREE.Color(0x355a7e),
+  lanternScale: 1.0,
+  exposure: 1.14,
+  bloomStr: 0.22,
+};
+
+const MOOD_DAWN = {
+  moonDir: V3(0.68, 0.20, -0.70).normalize(),
+  moonCol: new THREE.Color(0xffd6de),
+  moonInt: 1.46,
+  hemiSky: new THREE.Color(0xcab6da),
+  hemiGnd: new THREE.Color(0x6c7c98),
+  hemiInt: 1.56,
+  rimCol: new THREE.Color(0xa8c2e8),
+  rimInt: 0.78,
+  ambCol: new THREE.Color(0x7d88a8),
+  ambInt: 0.52,
+  fogCol: new THREE.Color(0x706c88),
+  fogDen: 0.0094,
+  skyTop: new THREE.Color(0x2d3358),
+  skyMid: new THREE.Color(0x6a5c80),
+  skyHor: new THREE.Color(0xb88ea4),
+  skyGlow: new THREE.Color(0xf0b8be),
+  starVis: 0.22,
+  iceSkyTop: new THREE.Color(0x42446a),
+  iceSkyHor: new THREE.Color(0xd29fb0),
+  iceDeep: new THREE.Color(0x2a3b58),
+  iceShallow: new THREE.Color(0x607394),
+  lanternScale: 0.78,
+  exposure: 1.16,
+  bloomStr: 0.20,
+};
+
+let moodTarget = 0;
+let moodMix = 0;
+const _tmpDir = V3();
+const moodBtns = [...document.querySelectorAll('#moodBar [data-mood]')];
+
+function applyMood(m) {
+  _tmpDir.lerpVectors(MOOD_NIGHT.moonDir, MOOD_DAWN.moonDir, m).normalize();
+  skyUniforms.uMoonDir.value.copy(_tmpDir);
+  moonLight.position.copy(_tmpDir).multiplyScalar(64);
+  moonLight.color.lerpColors(MOOD_NIGHT.moonCol, MOOD_DAWN.moonCol, m);
+  moonLight.intensity = lerp(MOOD_NIGHT.moonInt, MOOD_DAWN.moonInt, m);
+
+  hemiLight.color.lerpColors(MOOD_NIGHT.hemiSky, MOOD_DAWN.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_NIGHT.hemiGnd, MOOD_DAWN.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_NIGHT.hemiInt, MOOD_DAWN.hemiInt, m);
+
+  rimLight.color.lerpColors(MOOD_NIGHT.rimCol, MOOD_DAWN.rimCol, m);
+  rimLight.intensity = lerp(MOOD_NIGHT.rimInt, MOOD_DAWN.rimInt, m);
+
+  ambientLight.color.lerpColors(MOOD_NIGHT.ambCol, MOOD_DAWN.ambCol, m);
+  ambientLight.intensity = lerp(MOOD_NIGHT.ambInt, MOOD_DAWN.ambInt, m);
+
+  scene.fog.color.lerpColors(MOOD_NIGHT.fogCol, MOOD_DAWN.fogCol, m);
+  scene.fog.density = lerp(MOOD_NIGHT.fogDen, MOOD_DAWN.fogDen, m);
+
+  skyUniforms.uTop.value.lerpColors(MOOD_NIGHT.skyTop, MOOD_DAWN.skyTop, m);
+  skyUniforms.uMid.value.lerpColors(MOOD_NIGHT.skyMid, MOOD_DAWN.skyMid, m);
+  skyUniforms.uHorizon.value.lerpColors(MOOD_NIGHT.skyHor, MOOD_DAWN.skyHor, m);
+  skyUniforms.uGlowHor.value.lerpColors(MOOD_NIGHT.skyGlow, MOOD_DAWN.skyGlow, m);
+  skyUniforms.uStarVis.value = lerp(MOOD_NIGHT.starVis, MOOD_DAWN.starVis, m);
+  skyUniforms.uDawnMix.value = m;
+
+  iceUniforms.uSkyTop.value.lerpColors(MOOD_NIGHT.iceSkyTop, MOOD_DAWN.iceSkyTop, m);
+  iceUniforms.uSkyHor.value.lerpColors(MOOD_NIGHT.iceSkyHor, MOOD_DAWN.iceSkyHor, m);
+  iceUniforms.uIceDeep.value.lerpColors(MOOD_NIGHT.iceDeep, MOOD_DAWN.iceDeep, m);
+  iceUniforms.uIceShallow.value.lerpColors(MOOD_NIGHT.iceShallow, MOOD_DAWN.iceShallow, m);
+  iceUniforms.uFogColor.value.copy(scene.fog.color);
+  iceUniforms.uFogDensity.value = scene.fog.density;
+
+  sharedUniforms.uDawnMix.value = m;
+  renderer.toneMappingExposure = lerp(MOOD_NIGHT.exposure, MOOD_DAWN.exposure, m);
+  bloomPass.strength = lerp(MOOD_NIGHT.bloomStr, MOOD_DAWN.bloomStr, m);
+}
+
+let toastTimer = null;
+const toastEl = document.getElementById('toast');
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function setMood(idx, instant = false) {
+  moodTarget = idx ? 1 : 0;
+  moodBtns.forEach((b, i) => b.classList.toggle('active', i === moodTarget));
+  if (instant) {
+    moodMix = moodTarget;
+    applyMood(moodMix);
+  } else {
+    showToast(moodTarget === 0 ? '已切换：深蓝雪夜 · 一年中最幽暗的冬夜' : '已切换：微光破晓 · 淡紫冰粉晨曦');
+  }
+}
+moodBtns.forEach((b) => b.addEventListener('click', () => setMood(Number(b.dataset.mood))));
+applyMood(0);
+
+/* =========================================================================
+   12. 四个平滑切换镜头 + 双语研习卡片（7 大高亮词条） + 纯净视角
+   ========================================================================= */
+const CAMERAS = [
+  {
+    name: '林边全景',
+    pos: V3(7.6, 4.4, 12.6),
+    target: V3(-0.6, 1.8, -1.2),
+    en: '“Between the woods and frozen lake / The darkest evening of the year.”',
+    zh: '在树林与冰封的湖面之间 / 一年中最幽暗的傍晚',
+  },
+  {
+    name: '马车提灯',
+    pos: V3(5.35, 2.38, 3.65),
+    target: V3(-0.05, 1.52, 0.95),
+    en: '“He gives his harness bells a shake / To ask if there is some mistake.”',
+    zh: '他摇了摇马具上的银铃 / 似在询问是否迷失了行途',
+  },
+  {
+    name: '冰封湖面',
+    pos: V3(12.2, 2.25, 11.4),
+    target: V3(6.8, 0.85, -8.5),
+    en: '“The only other sound’s the sweep / Of easy wind and downy flake.”',
+    zh: '此外唯有微风轻拂 / 与轻柔鹅毛雪片飘落的声息',
+  },
+  {
+    name: '幽深雪林',
+    pos: V3(-2.6, 2.55, -3.8),
+    target: V3(-13.8, 3.65, -14.6),
+    en: '“The woods are lovely, dark and deep, / But I have promises to keep…”',
+    zh: '这片树林可爱、幽暗而深邃，但我还有未竟的诺言要履行',
+  },
+];
+
+let activeCam = 0;
+let camAnim = null;
+const camBtns = [...document.querySelectorAll('#camBar [data-cam]')];
+const quoteEn = document.querySelector('#quote .en');
+const quoteZh = document.querySelector('#quote .zh');
+
+function goCam(idx, instant = false) {
+  const i = clamp(idx, 0, CAMERAS.length - 1);
+  activeCam = i;
+  const c = CAMERAS[i];
+  camBtns.forEach((b, k) => b.classList.toggle('active', k === i));
+  quoteEn.textContent = c.en;
+  quoteZh.textContent = c.zh;
+  syncStanzaActive(i);
+
+  if (instant) {
+    camAnim = null;
+    camera.position.copy(c.pos);
+    controls.target.copy(c.target);
+    controls.update();
+  } else {
+    camAnim = {
+      p0: camera.position.clone(),
+      p1: c.pos.clone(),
+      t0: controls.target.clone(),
+      t1: c.target.clone(),
+      t: 0,
+      dur: 1.35,
+    };
+  }
+}
+camBtns.forEach((b) => b.addEventListener('click', () => goCam(Number(b.dataset.cam))));
+controls.addEventListener('start', () => { camAnim = null; });
+
+// 悬浮双语研习卡片数据（完整 4 节 + 7 个指定词条）
+const GLOSSARY = {
+  'darkest evening': {
+    term: 'darkest evening',
+    tag: '时间意象 · 冬至之夜',
+    meaning: '一年中最黑暗的傍晚（通常暗指冬至日，昼最短、夜最长）。',
+    appreciation: '点明新英格兰深冬的极寒与暮色之沉，既烘托林边独驻的孤寂，也让马车提灯那一抹暖黄显得格外温柔治愈。',
+  },
+  'frozen lake': {
+    term: 'frozen lake',
+    tag: '空间意象 · 冰封湖面',
+    meaning: '冰冻的湖面。',
+    appreciation: '与左侧幽深松林构成“林”与“湖”的二元空间边界；静谧坚硬的冰面折射冷蓝微光，与暖橘提灯形成极致冷暖对撞。',
+  },
+  'harness bells': {
+    term: 'harness bells',
+    tag: '听觉意象 · 马具银铃',
+    meaning: '马具上的银铃（雪橇马车在雪地滑行无声，靠铃声警示与相伴）。',
+    appreciation: '全诗唯一清脆的人间声响，小马轻摇铃铛似在温声提醒诗人回归现实尘世，打破沉溺雪林的寂静。',
+  },
+  'downy flake': {
+    term: 'downy flake',
+    tag: '触觉与听觉 · 轻柔雪片',
+    meaning: '如绒毛般轻软飘落的雪片（downy 原指羽绒般柔软）。',
+    appreciation: '以“绒毛”状雪，化刺骨严寒为温柔抚慰；连同“easy wind（轻柔微风）”构成近乎催眠般的静谧冬夜韵律。',
+  },
+  'dark and deep': {
+    term: 'dark and deep',
+    tag: '核心诗眼 · 幽暗深邃',
+    meaning: '幽暗而深邃。',
+    appreciation: '全诗最迷人的复义表达——既写重重冷杉覆盖积雪的森林纵深之美，也隐喻远离尘嚣、令人神往却不可久留的永恒静谧与诱惑。',
+  },
+  'promises to keep': {
+    term: 'promises to keep',
+    tag: '哲思转折 · 尘世诺言',
+    meaning: '尚须履行的诺言与责任。',
+    appreciation: '一个“But”骤然将诗境从审美沉醉拉回人生担当：即使雪林如此可爱，人仍须铭记对生活与他人的承诺，转身启程。',
+  },
+  'miles to go': {
+    term: 'miles to go',
+    tag: '复沓尾声 · 漫漫征途',
+    meaning: '还有数英里路要赶（尾节复沓两次，逐层深化）。',
+    appreciation: '首句写实指返家途程，末句叠唱升华为一生未竟的旅程与使命，“sleep”亦由日常安眠延展为人生终极安息，余韵无穷。',
+  },
+};
+
+const STANZAS = [
+  {
+    title: 'Stanza 1 · 林边驻马',
+    cam: 0,
+    camLabel: '林边全景',
+    en: [
+      'Whose woods these are I think I know.',
+      'His house is in the village though;',
+      'He will not see me stopping here',
+      'To watch his woods fill up with snow.',
+    ],
+    zh: '我大约知道这片树林的主人是谁，不过他的宅院远在村中；他不会看见我在此驻足，静看他的林间渐渐落满白雪。',
+  },
+  {
+    title: 'Stanza 2 · 冰湖寒夜',
+    cam: 2,
+    camLabel: '冰封湖面',
+    en: [
+      'My little horse must think it queer',
+      'To stop without a farmhouse near',
+      'Between the woods and <button type="button" class="hl" data-term="frozen lake">frozen lake</button>',
+      'The <button type="button" class="hl" data-term="darkest evening">darkest evening</button> of the year.',
+    ],
+    zh: '我的小马定会觉得蹊跷：近处并无农舍，竟停驻在树林与冰封的湖面之间，在这年岁中最幽暗的傍晚。',
+  },
+  {
+    title: 'Stanza 3 · 银铃落雪',
+    cam: 1,
+    camLabel: '马车提灯',
+    en: [
+      'He gives his <button type="button" class="hl" data-term="harness bells">harness bells</button> a shake',
+      'To ask if there is some mistake.',
+      'The only other sound’s the sweep',
+      'Of easy wind and <button type="button" class="hl" data-term="downy flake">downy flake</button>.',
+    ],
+    zh: '他摇了摇马具上的银铃，似在询问是否出了差错；此外天地间唯一的声响，唯有轻风拂过与鹅毛雪片飘落。',
+  },
+  {
+    title: 'Stanza 4 · 幽林诺言',
+    cam: 3,
+    camLabel: '幽深雪林',
+    en: [
+      'The woods are lovely, <button type="button" class="hl" data-term="dark and deep">dark and deep</button>,',
+      'But I have <button type="button" class="hl" data-term="promises to keep">promises to keep</button>,',
+      'And <button type="button" class="hl" data-term="miles to go">miles to go</button> before I sleep,',
+      'And <button type="button" class="hl" data-term="miles to go">miles to go</button> before I sleep.',
+    ],
+    zh: '这片树林可爱、幽暗而深邃，但我还有未竟的诺言要履行；在安眠之前，还有漫漫长路要赶，在安眠之前，还有漫漫长路要赶。',
+  },
+];
+
+const studyCard = document.getElementById('study-card');
+const studyBody = document.getElementById('study-body');
+const studyPopover = document.getElementById('study-popover');
+const studyBtn = document.getElementById('studyBtn');
+const studyCloseBtn = document.getElementById('studyCloseBtn');
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+const bellBtn = document.getElementById('bellBtn');
+
+function toggleStudy(force) {
+  const collapsed = typeof force === 'boolean' ? !force : !studyCard.classList.contains('is-collapsed');
+  studyCard.classList.toggle('is-collapsed', collapsed);
+  studyBtn.classList.toggle('on', !collapsed);
+  studyBtn.setAttribute('aria-pressed', String(!collapsed));
+}
+studyBtn.addEventListener('click', () => toggleStudy());
+studyCloseBtn.addEventListener('click', () => toggleStudy(false));
+
+function togglePure(force) {
+  const on = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', on);
+  pureBtn.classList.toggle('on', on);
+  pureBtn.setAttribute('aria-pressed', String(on));
+}
+pureBtn.addEventListener('click', () => togglePure());
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+let selectedHl = null;
+function openTerm(key, el = null) {
+  const info = GLOSSARY[key];
+  if (!info) return;
+  if (selectedHl) selectedHl.classList.remove('is-selected');
+  selectedHl = el || studyBody.querySelector(`.hl[data-term="${key}"]`);
+  if (selectedHl) selectedHl.classList.add('is-selected');
+
+  studyPopover.hidden = false;
+  studyPopover.innerHTML = `
+    <div class="pop-head">
+      <div><span class="pop-term">${info.term}</span><span class="pop-tag">${info.tag}</span></div>
+      <button type="button" class="pop-close" aria-label="关闭释义">×</button>
+    </div>
+    <div class="pop-note">
+      <p><b>中文释义：</b>${info.meaning}</p>
+      <p><b>意象赏析：</b>${info.appreciation}</p>
+    </div>
+  `;
+  studyPopover.querySelector('.pop-close')?.addEventListener('click', () => {
+    studyPopover.hidden = true;
+    if (selectedHl) selectedHl.classList.remove('is-selected');
+    selectedHl = null;
+  });
+
+  if (key === 'harness bells') triggerHarnessShake();
+}
+
+function renderStanzas() {
+  studyBody.innerHTML = STANZAS.map((st) => `
+    <section class="stanza-box${st.cam === activeCam ? ' is-active' : ''}" data-cam="${st.cam}">
+      <div class="stanza-top">
+        <span class="stanza-label">${st.title}</span>
+        <span class="stanza-cam">${st.camLabel}</span>
+      </div>
+      <div class="stanza-en">${st.en.map((l) => `<span class="ln">${l}</span>`).join('')}</div>
+      <div class="stanza-zh">${st.zh}</div>
+    </section>
+  `).join('');
+
+  studyBody.querySelectorAll('.stanza-box').forEach((box) => {
+    box.addEventListener('click', (e) => {
+      const hl = e.target.closest('.hl');
+      if (hl) {
+        e.stopPropagation();
+        openTerm(hl.dataset.term, hl);
+        return;
+      }
+      goCam(Number(box.dataset.cam));
+    });
+  });
+}
+
+function syncStanzaActive(camIdx) {
+  studyBody.querySelectorAll('.stanza-box').forEach((b) => {
+    b.classList.toggle('is-active', Number(b.dataset.cam) === camIdx);
+  });
+}
+
+renderStanzas();
+if (IS_MOBILE) toggleStudy(false);
+
+/* =========================================================================
+   13. Web Audio 冬夜声景（M 键切换）：极安静林间寒风、松针落雪轻响、清脆马具银铃
+   ========================================================================= */
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
+let audioCtx = null;
+let masterGain = null;
+let audioOn = false;
+let bellTimer = null;
+let snowDropTimer = null;
+let shakeAnim = 0; // 马匹摇铃动画倒计时
+
+function createWinterNoise(ctx, sec = 4.5) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.996 * b0 + w * 0.025;
+    b1 = 0.984 * b1 + w * 0.032;
+    b2 = 0.945 * b2 + w * 0.045;
+    ch[i] = (b0 + b1 + b2) * 1.25;
+  }
+  return buf;
+}
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const noiseBuf = createWinterNoise(audioCtx, 5);
+
+  // 1) 极安静的林间寒风拂雪声（低通 + 柔和慢扫频带通）
+  const windSrc = audioCtx.createBufferSource();
+  windSrc.buffer = noiseBuf;
+  windSrc.loop = true;
+  const windBP = audioCtx.createBiquadFilter();
+  windBP.type = 'bandpass';
+  windBP.frequency.value = 340;
+  windBP.Q.value = 1.6;
+  const windGain = audioCtx.createGain();
+  windGain.gain.value = 0.16;
+
+  const windLfo = audioCtx.createOscillator();
+  windLfo.frequency.value = 0.085;
+  const windDepth = audioCtx.createGain();
+  windDepth.gain.value = 125;
+  windLfo.connect(windDepth);
+  windDepth.connect(windBP.frequency);
+
+  windSrc.connect(windBP);
+  windBP.connect(windGain);
+  windGain.connect(masterGain);
+  windSrc.start();
+  windLfo.start();
+
+  // 2) 极轻的雪夜空谷底噪（轻柔风扫雪面）
+  const sweepSrc = audioCtx.createBufferSource();
+  sweepSrc.buffer = noiseBuf;
+  sweepSrc.loop = true;
+  const sweepHP = audioCtx.createBiquadFilter();
+  sweepHP.type = 'highpass';
+  sweepHP.frequency.value = 1600;
+  const sweepLP = audioCtx.createBiquadFilter();
+  sweepLP.type = 'lowpass';
+  sweepLP.frequency.value = 3400;
+  const sweepGain = audioCtx.createGain();
+  sweepGain.gain.value = 0.028;
+  sweepSrc.connect(sweepHP);
+  sweepHP.connect(sweepLP);
+  sweepLP.connect(sweepGain);
+  sweepGain.connect(masterGain);
+  sweepSrc.start();
+}
+
+// 合成清脆的马具银铃声（多颗小型黄铜雪橇铃微延迟错落泛音）
+function playHarnessBells() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const jingleHits = [0.00, 0.055, 0.115, 0.18, 0.255, 0.34];
+  const basePartials = [1940, 2910, 4120, 5480];
+  jingleHits.forEach((delay, idx) => {
+    const t0 = now + delay + Math.random() * 0.018;
+    const amp = (idx < 4 ? 0.036 : 0.022) * (0.85 + Math.random() * 0.3);
+    basePartials.forEach((freq, pi) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = pi % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq * (0.97 + Math.random() * 0.06), t0);
+      const decay = 0.28 / (1 + pi * 0.45);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(amp / (1 + pi * 0.7), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(t0);
+      osc.stop(t0 + decay + 0.03);
+    });
+  });
+}
+
+// 合成松针落雪的轻微簌簌声
+function playPineSnowDrop() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const dur = 0.38;
+  const buf = createWinterNoise(audioCtx, dur);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(2400, now);
+  bp.frequency.exponentialRampToValueAtTime(980, now + dur);
+  bp.Q.value = 1.2;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.055, now + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(masterGain);
+  src.start(now);
+  src.stop(now + dur + 0.02);
+}
+
+function scheduleAmbientTriggers() {
+  clearTimeout(bellTimer);
+  clearTimeout(snowDropTimer);
+  if (!audioOn) return;
+  bellTimer = setTimeout(() => {
+    if (audioOn) {
+      triggerHarnessShake(false);
+      scheduleAmbientTriggers();
+    }
+  }, 9500 + Math.random() * 6500);
+
+  snowDropTimer = setTimeout(() => {
+    if (audioOn) {
+      playPineSnowDrop();
+    }
+  }, 4200 + Math.random() * 4800);
+}
+
+function triggerHarnessShake(notify = true) {
+  shakeAnim = 1.0;
+  if (audioOn) {
+    playHarnessBells();
+  } else if (notify) {
+    toggleAudio(true);
+    setTimeout(() => playHarnessBells(), 120);
+  }
+  if (notify) showToast('小马轻摇马具银铃 · “He gives his harness bells a shake”');
+}
+bellBtn.addEventListener('click', () => triggerHarnessShake(true));
+
+function toggleAudio(force) {
+  const next = typeof force === 'boolean' ? force : !audioOn;
+  if (next) {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = true;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0.76, now, 0.35);
+    scheduleAmbientTriggers();
+    showToast('雪夜寒风与马具银铃声景已开启（M 键静音）');
+  } else {
+    audioOn = false;
+    clearTimeout(bellTimer);
+    clearTimeout(snowDropTimer);
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.22);
+    }
+    showToast('声景已静音');
+  }
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  audioLabel.textContent = audioOn ? '声景开启' : '声音开关';
+}
+audioBtn.addEventListener('click', () => toggleAudio());
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+});
+
+goCam(0, true);
+
+// 调试与自检接口
+window.__FROST_WOODS = {
+  goCam,
+  setMood,
+  togglePure,
+  toggleStudy,
+  toggleAudio,
+  openTerm,
+  triggerHarnessShake,
+  get activeCam() { return activeCam; },
+  get moodTarget() { return moodTarget; },
+  get audioOn() { return audioOn; },
+  treeCount,
+  cameras: CAMERAS.map((c) => c.name),
+  camera,
+  controls,
+};
+
+/* =========================================================================
+   14. 动画循环、提灯物理轻晃、马匹呼吸/摇铃动态与严格 Resize 同步
+   ========================================================================= */
+const clock = new THREE.Clock();
+let firstFrame = true;
+const _lanternWorld = V3();
+
+function syncViewportSize() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const pr = getPR();
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+  downySnow.mat.uniforms.uSize.value = 15.0 * pr;
+  windSnowMist.mat.uniforms.uSize.value = 26.0 * pr;
+}
+window.addEventListener('resize', syncViewportSize);
+window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  sharedUniforms.uTime.value = t;
+  skyUniforms.uTime.value = t;
+
+  // 双天时平滑过渡
+  if (Math.abs(moodMix - moodTarget) > 0.0005) {
+    moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.5);
+    applyMood(moodMix);
+  }
+
+  // 提灯微风物理摆动与温暖煤油火苗自然微颤
+  lanternPivot.rotation.z = Math.sin(t * 1.45) * 0.068 + Math.sin(t * 0.62) * 0.025;
+  lanternPivot.rotation.x = Math.cos(t * 1.18) * 0.042;
+  const flicker = 0.94 + Math.sin(t * 7.3) * 0.04 + Math.sin(t * 13.7) * 0.025 + Math.cos(t * 3.1) * 0.02;
+  const moodLantern = lerp(MOOD_NIGHT.lanternScale, MOOD_DAWN.lanternScale, moodMix);
+  lanternLight.intensity = 5.4 * flicker * moodLantern;
+  lanternBounce.intensity = 1.75 * flicker * moodLantern;
+  lanternGlassMat.emissiveIntensity = 2.3 * flicker;
+  flameMesh.scale.set(0.72, 1.52 + (flicker - 0.94) * 2.2, 0.72);
+  lanternGlowSprite.scale.set(1.55 * flicker, 1.55 * flicker, 1.0);
+  sharedUniforms.uLanternInt.value = flicker * moodLantern;
+
+  glassGlobe.getWorldPosition(_lanternWorld);
+  sharedUniforms.uLanternPos.value.copy(_lanternWorld);
+
+  // 黑马静谧呼吸、马尾随风微摆与摇铃摇头动作
+  torsoGroup.scale.x = 1.0 + Math.sin(t * 1.15) * 0.012;
+  horseTailPivot.rotation.z = Math.sin(t * 1.35 + 0.6) * 0.06;
+  if (shakeAnim > 0.001) {
+    shakeAnim = Math.max(0, shakeAnim - dt * 1.05);
+    const wave = Math.sin(shakeAnim * Math.PI * 6.5) * Math.sin(shakeAnim * Math.PI);
+    horseHeadPivot.rotation.y = wave * 0.24;
+    horseHeadPivot.rotation.z = wave * 0.14;
+    horseHeadPivot.rotation.x = Math.sin(shakeAnim * Math.PI) * 0.08;
+    matBellGold.emissiveIntensity = 0.35 + Math.abs(wave) * 1.4;
+  } else {
+    horseHeadPivot.rotation.y = Math.sin(t * 0.36) * 0.04;
+    horseHeadPivot.rotation.z = 0;
+    horseHeadPivot.rotation.x = Math.sin(t * 0.55) * 0.03;
+    matBellGold.emissiveIntensity = 0.35;
+  }
+
+  // 平滑镜头切换
+  if (camAnim) {
+    camAnim.t += dt;
+    const p = clamp(camAnim.t / camAnim.dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, ease);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  controls.update();
+
+  // 防相机穿入雪地或冰面下方
+  const cx = camera.position.x, cz = camera.position.z;
+  const floorY = Math.max(LAKE_Y, terrainH(cx, cz), terrainH(cx + 0.5, cz), terrainH(cx - 0.5, cz));
+  if (camera.position.y < floorY + 0.55) {
+    camera.position.y = floorY + 0.55;
+    camera.lookAt(controls.target);
+  }
+
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    document.getElementById('loader')?.classList.add('done');
+  }
+}
+
+syncViewportSize();
+animate();
+setTimeout(() => document.getElementById('loader')?.classList.add('done'), 2200);
+</script>
+</body>
+</html>

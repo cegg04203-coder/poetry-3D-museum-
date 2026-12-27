@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Ozymandias · Percy Bysshe Shelley · 昔日霸主 3D 数字展厅</title>
+<style>
+  :root {
+    --glass: rgba(24, 19, 14, 0.56);
+    --glass-hi: rgba(38, 29, 20, 0.78);
+    --line: rgba(238, 208, 152, 0.30);
+    --line-on: rgba(244, 198, 108, 0.88);
+    --text: #faf4e8;
+    --muted: rgba(242, 230, 208, 0.84);
+    --gold: #e6b868;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #c7a26f;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(14px, env(safe-area-inset-top)) 20px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: linear-gradient(180deg, rgba(20, 15, 10, 0.68) 0%, rgba(20, 15, 10, 0.28) 60%, rgba(20, 15, 10, 0) 100%);
+    z-index: 14; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
+  }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 18px; font-weight: 600; letter-spacing: 0.05em; color: #fffaf0;
+    text-shadow: 0 2px 12px rgba(14, 10, 6, 0.85), 0 1px 3px rgba(14, 10, 6, 0.72);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 12px; color: #f2e5cb; letter-spacing: 0.12em;
+    text-shadow: 0 1px 10px rgba(14, 10, 6, 0.86);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13px; letter-spacing: 0.06em;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(14, 10, 6, 0.26);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #fffdf8;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(230, 184, 104, 0.28);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-on); color: #fffaf0;
+    background: linear-gradient(135deg, rgba(176, 122, 46, 0.88), rgba(116, 76, 26, 0.90));
+    box-shadow: 0 0 20px rgba(230, 184, 104, 0.36);
+  }
+
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.72;
+  }
+  #audioBtn.on .audio-bars span { animation: windBar 0.95s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.24s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.46s; }
+  @keyframes windBar { from { height: 3px; opacity: 0.6; } to { height: 11px; opacity: 1; } }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 26;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.86; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 42;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(24, 18, 12, 0.84); border: 1px solid rgba(230, 184, 104, 0.48);
+    color: #fff8ea; font-size: 12.5px; letter-spacing: 0.08em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 悬浮浅米白砂岩羊皮纸风「双语研习卡片」（手机端自适应底部抽屉） */
+  #study-card {
+    position: fixed; top: 66px; right: 18px; bottom: 100px; width: 372px; max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 14px;
+    border: 1px solid rgba(132, 102, 62, 0.46);
+    background: linear-gradient(162deg, rgba(251, 246, 235, 0.93), rgba(240, 231, 212, 0.91));
+    box-shadow: 0 16px 40px rgba(18, 12, 6, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    overflow: hidden; z-index: 22; color: #2b2116; font-family: var(--serif); user-select: text;
+    transition: transform 0.35s var(--ease), opacity 0.28s ease;
+  }
+  #study-card.is-collapsed, body.pure #study-card {
+    opacity: 0; pointer-events: none; transform: translateX(28px);
+  }
+  .study-head {
+    flex-shrink: 0; padding: 12px 14px 10px;
+    border-bottom: 1px solid rgba(132, 102, 62, 0.24);
+    background: rgba(245, 237, 220, 0.88);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .study-title { font-size: 14.5px; font-weight: 700; color: #2d2013; line-height: 1.35; }
+  .study-sub { margin-top: 2px; font-size: 11px; font-family: var(--sans); color: #745d42; line-height: 1.4; }
+  .study-close {
+    flex-shrink: 0; border: 1px solid rgba(132, 102, 62, 0.38);
+    background: rgba(255, 252, 244, 0.88); color: #3e2d1a; border-radius: 6px;
+    padding: 4px 9px; font-size: 11.5px; font-family: var(--sans); cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .study-close:hover { background: rgba(168, 114, 42, 0.16); border-color: rgba(168, 114, 42, 0.54); }
+
+  .study-body {
+    flex: 1; overflow-y: auto; padding: 10px 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    scrollbar-width: thin; scrollbar-color: rgba(132, 102, 62, 0.36) transparent;
+    touch-action: pan-y;
+  }
+  .stanza-block {
+    padding: 10px 12px; border-radius: 9px;
+    border: 1px solid rgba(132, 102, 62, 0.22);
+    background: rgba(255, 252, 246, 0.74);
+    cursor: pointer; transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .stanza-block:hover { border-color: rgba(168, 112, 40, 0.50); background: rgba(255, 253, 248, 0.94); }
+  .stanza-block.is-active {
+    border-color: rgba(164, 104, 32, 0.78);
+    background: rgba(255, 253, 249, 0.98);
+    box-shadow: 0 4px 14px rgba(108, 72, 28, 0.14);
+  }
+  .stanza-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 6px; padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(132, 102, 62, 0.24);
+  }
+  .stanza-label { font-size: 11.8px; font-weight: 700; color: #7e4f1b; letter-spacing: 0.04em; }
+  .stanza-cam-btn {
+    border: 1px solid rgba(146, 94, 34, 0.38); background: rgba(168, 112, 42, 0.10);
+    color: #6f4414; border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-family: var(--sans);
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .stanza-cam-btn:hover, .stanza-block.is-active .stanza-cam-btn {
+    background: #8c571c; color: #fdf7eb; border-color: #8c571c;
+  }
+  .poem-en {
+    font-size: 12.8px; line-height: 1.76; color: #241b12;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .poem-en .line { display: block; }
+  .poem-zh {
+    margin-top: 7px; padding-top: 6px;
+    border-top: 1px dotted rgba(132, 102, 62, 0.26);
+    font-size: 12px; line-height: 1.72; color: #5c4b36; letter-spacing: 0.03em;
+  }
+
+  .hl-term {
+    display: inline; font: inherit; color: #7b3b12;
+    background: rgba(196, 132, 42, 0.18);
+    border: none; border-bottom: 1.8px solid rgba(166, 94, 24, 0.78);
+    border-radius: 3px; padding: 0 3px; margin: 0 0.5px; cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+  .hl-term:hover, .hl-term.is-selected {
+    background: rgba(180, 108, 28, 0.30); color: #4d2207;
+    box-shadow: 0 0 0 2px rgba(166, 94, 24, 0.24);
+  }
+
+  #term-popover {
+    flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 10px;
+    border: 1px solid rgba(148, 96, 36, 0.46);
+    background: rgba(254, 250, 242, 0.98);
+    box-shadow: 0 8px 24px rgba(48, 30, 12, 0.22);
+    animation: popRise 0.2s ease;
+  }
+  @keyframes popRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .pop-word { font-size: 14px; font-weight: 700; color: #311f0e; font-family: Georgia, "Times New Roman", serif; }
+  .pop-tag {
+    display: inline-block; margin-left: 6px; font-size: 10.5px; font-family: var(--sans);
+    padding: 1px 7px; border-radius: 999px; background: #8c571c; color: #fff8eb; vertical-align: middle;
+  }
+  .pop-close {
+    border: none; background: rgba(132, 102, 62, 0.16); color: #311f0e;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1;
+  }
+  .pop-close:hover { background: rgba(132, 102, 62, 0.28); }
+  .pop-body { font-size: 12px; line-height: 1.66; font-family: var(--sans); color: #2f261c; }
+  .pop-body .row { margin-top: 4px; }
+  .pop-body .row:first-child { margin-top: 0; }
+  .pop-body b { color: #5c3610; }
+
+  #bottom {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 14;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(940px, 96vw); pointer-events: none;
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  #quote {
+    text-align: center; padding: 7px 18px; border-radius: 16px;
+    background: rgba(24, 18, 12, 0.56);
+    border: 1px solid rgba(238, 208, 152, 0.28);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.62);
+    max-width: 100%;
+  }
+  #quote .en {
+    display: block; font-style: italic; font-size: 13.5px; color: #fff8ec;
+    letter-spacing: 0.03em; line-height: 1.44;
+  }
+  #quote .zh {
+    display: block; font-size: 12px; color: rgba(242, 228, 202, 0.88);
+    letter-spacing: 0.09em; margin-top: 2px;
+  }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+    padding: 6px; border-radius: 999px;
+    background: rgba(24, 18, 12, 0.60);
+    border: 1px solid rgba(238, 208, 152, 0.28);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(14, 10, 6, 0.34);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(circle at 50% 42%, #c9a46e 0%, #8f6b41 56%, #3f2d1b 100%);
+    transition: opacity 0.7s var(--ease), visibility 0.7s var(--ease);
+  }
+  #loader b {
+    font-size: 26px; font-weight: 500; font-style: italic; letter-spacing: 0.10em;
+    color: #fff7e6; text-shadow: 0 2px 18px rgba(24, 14, 6, 0.55);
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.22em;
+    color: rgba(248, 234, 204, 0.90);
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    #topbar { padding: 10px 12px 8px; gap: 8px; }
+    #title h1 { font-size: 14px; }
+    #title span { display: none; }
+    .top-actions { gap: 5px; }
+    .btn { font-size: 11.6px; padding: 6px 10px; letter-spacing: 0.03em; }
+    #quote { padding: 6px 12px; }
+    #quote .en { font-size: 11.6px; }
+    #quote .zh { font-size: 10.6px; }
+    .cam-bar { gap: 5px; padding: 5px; }
+    /* 手机端自适应底部抽屉 */
+    #study-card {
+      top: auto; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom));
+      width: auto; max-width: none; height: 56vh; max-height: 520px;
+      border-radius: 16px 16px 12px 12px; z-index: 36;
+    }
+    #study-card.is-collapsed, body.pure #study-card {
+      transform: translateY(36px);
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="Ozymandias 昔日霸主 3D 荒漠遗迹交互展厅"></canvas>
+<div id="loader">
+  <b>Ozymandias</b>
+  <i>Percy Bysshe Shelley · 昔日霸主 · 无垠荒漠遗迹</i>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html" title="返回古诗文 3D 数字博物馆首页">← 返回博物馆首页</a>
+    <div id="title">
+      <h1>Ozymandias · Percy Bysshe Shelley</h1>
+      <span>昔日霸主 · 珀西·比希·雪莱 · 荒漠巨像遗迹</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片">研习卡片</button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="荒漠风声与风沙拂石声景（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel">声音开关</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部 HUD 按钮与面板（H）">纯净视角</button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<aside id="study-card" class="hud" aria-label="《Ozymandias》双语研习卡片">
+  <div class="study-head">
+    <div>
+      <div class="study-title">Ozymandias（昔日霸主）</div>
+      <div class="study-sub">Percy Bysshe Shelley (1818) · 点击高亮词条查看释义与意象赏析</div>
+    </div>
+    <button type="button" class="study-close" id="studyCloseBtn" title="收起研习卡片">收起</button>
+  </div>
+  <div class="study-body" id="study-body"></div>
+  <div id="term-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">“Two vast and trunkless legs of stone stand in the desert…”</span>
+    <span class="zh">两只巨大而无躯干的石腿，矗立在无垠荒漠之中</span>
+  </div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="timeBar" role="group" aria-label="双天时氛围切换">
+      <button type="button" class="btn active" data-time="0">烈日荒漠</button>
+      <button type="button" class="btn" data-time="1">大漠星夜</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">大漠全景</button>
+      <button type="button" class="btn" data-cam="1">断首特写</button>
+      <button type="button" class="btn" data-cam="2">铭文基座</button>
+      <button type="button" class="btn" data-cam="3">远眺黄沙</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性伪随机、Smooth FBM 噪声与基础数学工具
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 18180111; // 1818年1月11日《Ozymandias》首发于《The Examiner》
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  return lerp(
+    lerp(hash2(ix, iz), hash2(ix + 1, iz), fx),
+    lerp(hash2(ix, iz + 1), hash2(ix + 1, iz + 1), fx),
+    fz
+  );
+}
+function smoothFbm(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.03;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、场景、PMREM 环境光与防死黑光照系统
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xdcc094, 0.0044);
+
+// 主日光方向：侧前方偏右高角度，雕刻出雄伟沙丘长影，同时令基座铭文与断首神情层次分明
+const DAY_SUN_DIR = V3(0.56, 0.44, 0.70).normalize();
+const NIGHT_MOON_DIR = V3(-0.48, 0.48, 0.73).normalize();
+
+// 沙漠天空 + 金沙反光 PMREM 环境贴图（大幅提升背光侧石雕立体感，彻底杜绝纯黑死块）
+(function buildDesertEnv() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        float y = vP.y;
+        vec3 sky = mix(vec3(0.92, 0.82, 0.64), vec3(0.36, 0.56, 0.80), smoothstep(0.0, 0.78, max(y, 0.0)));
+        vec3 sand = mix(vec3(0.84, 0.67, 0.44), vec3(0.62, 0.47, 0.30), smoothstep(0.0, -0.75, min(y, 0.0)));
+        vec3 col = y >= 0.0 ? sky : sand;
+        col += vec3(1.0, 0.90, 0.70) * pow(max(dot(vP, normalize(vec3(0.56, 0.44, 0.70))), 0.0), 4.0) * 0.48;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    })
+  );
+  envScene.add(envDome);
+  const rt = pmrem.fromScene(envScene, 0.045);
+  scene.environment = rt.texture;
+  scene.environmentIntensity = 0.52;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+})();
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.25, 920);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.068;
+controls.maxPolarAngle = Math.PI * 0.486;
+controls.minPolarAngle = 0.08;
+controls.minDistance = 3.2;
+controls.maxDistance = 68.0;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.86;
+controls.panSpeed = 0.62;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 天穹 Shader：平滑支持「烈日荒漠」与「大漠星夜」（含太阳光晕、银白大漠孤月、银河星带与高空薄沙云）
+const skyUniforms = {
+  uTime: { value: 0 },
+  uNightMix: { value: 0 },
+  uSunDir: { value: DAY_SUN_DIR.clone() },
+  uMoonDir: { value: NIGHT_MOON_DIR.clone() },
+  uTop: { value: new THREE.Color(0x3a6ea3) },
+  uMid: { value: new THREE.Color(0x9cb4c2) },
+  uHorizon: { value: new THREE.Color(0xe2c496) },
+  uWarmHorizon: { value: new THREE.Color(0xf6d8a2) },
+  uGround: { value: new THREE.Color(0xc59f6c) },
+};
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: skyUniforms,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime, uNightMix;
+    uniform vec3 uSunDir, uMoonDir, uTop, uMid, uHorizon, uWarmHorizon, uGround;
+    varying vec3 vDir;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(234.34, 435.345));
+      p += dot(p, p + 34.23);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = p * 2.05 + vec2(4.1, 2.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec3 lightDir = normalize(mix(uSunDir, uMoonDir, uNightMix));
+      float az = smoothstep(-0.35, 0.94, dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(lightDir.x, 0.0, lightDir.z))));
+      vec3 hor = mix(uHorizon, uWarmHorizon, az * 0.45 * exp(-abs(h) * 4.5));
+      vec3 col = mix(hor, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.24, 0.86, max(h, 0.0)));
+      if (h < 0.0) {
+        col = mix(hor, uGround, smoothstep(0.0, -0.22, h));
+      }
+
+      // 白日高空稀疏沙丝云
+      if (h > 0.03) {
+        vec2 cuv = d.xz / (h + 0.30) * 0.82 + vec2(uTime * 0.0045, uTime * 0.0018);
+        float cl = fbm(cuv * 1.4);
+        float mask = smoothstep(0.56, 0.84, cl) * smoothstep(0.04, 0.22, h) * smoothstep(0.92, 0.34, h);
+        vec3 dayCloud = mix(vec3(0.95, 0.90, 0.80), vec3(1.0, 0.94, 0.82), az * 0.5);
+        vec3 nightCloud = vec3(0.16, 0.24, 0.40);
+        col = mix(col, mix(dayCloud, nightCloud, uNightMix), mask * mix(0.36, 0.16, uNightMix));
+      }
+
+      // 白日苍金烈日与炽热光晕
+      float sunDot = max(dot(d, uSunDir), 0.0);
+      float dayVis = 1.0 - uNightMix;
+      col += vec3(1.0, 0.86, 0.58) * pow(sunDot, 7.0) * 0.28 * dayVis;
+      col += vec3(1.0, 0.95, 0.82) * pow(sunDot, 110.0) * 0.58 * dayVis;
+      col += vec3(1.0, 0.98, 0.90) * smoothstep(0.9986, 0.9994, sunDot) * 1.35 * dayVis;
+
+      // 星夜银河微尘带与清冷明月
+      if (uNightMix > 0.01 && h > 0.01) {
+        vec3 mwAxis = normalize(vec3(0.45, 0.32, -0.83));
+        float band = exp(-pow(dot(d, mwAxis) * 4.2, 2.0));
+        float mwDust = fbm(d.xz / (h + 0.45) * 3.8 + vec2(2.4, -1.7));
+        col += vec3(0.14, 0.20, 0.34) * band * mwDust * smoothstep(0.05, 0.32, h) * uNightMix * 0.78;
+
+        float moonDot = max(dot(d, uMoonDir), 0.0);
+        col += vec3(0.56, 0.72, 0.96) * pow(moonDot, 10.0) * 0.22 * uNightMix;
+        col += vec3(0.84, 0.91, 1.0) * pow(moonDot, 160.0) * 0.48 * uNightMix;
+        col += vec3(0.95, 0.97, 1.0) * smoothstep(0.9990, 0.99945, moonDot) * 1.45 * uNightMix;
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(560, 40, 24), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 防死黑多源层次布光
+const sunLight = new THREE.DirectionalLight(0xffe6b8, 2.48);
+sunLight.position.copy(DAY_SUN_DIR).multiplyScalar(72);
+sunLight.target.position.set(1.0, 2.2, 0.8);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(sunLight.shadow.camera, { left: -30, right: 30, top: 28, bottom: -26, near: 12, far: 165 });
+sunLight.shadow.bias = -0.00042;
+sunLight.shadow.normalBias = 0.036;
+scene.add(sunLight, sunLight.target);
+
+// 明显抬高天际与暖沙漫反射 HemisphereLight，彻底杜绝背光死黑块
+const hemiLight = new THREE.HemisphereLight(0xffe9c2, 0xc99658, 1.32);
+scene.add(hemiLight);
+
+// 反向天空与沙地柔和反弹补光（勾勒石雕背光断层与断首深纹）
+const fillLight = new THREE.DirectionalLight(0xd9e6f6, 0.74);
+fillLight.position.set(-34, 22, -26);
+scene.add(fillLight);
+
+// 极柔和基底环境光
+const ambientLight = new THREE.AmbientLight(0xe8d3b2, 0.28);
+scene.add(ambientLight);
+
+// 星夜模式下柔和照亮基座铭文与断首轮廓的极克制月光反射补光（白天关闭）
+const nightPedestalFill = new THREE.PointLight(0x9ec0f2, 0.0, 26, 1.4);
+nightPedestalFill.position.set(2.2, 4.4, 7.6);
+scene.add(nightPedestalFill);
+
+/* =========================================================================
+   3. 统一无垠荒漠沙丘高度场 desertH(x, z)
+      所有地形、基座、断首、残骸碎块、流沙粒子与相机防穿地均共享此函数
+   ========================================================================= */
+function duneWave(x, z) {
+  // 顺风向（约 NE-SW 走向）的柔和横向/新月沙丘脊线
+  const u = x * 0.78 + z * 0.62;
+  const v = -x * 0.62 + z * 0.78;
+  const warp = (smoothFbm(x * 0.016 + 3.1, z * 0.016 - 2.4, 3) - 0.5) * 18.0;
+  const phase = (u + warp) * 0.072;
+  // 柔和化三角沙脊：平缓迎风坡 + 略陡背风滑沙面，形成自然沙漠脊线
+  const ridge = 1.0 - Math.abs(Math.sin(phase));
+  const softRidge = Math.pow(clamp(ridge, 0, 1), 1.45);
+  const cross = smoothFbm(v * 0.018 + 7.2, u * 0.012 - 1.5, 3);
+  return (softRidge - 0.36) * (1.8 + cross * 2.4);
+}
+
+function desertH(x, z) {
+  const r = Math.hypot(x - 0.8, z - 0.6);
+  // 遗迹中心保持相对平缓微凹的古台遗址感，向外绵延为雄伟起伏的无边金色沙丘
+  const centerFlat = sstep(7.5, 28.0, r);
+  const farLevel = 1.0 - 0.32 * sstep(115.0, 235.0, r); // 极远方渐趋“lone and level sands”
+  const primary = duneWave(x, z) * centerFlat * farLevel;
+  const broad = (smoothFbm(x * 0.012 - 5.2, z * 0.012 + 4.1, 4) - 0.5) * 8.6 * centerFlat;
+  const medium = (smoothFbm(x * 0.048 + 1.7, z * 0.048 - 6.3, 3) - 0.5) * 1.15 * sstep(3.5, 16.0, r);
+  const fine = (smoothFbm(x * 0.14 - 2.2, z * 0.14 + 3.8, 2) - 0.5) * 0.16;
+
+  // 基座后侧与断首四周的自然风积沙丘（令基座底边与断首自然半埋入沙坡）
+  const pedDrift = 0.62 * Math.exp(-((x + 4.2) * (x + 4.2) + (z + 4.4) * (z + 4.4)) / 24.0);
+  const visageDrift = 0.78 * Math.exp(-((x - 6.8) * (x - 6.8) + (z - 4.7) * (z - 4.7)) / 15.5);
+  const frontClear = -0.26 * Math.exp(-((x - 0.4) * (x - 0.4) + (z - 4.2) * (z - 4.2)) / 22.0);
+
+  return primary * 1.45 + broad + medium + fine + pedDrift + visageDrift + frontClear;
+}
+
+function desertNormal(x, z) {
+  const e = 0.4;
+  const hx = desertH(x + e, z) - desertH(x - e, z);
+  const hz = desertH(x, z + e) - desertH(x, z - e);
+  return V3(-hx, 2 * e, -hz).normalize();
+}
+
+/* =========================================================================
+   4. 全程序化 Canvas PBR 材质贴图（纯代码生成，零外部本地图片依赖）
+      包含：细腻沙纹（Albedo/Normal/Roughness）、风化砂岩、断层原石、高分铭文碑、侧面象形浮雕
+   ========================================================================= */
+function heightCanvasToNormal(heightCanvas, strength = 2.6, repeat = [1, 1]) {
+  const w = heightCanvas.width, h = heightCanvas.height;
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const outC = document.createElement('canvas');
+  outC.width = w; outC.height = h;
+  const outCtx = outC.getContext('2d');
+  const outImg = outCtx.createImageData(w, h);
+  const dst = outImg.data;
+  const sample = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1), tc = sample(x, y - 1), tr = sample(x + 1, y - 1);
+      const ml = sample(x - 1, y),                           mr = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1), bc = sample(x, y + 1), br = sample(x + 1, y + 1);
+      const dx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
+      const dy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
+      const invLen = 1.0 / Math.hypot(dx, dy, 1.0);
+      const nx = -dx * invLen, ny = -dy * invLen, nz = invLen;
+      const k = (y * w + x) * 4;
+      dst[k]     = Math.round((nx * 0.5 + 0.5) * 255);
+      dst[k + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      dst[k + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      dst[k + 3] = 255;
+    }
+  }
+  outCtx.putImageData(outImg, 0, 0);
+  const tex = new THREE.CanvasTexture(outC);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.anisotropy = MAX_ANISO;
+  return tex;
+}
+
+function makeTexFromCanvas(cv, repeat = [1, 1], srgb = true, clampEdge = false) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = clampEdge ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = MAX_ANISO;
+  return t;
+}
+
+// 4.1 荒漠细腻风吹沙纹 PBR 贴图（roughness 0.90~0.96，彻底哑光丝绒质感）
+function createDesertSandMaps() {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
+
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d'), rCtx = rghC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S), rImg = rCtx.createImageData(S, S);
+
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      // 周期无缝风成沙纹（斜向微弯细沙波纹）
+      const warp = Math.sin(u * TAU * 2.0 + v * TAU * 1.0) * 0.28 + Math.cos(u * TAU * 3.0 - v * TAU * 2.0) * 0.16;
+      const p = (u * 14.0 + v * 6.0 + warp) * TAU;
+      // 不对称沙纹波峰（迎风缓、背风陡）
+      const rip = 0.5 + 0.36 * Math.sin(p) + 0.11 * Math.sin(2.0 * p - 0.65) + 0.04 * Math.sin(3.0 * p - 1.1);
+      const secRip = 0.5 + 0.5 * Math.sin((u * 28.0 + v * 12.0 - warp * 1.4) * TAU);
+      const grain = hash2(x * 1.7 + 13.1, y * 1.7 + 29.3);
+      const fineNoise = hash2(x * 0.35 + 5.0, y * 0.35 + 9.0);
+
+      const hVal = clamp(rip * 0.74 + secRip * 0.12 + grain * 0.14, 0, 1);
+      // 暖金沙色（迎风浅金、波谷微暖赭）
+      const r = clamp(Math.round(lerp(202, 232, hVal) + (grain - 0.5) * 14 + (fineNoise - 0.5) * 8), 0, 255);
+      const g = clamp(Math.round(lerp(164, 198, hVal) + (grain - 0.5) * 12 + (fineNoise - 0.5) * 7), 0, 255);
+      const b = clamp(Math.round(lerp(110, 146, hVal) + (grain - 0.5) * 10 + (fineNoise - 0.5) * 5), 0, 255);
+      // 粗糙度严格落在 0.90 ~ 0.96（230 ~ 245）
+      const rough = Math.round(lerp(0.958, 0.902, hVal * 0.75 + grain * 0.25) * 255);
+
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      const hv = Math.round(hVal * 255);
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+      rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rough; rImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const rep = [42, 42];
+  return {
+    map: makeTexFromCanvas(albC, rep, true),
+    normalMap: heightCanvasToNormal(hgtC, 2.8, rep),
+    roughnessMap: makeTexFromCanvas(rghC, rep, false),
+  };
+}
+
+// 4.2 古埃及风化砂岩 PBR 贴图（沉积岩层理 + 风蚀微孔 + 裂纹，strictly matte 0.85~0.95）
+function createSandstoneMaps(repeat = [2.4, 2.4], brighterFracture = false) {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
+
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d'), rCtx = rghC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S), rImg = rCtx.createImageData(S, S);
+
+  const TAU = Math.PI * 2;
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      // 周期沉积岩水平层理
+      const w1 = Math.sin(u * TAU * 2.0 + Math.cos(v * TAU * 3.0) * 0.5) * 0.04;
+      const strata = 0.5
+        + 0.24 * Math.sin((v + w1) * TAU * 6.0)
+        + 0.14 * Math.sin((v * 15.0 + u * 1.0) * TAU + 1.3)
+        + 0.08 * Math.cos((v * 29.0 - w1 * 6.0) * TAU);
+
+      // 无缝平铺多频颗粒与风蚀小孔
+      const p1 = smoothNoise((u * 8) % 8, (v * 8) % 8);
+      const p2 = smoothNoise((u * 24 + 11.3) % 24, (v * 24 + 7.1) % 24);
+      const grain = hash2(x * 1.31 + 7.0, y * 1.31 + 3.0);
+      const pit = p2 < 0.24 ? (p2 / 0.24) * 0.55 : 1.0;
+
+      const hVal = clamp((strata * 0.44 + p1 * 0.28 + p2 * 0.16 + grain * 0.12) * pit, 0, 1);
+
+      const baseR = brighterFracture ? 214 : 204;
+      const baseG = brighterFracture ? 182 : 168;
+      const baseB = brighterFracture ? 136 : 122;
+      const shade = lerp(0.72, 1.12, hVal);
+      const warmShift = (strata - 0.5) * 18;
+      const r = clamp(Math.round(baseR * shade + warmShift + (grain - 0.5) * 14), 0, 255);
+      const g = clamp(Math.round(baseG * shade + warmShift * 0.65 + (grain - 0.5) * 12), 0, 255);
+      const b = clamp(Math.round(baseB * shade + (grain - 0.5) * 10), 0, 255);
+
+      const rough = Math.round(lerp(0.955, 0.855, hVal) * 255);
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      const hv = Math.round(hVal * 255);
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+      rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rough; rImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  // 叠加自然风化裂隙与古埃及砂岩风蚀斑痕
+  seed(brighterFracture ? 9123 : 4217);
+  for (let i = 0; i < (brighterFracture ? 28 : 18); i++) {
+    let cx = rnd() * S, cy = rnd() * S;
+    let ang = rnd() * Math.PI * 2;
+    const steps = 8 + Math.floor(rnd() * 14);
+    aCtx.strokeStyle = 'rgba(72, 52, 32, 0.34)';
+    aCtx.lineWidth = 0.8 + rnd() * 1.4;
+    hCtx.strokeStyle = 'rgba(26, 26, 26, 0.72)';
+    hCtx.lineWidth = 1.4 + rnd() * 1.8;
+    aCtx.beginPath(); hCtx.beginPath();
+    aCtx.moveTo(cx, cy); hCtx.moveTo(cx, cy);
+    for (let s = 0; s < steps; s++) {
+      ang += (rnd() - 0.5) * 0.72;
+      cx += Math.cos(ang) * (8 + rnd() * 14);
+      cy += Math.sin(ang) * (8 + rnd() * 14);
+      aCtx.lineTo(cx, cy); hCtx.lineTo(cx, cy);
+    }
+    aCtx.stroke(); hCtx.stroke();
+  }
+
+  return {
+    map: makeTexFromCanvas(albC, repeat, true),
+    normalMap: heightCanvasToNormal(hgtC, brighterFracture ? 3.8 : 2.9, repeat),
+    roughnessMap: makeTexFromCanvas(rghC, repeat, false),
+  };
+}
+
+// 4.3 高分辨率石刻铭文面板（1536x768）：清晰 V 型凿刻名句 + 古埃及日轮纹饰 + 风沙侵蚀肌理
+function createInscriptionMaps() {
+  const W = 1536, H = 768;
+  const albC = document.createElement('canvas'); albC.width = W; albC.height = H;
+  const hgtC = document.createElement('canvas'); hgtC.width = W; hgtC.height = H;
+  const rghC = document.createElement('canvas'); rghC.width = W; rghC.height = H;
+
+  const aCtx = albC.getContext('2d');
+  const hCtx = hgtC.getContext('2d');
+  const rCtx = rghC.getContext('2d');
+
+  // 温润风化砂岩碑面底色
+  const bgGrad = aCtx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#d2b07d');
+  bgGrad.addColorStop(0.52, '#c8a16b');
+  bgGrad.addColorStop(1, '#b78d58');
+  aCtx.fillStyle = bgGrad;
+  aCtx.fillRect(0, 0, W, H);
+
+  hCtx.fillStyle = '#c8c8c8';
+  hCtx.fillRect(0, 0, W, H);
+  rCtx.fillStyle = '#e5e5e5';
+  rCtx.fillRect(0, 0, W, H);
+
+  // 水平砂岩沉积层与微细颗粒
+  seed(3031);
+  for (let y = 0; y < H; y += 3) {
+    const tone = Math.sin(y * 0.045) * 8 + (rnd() - 0.5) * 9;
+    aCtx.fillStyle = tone > 0 ? `rgba(242,218,176,${(tone / 140).toFixed(3)})` : `rgba(116,82,46,${(-tone / 130).toFixed(3)})`;
+    aCtx.fillRect(0, y, W, 3);
+  }
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * W, y = rnd() * H, sz = 1 + rnd() * 3.2;
+    const dark = rnd() < 0.52;
+    aCtx.fillStyle = dark ? 'rgba(92,66,38,0.16)' : 'rgba(248,228,190,0.14)';
+    aCtx.fillRect(x, y, sz, sz);
+    hCtx.fillStyle = dark ? 'rgba(130,130,130,0.22)' : 'rgba(224,224,224,0.18)';
+    hCtx.fillRect(x, y, sz, sz);
+  }
+
+  // 外框凹雕石槽与双线碑框
+  const drawChiselRect = (x, y, w, h, lw) => {
+    aCtx.strokeStyle = 'rgba(72, 48, 24, 0.72)';
+    aCtx.lineWidth = lw;
+    aCtx.strokeRect(x, y, w, h);
+    aCtx.strokeStyle = 'rgba(246, 224, 182, 0.48)';
+    aCtx.lineWidth = lw * 0.45;
+    aCtx.strokeRect(x + lw * 0.55, y + lw * 0.55, w, h);
+
+    hCtx.strokeStyle = '#3c3c3c';
+    hCtx.lineWidth = lw * 1.25;
+    hCtx.strokeRect(x, y, w, h);
+  };
+  drawChiselRect(34, 30, W - 68, H - 60, 8);
+  drawChiselRect(54, 50, W - 108, H - 100, 3.5);
+
+  // 顶部极简古埃及有翼太阳轮凹雕纹饰（Behdety 风格）
+  const drawWingedSun = (cx, cy) => {
+    const renderOn = (ctx, strokeCol, fillCol, widthMul = 1) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = strokeCol;
+      ctx.fillStyle = fillCol;
+      ctx.lineWidth = 3.2 * widthMul;
+      // 中心太阳轮
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // 左右舒展羽翼
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * 28, -10);
+        ctx.quadraticCurveTo(s * 140, -18, s * 280, -4);
+        ctx.quadraticCurveTo(s * 180, 14, s * 28, 12);
+        ctx.closePath();
+        ctx.stroke();
+        for (let f = 1; f <= 7; f++) {
+          const fx = s * (36 + f * 31);
+          ctx.beginPath();
+          ctx.moveTo(fx, -9 + f * 0.6);
+          ctx.lineTo(fx - s * 10, 10 - f * 0.5);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    };
+    renderOn(aCtx, 'rgba(84, 56, 28, 0.64)', 'rgba(104, 70, 36, 0.34)', 1);
+    renderOn(hCtx, '#424242', '#5c5c5c', 1.3);
+  };
+  drawWingedSun(W * 0.5, 118);
+
+  // 底部对称古埃及几何分隔线
+  aCtx.strokeStyle = 'rgba(84, 56, 28, 0.54)';
+  aCtx.lineWidth = 3;
+  aCtx.beginPath(); aCtx.moveTo(160, H - 96); aCtx.lineTo(W - 160, H - 96); aCtx.stroke();
+  hCtx.strokeStyle = '#4a4a4a';
+  hCtx.lineWidth = 5;
+  hCtx.beginPath(); hCtx.moveTo(160, H - 96); hCtx.lineTo(W - 160, H - 96); hCtx.stroke();
+
+  // 核心诗句 V 形阴刻铭文（多层高反差凿刻光影，确保白日与星夜皆震撼可读）
+  const lines = [
+    { text: 'MY NAME IS OZYMANDIAS,', y: 266, size: 74, track: 3.5 },
+    { text: 'KING OF KINGS:', y: 368, size: 80, track: 5.5 },
+    { text: 'LOOK ON MY WORKS, YE MIGHTY,', y: 478, size: 64, track: 2.5 },
+    { text: 'AND DESPAIR!', y: 584, size: 82, track: 6.5 },
+  ];
+
+  function drawTrackedText(ctx, text, cx, y, tracking) {
+    const chars = [...text];
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
+    let curX = cx - totalW * 0.5;
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], curX, y);
+      curX += widths[i] + tracking;
+    }
+  }
+
+  for (const l of lines) {
+    const fontStr = `700 ${l.size}px Georgia, "Times New Roman", serif`;
+    aCtx.font = fontStr;
+    aCtx.textBaseline = 'middle';
+    hCtx.font = fontStr;
+    hCtx.textBaseline = 'middle';
+    rCtx.font = fontStr;
+    rCtx.textBaseline = 'middle';
+
+    // 1) 右下受光坡面微亮石棱
+    aCtx.fillStyle = 'rgba(248, 228, 188, 0.72)';
+    drawTrackedText(aCtx, l.text, W * 0.5 + 3.2, l.y + 3.2, l.track);
+    // 2) 左上阴刻阴影边缘
+    aCtx.fillStyle = 'rgba(54, 34, 16, 0.78)';
+    drawTrackedText(aCtx, l.text, W * 0.5 - 2.4, l.y - 2.4, l.track);
+    // 3) 深刻字槽本体（深棕赭石刻色，清晰凌厉）
+    aCtx.fillStyle = '#3a2410';
+    drawTrackedText(aCtx, l.text, W * 0.5, l.y, l.track);
+
+    // 高度图深凹 V 槽（驱动法线贴图立体浮雕光照）
+    hCtx.fillStyle = '#181818';
+    drawTrackedText(hCtx, l.text, W * 0.5, l.y, l.track);
+    // 刻槽内部更粗糙哑光
+    rCtx.fillStyle = '#f8f8f8';
+    drawTrackedText(rCtx, l.text, W * 0.5, l.y, l.track);
+  }
+
+  // 极其克制的千年风化细裂纹（避开文字核心区）与底部微尘积沙
+  for (let i = 0; i < 6; i++) {
+    let cx = i < 3 ? 40 + rnd() * 220 : W - 40 - rnd() * 220;
+    let cy = 60 + rnd() * (H - 120);
+    let ang = i < 3 ? (rnd() - 0.5) * 1.1 : Math.PI + (rnd() - 0.5) * 1.1;
+    aCtx.strokeStyle = 'rgba(66, 44, 22, 0.42)';
+    aCtx.lineWidth = 2.0;
+    hCtx.strokeStyle = '#303030';
+    hCtx.lineWidth = 3.2;
+    aCtx.beginPath(); hCtx.beginPath();
+    aCtx.moveTo(cx, cy); hCtx.moveTo(cx, cy);
+    for (let s = 0; s < 10; s++) {
+      ang += (rnd() - 0.5) * 0.65;
+      cx += Math.cos(ang) * (14 + rnd() * 20);
+      cy += Math.sin(ang) * (14 + rnd() * 20);
+      aCtx.lineTo(cx, cy); hCtx.lineTo(cx, cy);
+    }
+    aCtx.stroke(); hCtx.stroke();
+  }
+  const dustGrad = aCtx.createLinearGradient(0, H * 0.72, 0, H);
+  dustGrad.addColorStop(0, 'rgba(218, 184, 130, 0)');
+  dustGrad.addColorStop(1, 'rgba(214, 178, 122, 0.36)');
+  aCtx.fillStyle = dustGrad;
+  aCtx.fillRect(0, H * 0.72, W, H * 0.28);
+
+  return {
+    map: makeTexFromCanvas(albC, [1, 1], true, true),
+    normalMap: heightCanvasToNormal(hgtC, 3.2, [1, 1]),
+    roughnessMap: makeTexFromCanvas(rghC, [1, 1], false, true),
+  };
+}
+
+// 4.4 基座侧面古埃及风化砌石与王名圈浅浮雕贴图
+function createPedestalWallMaps() {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d');
+
+  aCtx.fillStyle = '#c49d69';
+  aCtx.fillRect(0, 0, S, S);
+  hCtx.fillStyle = '#c4c4c4';
+  hCtx.fillRect(0, 0, S, S);
+
+  seed(5151);
+  // 砌石块缝
+  const rows = 5;
+  const rowH = S / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rowH;
+    const cols = 3 + (r % 2);
+    const colW = S / cols;
+    const offset = (r % 2) * (colW * 0.45);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * colW + offset;
+      const shade = 0.92 + rnd() * 0.14;
+      aCtx.fillStyle = `rgb(${Math.round(198 * shade)},${Math.round(158 * shade)},${Math.round(108 * shade)})`;
+      aCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+      aCtx.strokeStyle = 'rgba(84, 58, 32, 0.48)';
+      aCtx.lineWidth = 3;
+      aCtx.strokeRect(x, y, colW, rowH);
+      hCtx.strokeStyle = '#404040';
+      hCtx.lineWidth = 5;
+      hCtx.strokeRect(x, y, colW, rowH);
+    }
+  }
+  // 细微砂岩颗粒与横向蚀纹
+  for (let i = 0; i < 2400; i++) {
+    const x = rnd() * S, y = rnd() * S;
+    aCtx.fillStyle = rnd() < 0.5 ? 'rgba(90,62,34,0.14)' : 'rgba(244,220,180,0.12)';
+    aCtx.fillRect(x, y, 2, 2);
+  }
+  // 微弱风化的古埃及王名圈（Cartouche）浅刻装饰
+  const drawCartouche = (cx, cy, w, h) => {
+    for (const [ctx, col, lw] of [[aCtx, 'rgba(88,60,30,0.34)', 4], [hCtx, '#5e5e5e', 6]]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, w * 0.48);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.62, cy + h * 0.5 + 6);
+      ctx.lineTo(cx + w * 0.62, cy + h * 0.5 + 6);
+      ctx.stroke();
+    }
+  };
+  drawCartouche(S * 0.30, S * 0.50, 56, 150);
+  drawCartouche(S * 0.70, S * 0.50, 56, 150);
+
+  return {
+    map: makeTexFromCanvas(albC, [1.5, 1.0], true),
+    normalMap: heightCanvasToNormal(hgtC, 2.8, [1.5, 1.0]),
+  };
+}
+
+const SAND_MAPS = createDesertSandMaps();
+const STONE_MAPS = createSandstoneMaps([2.6, 2.6], false);
+const FRACTURE_MAPS = createSandstoneMaps([3.2, 3.2], true);
+const INSCRIPTION_MAPS = createInscriptionMaps();
+const WALL_MAPS = createPedestalWallMaps();
+
+// 共享哑光 PBR 材质（绝无塑料高光）
+const sandMat = new THREE.MeshStandardMaterial({
+  map: SAND_MAPS.map,
+  normalMap: SAND_MAPS.normalMap,
+  normalScale: new THREE.Vector2(0.95, 0.95),
+  roughnessMap: SAND_MAPS.roughnessMap,
+  roughness: 1.0, // roughnessMap 已精确编码 0.90~0.96
+  metalness: 0.0,
+  vertexColors: true,
+});
+
+const stoneMat = new THREE.MeshStandardMaterial({
+  map: STONE_MAPS.map,
+  normalMap: STONE_MAPS.normalMap,
+  normalScale: new THREE.Vector2(1.05, 1.05),
+  roughnessMap: STONE_MAPS.roughnessMap,
+  roughness: 0.96,
+  metalness: 0.0,
+  vertexColors: true,
+});
+
+const fractureMat = new THREE.MeshStandardMaterial({
+  map: FRACTURE_MAPS.map,
+  normalMap: FRACTURE_MAPS.normalMap,
+  normalScale: new THREE.Vector2(1.35, 1.35),
+  roughnessMap: FRACTURE_MAPS.roughnessMap,
+  roughness: 0.98,
+  metalness: 0.0,
+  vertexColors: true,
+});
+
+const pedWallMat = new THREE.MeshStandardMaterial({
+  map: WALL_MAPS.map,
+  normalMap: WALL_MAPS.normalMap,
+  normalScale: new THREE.Vector2(1.0, 1.0),
+  roughnessMap: STONE_MAPS.roughnessMap,
+  roughness: 0.96,
+  metalness: 0.0,
+  vertexColors: true,
+});
+
+const inscriptionMat = new THREE.MeshStandardMaterial({
+  map: INSCRIPTION_MAPS.map,
+  normalMap: INSCRIPTION_MAPS.normalMap,
+  normalScale: new THREE.Vector2(1.25, 1.25),
+  roughnessMap: INSCRIPTION_MAPS.roughnessMap,
+  roughness: 0.95,
+  metalness: 0.0,
+});
+
+/* =========================================================================
+   5. 构建无边金色沙丘地形（延伸至天际线，与 FogExp2 无缝融合）
+   ========================================================================= */
+(function buildDesertTerrain() {
+  const size = 600;
+  const segs = IS_MOBILE ? 148 : 224;
+  const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+  geo.rotateX(-Math.PI * 0.5);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const cCrest = new THREE.Color(0xefdbb4);
+  const cTrough = new THREE.Color(0xcfa56c);
+  const cDust = new THREE.Color(0xdcc090);
+  const tmpC = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const y = desertH(x, z);
+    pos.setY(i, y);
+
+    const hNorm = sstep(-3.0, 5.2, y);
+    const nTint = smoothFbm(x * 0.032 + 9.4, z * 0.032 - 3.1, 3);
+    tmpC.copy(cTrough).lerp(cCrest, hNorm * 0.72 + nTint * 0.28);
+    // 遗迹近处略带风化砂岩微尘色
+    const ruinProx = 1.0 - sstep(4.0, 20.0, Math.hypot(x - 0.5, z - 0.5));
+    tmpC.lerp(cDust, ruinProx * 0.26);
+    colors[i * 3] = tmpC.r;
+    colors[i * 3 + 1] = tmpC.g;
+    colors[i * 3 + 2] = tmpC.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const desertMesh = new THREE.Mesh(geo, sandMat);
+  desertMesh.receiveShadow = true;
+  scene.add(desertMesh);
+
+  // 极远地平线稀疏风蚀荒漠残丘（薄雾隐约，凸显天地之广袤孤寂）
+  const mesaMat = new THREE.MeshStandardMaterial({
+    color: 0xc8a472,
+    roughness: 0.96,
+    metalness: 0.0,
+  });
+  const mesaSpecs = [
+    { x: -165, z: 145, rx: 46, ry: 15, rz: 26, rot: 0.4 },
+    { x: 185, z: -150, rx: 56, ry: 18, rz: 28, rot: -0.5 },
+    { x: -195, z: -120, rx: 50, ry: 13, rz: 24, rot: 0.9 },
+  ];
+  for (const m of mesaSpecs) {
+    const mg = new THREE.CylinderGeometry(0.55, 1.0, 1.0, 24, 5);
+    const mp = mg.attributes.position;
+    for (let i = 0; i < mp.count; i++) {
+      const px = mp.getX(i), py = mp.getY(i), pz = mp.getZ(i);
+      const ang = Math.atan2(pz, px);
+      const n = 0.85 + 0.30 * smoothNoise(Math.cos(ang) * 2.5 + m.x * 0.1, Math.sin(ang) * 2.5 + py * 3.0);
+      mp.setXYZ(i, px * m.rx * n, (py + 0.5) * m.ry * (0.9 + 0.16 * smoothNoise(px * 3, pz * 3)), pz * m.rz * n);
+    }
+    mg.computeVertexNormals();
+    const mesh = new THREE.Mesh(mg, mesaMat);
+    mesh.position.set(m.x, desertH(m.x, m.z) - 2.2, m.z);
+    mesh.rotation.y = m.rot;
+    scene.add(mesh);
+  }
+})();
+
+/* =========================================================================
+   6. 雕塑几何工具：带风化磨损与顶点环境遮蔽的砂岩构件
+   ========================================================================= */
+function applyStoneWeathering(geo, amp = 0.06, freq = 1.15, darkBottom = true) {
+  const pos = geo.attributes.position;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const hSpan = Math.max(0.001, bb.max.y - bb.min.y);
+  const colors = new Float32Array(pos.count * 3);
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n1 = smoothFbm(x * freq + y * freq * 0.7 + 3.1, z * freq - y * freq * 0.5 + 1.9, 3) - 0.5;
+    const n2 = smoothNoise(x * freq * 3.1 + 7.2, z * freq * 3.1 + y * freq * 2.4) - 0.5;
+    const disp = (n1 * 0.75 + n2 * 0.25) * amp;
+    const len = Math.hypot(x, z) || 1;
+    x += (x / len) * disp;
+    z += (z / len) * disp;
+    y += n2 * amp * 0.35;
+    pos.setXYZ(i, x, y, z);
+
+    const hNorm = clamp((y - bb.min.y) / hSpan, 0, 1);
+    const ao = darkBottom ? lerp(0.84, 1.04, sstep(0.0, 0.45, hNorm)) : 0.96;
+    const patina = 0.92 + (n1 + 0.5) * 0.16;
+    const v = clamp(ao * patina, 0.72, 1.12);
+    colors[i * 3] = v * 1.02;
+    colors[i * 3 + 1] = v * 0.98;
+    colors[i * 3 + 2] = v * 0.92;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 构造带梯形收分（Egyptian Batter）与风化破损边缘的砂岩基座主体
+function buildBatteredBlock(botW, botD, topW, topD, height, segX = 16, segY = 10, segZ = 14, chipAmp = 0.08) {
+  const geo = new THREE.BoxGeometry(1, 1, 1, segX, segY, segZ);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const ux = pos.getX(i); // -0.5..0.5
+    const uy = pos.getY(i); // -0.5..0.5
+    const uz = pos.getZ(i); // -0.5..0.5
+    const t = uy + 0.5; // 0..1
+    const w = lerp(botW, topW, t);
+    const d = lerp(botD, topD, t);
+    let x = ux * w;
+    let y = t * height;
+    let z = uz * d;
+
+    // 边角风化剥蚀（保留正面铭文槽区域完整平整）
+    const edgeFactor = sstep(0.32, 0.5, Math.abs(ux)) + sstep(0.32, 0.5, Math.abs(uz));
+    const isFrontCenter = uz > 0.45 && Math.abs(ux) < 0.38 && t > 0.15 && t < 0.88;
+    const chip = isFrontCenter ? 0.008 : chipAmp * (0.35 + 0.65 * Math.min(1, edgeFactor));
+    const n = smoothFbm(x * 0.85 + 2.1, z * 0.85 + y * 1.1 - 1.4, 3) - 0.5;
+    x += Math.sign(ux) * n * chip;
+    z += Math.sign(uz) * n * chip;
+    y += n * chip * 0.45;
+    pos.setXYZ(i, x, y, z);
+  }
+  return applyStoneWeathering(geo, 0.025, 0.9, true);
+}
+
+/* =========================================================================
+   7. 古埃及风化砂岩基座（Pedestal）+ 高清石刻铭文面板 + 巨石双腿（Trunkless Legs）
+   ========================================================================= */
+const MONUMENT_X = -1.2;
+const MONUMENT_Z = -1.8;
+const MONUMENT_YAW = 0.22; // 微微偏右朝向主镜头，与断首形成史诗对角构图
+const MONUMENT_GROUND = desertH(MONUMENT_X, MONUMENT_Z);
+
+const monumentGroup = new THREE.Group();
+monumentGroup.position.set(MONUMENT_X, MONUMENT_GROUND - 1.05, MONUMENT_Z);
+monumentGroup.rotation.y = MONUMENT_YAW;
+scene.add(monumentGroup);
+
+const PED_TOP_Y = 4.35; // 基座顶面相对 monumentGroup 高度（露出地面约 3.3m）
+
+(function buildPedestal() {
+  // 1) 宽厚底层踏步基盘（深埋入沙坡，彻底杜绝任何悬空）
+  const subPlinth = new THREE.Mesh(
+    buildBatteredBlock(9.2, 7.6, 8.6, 7.0, 1.55, 18, 6, 16, 0.12),
+    pedWallMat
+  );
+  subPlinth.castShadow = true;
+  subPlinth.receiveShadow = true;
+  monumentGroup.add(subPlinth);
+
+  // 2) 基座主碑身（古埃及梯形收分石构）
+  const bodyGeo = buildBatteredBlock(7.8, 6.2, 7.1, 5.5, 2.38, 22, 12, 18, 0.08);
+  const bodyMesh = new THREE.Mesh(bodyGeo, pedWallMat);
+  bodyMesh.position.y = 1.48;
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  monumentGroup.add(bodyMesh);
+
+  // 3) 古埃及经典圆环饰带（Torus Roll）+ 外展凹弧檐口（Cavetto Cornice）
+  const torusGeo = buildBatteredBlock(7.25, 5.65, 7.30, 5.70, 0.20, 18, 4, 14, 0.05);
+  const torusMesh = new THREE.Mesh(torusGeo, stoneMat);
+  torusMesh.position.y = 3.80;
+  torusMesh.castShadow = true;
+  torusMesh.receiveShadow = true;
+  monumentGroup.add(torusMesh);
+
+  const corniceGeo = new THREE.BoxGeometry(1, 1, 1, 24, 8, 20);
+  const cp = corniceGeo.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const ux = cp.getX(i), uy = cp.getY(i), uz = cp.getZ(i);
+    const t = uy + 0.5;
+    // 凹弧外展轮廓（Cavetto flare）
+    const flare = 0.08 + 0.56 * Math.pow(t, 1.85);
+    let x = ux * (7.22 + flare * 2.0);
+    let z = uz * (5.62 + flare * 2.0);
+    let y = t * 0.44;
+    // 右后角一处自然崩缺，凸显千年荒芜感
+    if (ux > 0.26 && uz < -0.22 && t > 0.35) {
+      const broken = sstep(0.26, 0.48, ux) * sstep(-0.22, -0.46, uz);
+      y -= broken * 0.28;
+      x -= broken * 0.25;
+    }
+    const n = (smoothFbm(x * 1.1 + 4.3, z * 1.1 + y * 2.0, 3) - 0.5) * 0.07;
+    cp.setXYZ(i, x + n, y + n * 0.35, z + n);
+  }
+  applyStoneWeathering(corniceGeo, 0.02, 1.2, false);
+  const corniceMesh = new THREE.Mesh(corniceGeo, stoneMat);
+  corniceMesh.position.y = 3.94;
+  corniceMesh.castShadow = true;
+  corniceMesh.receiveShadow = true;
+  monumentGroup.add(corniceMesh);
+
+  // 4) 正面石刻铭文面板（严格顺应基座正面倾角，清晰无遮挡、无 Z-fighting）
+  // 基座正面从 y=1.48, z=+3.10 收分至 y=3.86, z=+2.75，斜率 dz/dy = -0.35 / 2.38 ≈ -0.147 rad
+  const batterTilt = Math.atan2(0.35, 2.38);
+  const plaqueGroup = new THREE.Group();
+  plaqueGroup.position.set(0, 2.66, 2.96);
+  plaqueGroup.rotation.x = -batterTilt;
+
+  // 略微凸出的微雕石框护边
+  const frameBack = new THREE.Mesh(
+    applyStoneWeathering(new THREE.BoxGeometry(5.12, 2.08, 0.16, 12, 6, 2), 0.025, 1.6, false),
+    stoneMat
+  );
+  frameBack.position.z = -0.04;
+  frameBack.castShadow = true;
+  frameBack.receiveShadow = true;
+  plaqueGroup.add(frameBack);
+
+  // 高清铭文石面
+  const plaquePlane = new THREE.Mesh(new THREE.PlaneGeometry(4.86, 1.92), inscriptionMat);
+  plaquePlane.position.z = 0.052;
+  plaquePlane.receiveShadow = true;
+  plaqueGroup.add(plaquePlane);
+  monumentGroup.add(plaqueGroup);
+
+  // 5) 环绕基座底部与沙坡衔接的微倾沙舌（增强半埋自然感）
+  const driftGeo = new THREE.RingGeometry(3.8, 7.6, 36, 4);
+  driftGeo.rotateX(-Math.PI * 0.5);
+  const dp = driftGeo.attributes.position;
+  const dc = new Float32Array(dp.count * 3);
+  for (let i = 0; i < dp.count; i++) {
+    const lx = dp.getX(i), lz = dp.getZ(i);
+    const rad = Math.hypot(lx, lz);
+    const inner = 1.0 - sstep(3.8, 7.4, rad);
+    // 转换到世界坐标采样真实地面，避免任何穿帮或悬浮
+    const cosY = Math.cos(MONUMENT_YAW), sinY = Math.sin(MONUMENT_YAW);
+    const wx = MONUMENT_X + lx * cosY + lz * sinY;
+    const wz = MONUMENT_Z - lx * sinY + lz * cosY;
+    const gY = desertH(wx, wz) - (MONUMENT_GROUND - 1.05);
+    // 后侧与两侧积沙略高，正面铭文前方压低保持铭文完整清晰
+    const frontClear = sstep(0.5, 4.5, lz);
+    const mound = inner * inner * lerp(1.18, 0.22, frontClear) * (0.75 + 0.35 * smoothNoise(lx * 0.45 + 2.0, lz * 0.45 - 1.3));
+    dp.setY(i, gY + mound - 0.04);
+    dc[i * 3] = 0.86; dc[i * 3 + 1] = 0.76; dc[i * 3 + 2] = 0.58;
+  }
+  driftGeo.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+  driftGeo.computeVertexNormals();
+  const driftMesh = new THREE.Mesh(driftGeo, sandMat);
+  driftMesh.receiveShadow = true;
+  monumentGroup.add(driftMesh);
+})();
+
+// 7.2 雕刻雄伟古埃及无躯干巨石双腿（含雕塑级小腿肌理、膝盖、护腿/皇家百褶短裙褶皱与顶部参差断裂面）
+function buildColossalLeg(side, totalHeight, breakTiltAng) {
+  // side: -1 左腿（前迈步），+1 右腿（后承重）
+  const legGroup = new THREE.Group();
+
+  const radialSegs = 56;
+  const heightSegs = 54;
+  const verts = [];
+  const uvs = [];
+  const colors = [];
+  const indices = [];
+
+  // 记录顶部断裂轮廓点，用于精准封口生成粗糙结晶断层面
+  const topRingPts = [];
+
+  function topHeightAt(theta) {
+    const slant = Math.cos(theta - breakTiltAng) * 0.62 + Math.sin(theta * 2.0 + side) * 0.22;
+    const jag = (smoothNoise(Math.cos(theta) * 2.8 + side * 4.1, Math.sin(theta) * 2.8 + 1.7) - 0.5) * 0.72
+              + (smoothNoise(Math.cos(theta) * 6.5 - side * 2.0, Math.sin(theta) * 6.5 + 5.2) - 0.5) * 0.28;
+    return totalHeight + slant + jag;
+  }
+
+  for (let iy = 0; iy <= heightSegs; iy++) {
+    const v = iy / heightSegs; // 0..1
+    for (let ix = 0; ix <= radialSegs; ix++) {
+      const u = ix / radialSegs;
+      const theta = u * Math.PI * 2; // 0 = +Z 前方胫骨, PI = -Z 后方小腿肚
+      const hMax = topHeightAt(theta);
+      const y = v * hMax;
+      // 相对标准腿长归一化，使膝盖与皇家百褶短裙位置在双腿间保持真实解剖比例一致
+      const hRef = y / 9.2;
+
+      // 1) 基础前后与左右半径轮廓（脚踝 -> 强壮小腿 -> 膝节 -> 雄健大腿 -> 皇家百褶短裙下摆）
+      let rx = 0.62;
+      let rz = 0.68;
+      let zShift = 0.0;
+
+      // 脚踝收束 (0.04..0.14)
+      const ankle = Math.exp(-Math.pow((hRef - 0.08) / 0.085, 2));
+      rx -= 0.10 * ankle;
+      rz -= 0.08 * ankle;
+
+      // 小腿腓肠肌隆起 (0.16..0.44)
+      const calf = Math.exp(-Math.pow((hRef - 0.30) / 0.135, 2));
+      rx += 0.18 * calf;
+      rz += 0.21 * calf;
+      zShift -= 0.12 * calf; // 肌肉向后方突出
+
+      // 膝盖骨与膝关节结构 (0.44..0.56)
+      const knee = Math.exp(-Math.pow((hRef - 0.50) / 0.055, 2));
+      rx += 0.09 * knee;
+      rz += 0.11 * knee;
+      zShift += 0.06 * knee;
+
+      // 大腿股四头肌向上渐宽 (0.56..0.78)
+      const thighRamp = sstep(0.50, 0.85, hRef);
+      rx += 0.36 * thighRamp;
+      rz += 0.40 * thighRamp;
+      zShift += 0.05 * thighRamp;
+
+      // 皇家百褶护腿短裙（Shendyt Kilt）下摆台阶与清晰竖向褶皱 (hRef > 0.72)
+      const kiltStep = sstep(0.71, 0.75, hRef);
+      rx += 0.14 * kiltStep;
+      rz += 0.15 * kiltStep;
+
+      // 角度局部解剖起伏：
+      const cF = Math.cos(theta); // +1 正前方, -1 正后方
+      const sS = Math.sin(theta); // 侧向
+
+      // 胫骨前嵴（小腿正面棱线）
+      const shinCrest = Math.pow(Math.max(0, cF), 5.0) * 0.11 * sstep(0.06, 0.18, hRef) * (1.0 - sstep(0.42, 0.52, hRef));
+      // 膝盖髌骨微凸 + 腘窝微凹
+      const patella = Math.pow(Math.max(0, cF), 6.0) * 0.12 * knee;
+      const popliteal = Math.pow(Math.max(0, -cF), 4.0) * -0.09 * knee;
+      // 腓肠肌双头肌肉曲面
+      const gastroc = Math.pow(Math.max(0, -cF), 2.5) * (0.14 + 0.04 * Math.cos(theta * 2.0)) * calf;
+      // 脚踝内外踝骨微凸
+      const malleolus = Math.pow(Math.abs(sS), 5.0) * 0.075 * Math.exp(-Math.pow((hRef - 0.06) / 0.045, 2));
+      // 皇家百褶短裙（Shendyt）密集竖褶 + 正面中央宽饰带
+      const pleats = kiltStep * (0.052 * Math.sin(theta * 22.0) + 0.045 * Math.pow(Math.max(0, cF), 8.0));
+
+      // 砂岩自然风化与裂隙微凹凸
+      const wx = Math.sin(theta) * rx + side * 3.1;
+      const wz = Math.cos(theta) * rz;
+      const weath = (smoothFbm(wx * 1.2 + y * 0.35, wz * 1.2 - y * 0.25, 3) - 0.5) * 0.095;
+      // 顶部断裂边缘略带崩裂凹口
+      const topChip = sstep(0.86, 1.0, v) * (smoothNoise(theta * 4.5 + side, y * 1.4) - 0.5) * 0.16;
+
+      const radMod = 1.0 + (shinCrest + patella + popliteal + gastroc + malleolus + pleats + weath + topChip) / Math.max(0.4, rx);
+      const px = Math.sin(theta) * rx * radMod;
+      const pz = Math.cos(theta) * rz * radMod + zShift;
+
+      verts.push(px, y, pz);
+      uvs.push(u * 2.2, y * 0.34);
+
+      if (iy === heightSegs && ix < radialSegs) {
+        topRingPts.push(V3(px, y, pz));
+      }
+
+      // 顶点环境遮蔽与砂岩微色差（百褶沟槽微暗，迎风面明亮）
+      const aoBot = lerp(0.84, 1.03, sstep(0.0, 0.22, hRef));
+      const kiltShadow = kiltStep * (Math.sin(theta * 22.0) * 0.055);
+      const breakBright = sstep(0.92, 1.0, v) * 0.08;
+      const tone = clamp(aoBot + kiltShadow + breakBright + weath * 0.55, 0.72, 1.14);
+      colors.push(tone * 1.02, tone * 0.98, tone * 0.91);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let iy = 0; iy < heightSegs; iy++) {
+    for (let ix = 0; ix < radialSegs; ix++) {
+      const a = iy * stride + ix;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const legGeo = new THREE.BufferGeometry();
+  legGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  legGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  legGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  legGeo.setIndex(indices);
+  legGeo.computeVertexNormals();
+
+  const legMesh = new THREE.Mesh(legGeo, stoneMat);
+  legMesh.castShadow = true;
+  legMesh.receiveShadow = true;
+  legGroup.add(legMesh);
+
+  // 顶部参差结晶断层封顶（多层同心环向内收敛形成崎岖台阶状岩石断裂面）
+  const capVerts = [];
+  const capUvs = [];
+  const capColors = [];
+  const capIndices = [];
+  const rings = 5;
+  const center = V3();
+  for (const p of topRingPts) center.add(p);
+  center.divideScalar(topRingPts.length);
+  const nPts = topRingPts.length;
+
+  for (let r = 0; r <= rings; r++) {
+    const f = r / rings; // 0 = 外缘, 1 = 中心
+    for (let i = 0; i < nPts; i++) {
+      const ep = topRingPts[i];
+      const px = lerp(ep.x, center.x, f);
+      const pz = lerp(ep.z, center.z, f);
+      // 阶梯状砂岩崩裂凸脊
+      const ridge = Math.sin(f * Math.PI) * (
+        (smoothNoise(px * 2.2 + side * 3.0, pz * 2.2 - 1.5) - 0.45) * 0.62
+        + (smoothNoise(px * 5.2, pz * 5.2) - 0.5) * 0.24
+      );
+      const py = lerp(ep.y, center.y + 0.14, f) + ridge;
+      capVerts.push(px, py, pz);
+      capUvs.push(px * 0.7 + 0.5, pz * 0.7 + 0.5);
+      const c = clamp(0.86 + ridge * 0.35, 0.70, 1.08);
+      capColors.push(c * 1.04, c * 0.98, c * 0.90);
+    }
+  }
+  for (let r = 0; r < rings; r++) {
+    for (let i = 0; i < nPts; i++) {
+      const ni = (i + 1) % nPts;
+      const a = r * nPts + i;
+      const b = r * nPts + ni;
+      const c = (r + 1) * nPts + i;
+      const d = (r + 1) * nPts + ni;
+      capIndices.push(a, b, c, b, d, c);
+    }
+  }
+  const capGeo = new THREE.BufferGeometry();
+  capGeo.setAttribute('position', new THREE.Float32BufferAttribute(capVerts, 3));
+  capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(capUvs, 2));
+  capGeo.setAttribute('color', new THREE.Float32BufferAttribute(capColors, 3));
+  capGeo.setIndex(capIndices);
+  capGeo.computeVertexNormals();
+  const capMesh = new THREE.Mesh(capGeo, fractureMat);
+  capMesh.castShadow = true;
+  capMesh.receiveShadow = true;
+  legGroup.add(capMesh);
+
+  // 雄伟古埃及雕塑石足（含足弓、厚重凉鞋底、凉鞋人字绑带与五根独立风化脚趾）
+  const footGroup = new THREE.Group();
+  // 石质凉鞋厚底板
+  const sandalGeo = buildBatteredBlock(1.52, 2.72, 1.46, 2.60, 0.24, 12, 4, 16, 0.045);
+  const sandalMesh = new THREE.Mesh(sandalGeo, stoneMat);
+  sandalMesh.position.set(0, 0.0, 0.58);
+  sandalMesh.castShadow = true;
+  sandalMesh.receiveShadow = true;
+  footGroup.add(sandalMesh);
+
+  // 足背拱形隆起
+  const instepGeo = new THREE.SphereGeometry(1.0, 22, 16);
+  const ip = instepGeo.attributes.position;
+  for (let i = 0; i < ip.count; i++) {
+    let x = ip.getX(i), y = ip.getY(i), z = ip.getZ(i);
+    if (y < 0) y *= 0.12;
+    x *= 0.66 * (1.0 + 0.12 * sstep(-0.4, 0.6, z));
+    y *= 0.68 * (1.0 - 0.38 * sstep(-0.1, 0.95, z));
+    z *= 1.18;
+    ip.setXYZ(i, x, y, z);
+  }
+  applyStoneWeathering(instepGeo, 0.035, 1.8, true);
+  const instepMesh = new THREE.Mesh(instepGeo, stoneMat);
+  instepMesh.position.set(0, 0.22, 0.42);
+  instepMesh.castShadow = true;
+  instepMesh.receiveShadow = true;
+  footGroup.add(instepMesh);
+
+  // 五根雕刻石脚趾（大趾位于内侧，逐次向小趾递减收弧）
+  for (let t = 0; t < 5; t++) {
+    const inward = -side; // 指向双腿内侧
+    const frac = t / 4; // 0 = 大拇趾, 1 = 小趾
+    const tx = inward * lerp(0.42, -0.44, frac);
+    const tz = 1.54 - frac * 0.22 + Math.sin(frac * Math.PI) * 0.06;
+    const rad = lerp(0.145, 0.095, frac);
+    const len = lerp(0.44, 0.28, frac);
+    const toeGeo = new THREE.CapsuleGeometry(rad, len, 6, 10);
+    toeGeo.rotateX(Math.PI * 0.5);
+    applyStoneWeathering(toeGeo, 0.018, 3.0, false);
+    const toe = new THREE.Mesh(toeGeo, stoneMat);
+    toe.position.set(tx, 0.28 + rad * 0.55, tz);
+    toe.scale.set(1.0, 0.82, 1.0);
+    toe.castShadow = true;
+    toe.receiveShadow = true;
+    footGroup.add(toe);
+  }
+
+  // 雕花凉鞋人字扣带
+  for (const s of [-1, 1]) {
+    const strap = new THREE.Mesh(
+      applyStoneWeathering(new THREE.BoxGeometry(0.11, 0.07, 0.92, 3, 2, 8), 0.01, 4.0, false),
+      stoneMat
+    );
+    strap.position.set(s * 0.34, 0.52, 0.96);
+    strap.rotation.y = -s * 0.34;
+    strap.rotation.x = 0.26;
+    footGroup.add(strap);
+  }
+
+  legGroup.add(footGroup);
+  return legGroup;
+}
+
+(function buildColossusLegsAndPillar() {
+  // 左腿（经典法老迈步姿，微微前迈，于大腿百褶裙处斜向折断）
+  const leftLeg = buildColossalLeg(-1, 8.25, 0.65);
+  leftLeg.position.set(-1.52, PED_TOP_Y - 0.04, 0.62);
+  leftLeg.rotation.y = 0.04;
+  monumentGroup.add(leftLeg);
+
+  // 右腿（后侧承重直立，断口略高，与左腿构成苍凉高低错落剪影）
+  const rightLeg = buildColossalLeg(1, 9.55, -2.15);
+  rightLeg.position.set(1.52, PED_TOP_Y - 0.04, -0.44);
+  rightLeg.rotation.y = -0.05;
+  monumentGroup.add(rightLeg);
+
+  // 古埃及巨像标志性“石雕背柱残段”（支撑双腿后侧并同样在腰臀下方参差折断）
+  const pillarGeo = new THREE.BoxGeometry(2.65, 7.6, 1.05, 14, 24, 6);
+  const pp = pillarGeo.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    let x = pp.getX(i), y = pp.getY(i) + 3.8, z = pp.getZ(i);
+    const hT = y / 7.6;
+    // 顶部对角锯齿状崩裂
+    const maxY = 6.9 + (x * 0.42) + (smoothNoise(x * 2.2 + 1.1, z * 2.2) - 0.5) * 0.95;
+    if (y > maxY) y = maxY;
+    // 向上微收
+    x *= lerp(1.06, 0.88, hT);
+    const chip = (smoothFbm(x * 1.1 + 5.0, y * 0.8 + z * 1.4, 3) - 0.5) * 0.14;
+    pp.setXYZ(i, x + chip, y, z + chip * 0.7);
+  }
+  applyStoneWeathering(pillarGeo, 0.03, 1.1, true);
+  const backPillar = new THREE.Mesh(pillarGeo, stoneMat);
+  backPillar.position.set(0.18, PED_TOP_Y - 0.08, -1.32);
+  backPillar.castShadow = true;
+  backPillar.receiveShadow = true;
+  monumentGroup.add(backPillar);
+
+  // 古埃及巨像迈步左腿后方实心石质承重连片（真实拉美西斯巨像的经典结构细节）
+  const webGeo = buildBatteredBlock(0.76, 1.55, 0.58, 1.10, 4.95, 8, 14, 10, 0.08);
+  const webMesh = new THREE.Mesh(webGeo, stoneMat);
+  webMesh.position.set(-1.38, PED_TOP_Y - 0.04, -0.32);
+  webMesh.castShadow = true;
+  webMesh.receiveShadow = true;
+  monumentGroup.add(webMesh);
+})();
+
+/* =========================================================================
+   8. 半埋沙中的巨大残破石像头颅（Half-Sunk Shattered Visage）
+      包含：法老条纹头巾（Nemes）、残破圣蛇冠（Uraeus）、紧锁眉头（frown）、
+            冷峻撇唇轻蔑神情（wrinkled lip, and sneer of cold command）与崩裂脑颅
+   ========================================================================= */
+const VISAGE_X = 6.35;
+const VISAGE_Z = 5.15;
+const VISAGE_GROUND = desertH(VISAGE_X, VISAGE_Z);
+
+function buildShatteredVisage() {
+  const root = new THREE.Group();
+  // 半埋沙丘之中：自然倾斜倒卧于沙坡
+  root.position.set(VISAGE_X, VISAGE_GROUND + 0.58, VISAGE_Z);
+  root.rotation.order = 'YXZ';
+  root.rotation.y = -0.34; // 面朝镜头与漫步者方向，阳光侧斜雕琢五官
+  root.rotation.x = -0.26; // 微微仰天侧卧
+  root.rotation.z = -0.46; // 戏剧性半倾陷入黄沙
+
+  // 8.1 高精度解剖雕刻巨型法老面部网格（球面参数化精细雕刻五官与冷峻神情）
+  const faceGeo = new THREE.SphereGeometry(1.18, 76, 60);
+  const fp = faceGeo.attributes.position;
+  const fColors = new Float32Array(fp.count * 3);
+
+  const gauss = (x, y, cx, cy, sx, sy) => {
+    const dx = (x - cx) / sx, dy = (y - cy) / sy;
+    return Math.exp(-(dx * dx + dy * dy));
+  };
+
+  for (let i = 0; i < fp.count; i++) {
+    const ox = fp.getX(i), oy = fp.getY(i), oz = fp.getZ(i);
+    const r = Math.hypot(ox, oy, oz) || 1;
+    const nx = ox / r, ny = oy / r, nz = oz / r; // 单位球方向，+Z 为面部正前
+
+    // 雕塑比例塑形：刚毅宽颧古埃及法老头骨
+    let x = ox * 0.90;
+    let y = oy * 1.18;
+    let z = oz * 0.96;
+
+    // 额头略后倾、下颌方正有力
+    if (ny < -0.1) {
+      const jawT = clamp((-ny - 0.1) / 0.72, 0, 1);
+      x *= lerp(1.0, 0.76, jawT * jawT);
+      z *= lerp(1.0, 0.92, jawT);
+    }
+
+    let shadeMod = 1.0;
+
+    // 仅在面部正面半球 (+Z) 精细雕刻神情特征
+    if (nz > 0.12) {
+      const frontMask = sstep(0.12, 0.45, nz);
+      // 投影到面部规范坐标 (fx: -1..1 左右, fy: -1..1 上下)
+      const fx = nx;
+      const fy = ny;
+
+      // 1) 紧锁的威严双眉（frown）：向眉心压低聚拢，伴随眉间深竖纹
+      const browCurveL = 0.245 + 0.08 * Math.exp(-Math.pow((fx + 0.30) / 0.24, 2)) - 0.075 * Math.exp(-Math.pow((fx + 0.07) / 0.11, 2));
+      const browCurveR = 0.245 + 0.08 * Math.exp(-Math.pow((fx - 0.30) / 0.24, 2)) - 0.075 * Math.exp(-Math.pow((fx - 0.07) / 0.11, 2));
+      const browL = gauss(fx, fy, -0.24, browCurveL, 0.22, 0.052);
+      const browR = gauss(fx, fy,  0.24, browCurveR, 0.22, 0.052);
+      const browRidge = (browL + browR) * 0.175;
+      // 眉间“川”字怒皱深沟（glabellar frown furrow）
+      const frownCrease = -0.095 * gauss(fx, fy, 0.0, 0.20, 0.036, 0.105);
+
+      // 2) 深邃眼窝 + 古埃及杏仁石雕眼睑
+      const socketL = -0.155 * gauss(fx, fy, -0.255, 0.115, 0.145, 0.082);
+      const socketR = -0.155 * gauss(fx, fy,  0.255, 0.115, 0.145, 0.082);
+      const eyeBallL = 0.095 * gauss(fx, fy, -0.255, 0.112, 0.092, 0.048);
+      const eyeBallR = 0.095 * gauss(fx, fy,  0.255, 0.112, 0.092, 0.048);
+      // 上下眼睑石雕棱线（古埃及标志性长眼线）
+      const upperLidL = 0.058 * gauss(fx, fy, -0.265, 0.146, 0.125, 0.017);
+      const upperLidR = 0.058 * gauss(fx, fy,  0.265, 0.146, 0.125, 0.017);
+      const lowerLidL = 0.036 * gauss(fx, fy, -0.255, 0.078, 0.105, 0.015);
+      const lowerLidR = 0.036 * gauss(fx, fy,  0.255, 0.078, 0.105, 0.015);
+      const eyeSlit = -0.042 * (gauss(fx, fy, -0.255, 0.112, 0.095, 0.012) + gauss(fx, fy, 0.255, 0.112, 0.095, 0.012));
+
+      // 3) 坚挺颧骨与微陷冷峻面颊
+      const cheekL = 0.105 * gauss(fx, fy, -0.38, -0.04, 0.17, 0.14);
+      const cheekR = 0.105 * gauss(fx, fy,  0.38, -0.04, 0.17, 0.14);
+      const hollowL = -0.068 * gauss(fx, fy, -0.34, -0.26, 0.14, 0.14);
+      const hollowR = -0.068 * gauss(fx, fy,  0.34, -0.26, 0.14, 0.14);
+
+      // 4) 鼻梁与古埃及遗迹标志性的残断鼻尖
+      const noseBridge = 0.23 * gauss(fx, fy, 0.0, 0.01, 0.062, 0.185) * sstep(-0.18, 0.08, fy);
+      const noseFlank = 0.085 * (gauss(fx, fy, -0.082, -0.145, 0.052, 0.046) + gauss(fx, fy, 0.082, -0.145, 0.052, 0.046));
+      // 鼻尖斜向崩断缺口（真实古埃及石像沧桑质感）
+      const noseBreak = -0.145 * gauss(fx, fy, 0.015, -0.14, 0.072, 0.078);
+
+      // 5) 撇嘴冷笑与傲慢命令感（wrinkled lip, and sneer of cold command）
+      // 嘴角不对称：左侧上唇微挑冷蔑，右侧下压冷峻，配合深刻法令皱纹
+      const mouthCurveY = -0.335 + 0.045 * fx - 0.025 * Math.cos(fx * 9.0);
+      const upperLip = 0.118 * gauss(fx, fy, 0.02, mouthCurveY + 0.036, 0.185, 0.034)
+                     + 0.042 * gauss(fx, fy, 0.10, mouthCurveY + 0.054, 0.075, 0.026); // 冷蔑挑唇
+      const lowerLip = 0.105 * gauss(fx, fy, -0.01, mouthCurveY - 0.038, 0.160, 0.036);
+      const mouthPart = -0.082 * gauss(fx, fy, 0.0, mouthCurveY, 0.195, 0.014);
+      // 深刻鼻唇冷笑沟（nasolabial sneer folds）
+      const sneerFoldR = -0.064 * gauss(fx - (fy + 0.20) * 0.48, fy, 0.175, -0.23, 0.030, 0.135);
+      const sneerFoldL = -0.048 * gauss(fx + (fy + 0.20) * 0.44, fy, -0.165, -0.24, 0.032, 0.125);
+
+      // 6) 刚毅方下巴与唇下凹槽
+      const chin = 0.115 * gauss(fx, fy, 0.0, -0.56, 0.165, 0.11);
+      const chinDip = -0.058 * gauss(fx, fy, 0.0, -0.44, 0.13, 0.045);
+
+      // 7) 贯穿右额与右颊的震撼破损裂纹（shattered visage）
+      const crackLineX = 0.21 + (fy - 0.15) * 0.36 + Math.sin(fy * 19.0) * 0.022;
+      const crackDist = Math.abs(fx - crackLineX);
+      const crack = -0.092 * Math.exp(-Math.pow(crackDist / 0.022, 2)) * sstep(-0.48, -0.25, fy);
+
+      const relief = (
+        browRidge + frownCrease +
+        socketL + socketR + eyeBallL + eyeBallR + upperLidL + upperLidR + lowerLidL + lowerLidR + eyeSlit +
+        cheekL + cheekR + hollowL + hollowR +
+        noseBridge + noseFlank + noseBreak +
+        upperLip + lowerLip + mouthPart + sneerFoldR + sneerFoldL +
+        chin + chinDip + crack
+      ) * frontMask;
+
+      z += relief * 1.18;
+
+      // 细微雕刻暗部顶点着色：令眉头深皱、眼眶、冷蔑嘴线与贯穿石裂在任何光线下皆轮廓分明
+      const darkAccent =
+        Math.min(0, frownCrease) * 1.65 +
+        Math.min(0, socketL + socketR) * 0.72 +
+        Math.min(0, eyeSlit) * 1.55 +
+        Math.min(0, mouthPart) * 1.75 +
+        Math.min(0, sneerFoldR + sneerFoldL) * 1.35 +
+        Math.min(0, crack) * 2.15 +
+        Math.min(0, noseBreak) * 0.95;
+      shadeMod = clamp(1.0 + darkAccent, 0.62, 1.08);
+    }
+
+    // 右上额冠部大片崩缺切面（shattered crown fracture）
+    const shearPlane = x * 0.66 + y * 0.72 + z * 0.24;
+    if (shearPlane > 0.92) {
+      const cut = shearPlane - 0.92;
+      const jag = (smoothNoise(x * 4.5 + 2.0, y * 4.5 - z * 3.2) - 0.5) * 0.14;
+      x -= cut * 0.62 + jag * 0.4;
+      y -= cut * 0.68 + jag * 0.4;
+      z -= cut * 0.22;
+      shadeMod *= 0.88;
+    }
+
+    // 整体砂岩风蚀质感
+    const wN = (smoothFbm(x * 2.2 + 1.4, y * 2.2 + z * 1.8, 3) - 0.5) * 0.036;
+    x += nx * wN;
+    y += ny * wN;
+    z += nz * wN;
+
+    fp.setXYZ(i, x, y, z);
+    const vCol = clamp(shadeMod * (0.97 + wN * 1.2), 0.58, 1.08);
+    fColors[i * 3] = vCol * 1.02;
+    fColors[i * 3 + 1] = vCol * 0.97;
+    fColors[i * 3 + 2] = vCol * 0.90;
+  }
+  faceGeo.setAttribute('color', new THREE.BufferAttribute(fColors, 3));
+  faceGeo.computeVertexNormals();
+  const faceMesh = new THREE.Mesh(faceGeo, stoneMat);
+  faceMesh.castShadow = true;
+  faceMesh.receiveShadow = true;
+  root.add(faceMesh);
+
+  // 8.2 古埃及法老皇家条纹头巾（Nemes Headdress）：前额束带 + 宽翼头巾 + 双侧百褶垂襟
+  // 头巾主冠与宽翼（带雕塑水平条纹凹凸）
+  const hoodGeo = new THREE.SphereGeometry(1.36, 60, 40, -Math.PI * 0.18, Math.PI * 1.36, 0.12, Math.PI * 0.74);
+  hoodGeo.rotateY(Math.PI * 0.5);
+  const hp = hoodGeo.attributes.position;
+  const hColors = new Float32Array(hp.count * 3);
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    // 两侧向外翼展形成经典埃及三角法老头巾轮廓
+    const sideFlare = sstep(0.15, 0.85, Math.abs(x) / 1.36) * sstep(0.55, -0.55, y);
+    x *= 1.08 + sideFlare * 0.54;
+    y = y * 1.12 + 0.18;
+    z = z * 0.92 - 0.24;
+    // 法老头巾横向条纹浮雕（Nemes stripes）
+    const stripe = Math.sin(y * 19.5 + Math.abs(x) * 3.2) * 0.038;
+    const radial = Math.hypot(x, z) || 1;
+    x += (x / radial) * stripe;
+    z += (z / radial) * stripe;
+
+    // 右上角同步崩缺，与破损额冠咬合
+    const sp = x * 0.62 + y * 0.70 + z * 0.22;
+    if (sp > 1.08) {
+      const cut = sp - 1.08;
+      const jag = (smoothNoise(x * 4.0, y * 4.0) - 0.5) * 0.15;
+      x -= cut * 0.56 + jag * 0.35;
+      y -= cut * 0.64 + jag * 0.35;
+    }
+
+    const wn = (smoothFbm(x * 1.8 + 4.0, y * 1.8 + z * 1.5, 3) - 0.5) * 0.045;
+    hp.setXYZ(i, x + wn, y + wn * 0.5, z + wn);
+    const sc = clamp(0.92 + stripe * 2.2 + wn * 0.8, 0.72, 1.08);
+    hColors[i * 3] = sc * 1.03;
+    hColors[i * 3 + 1] = sc * 0.96;
+    hColors[i * 3 + 2] = sc * 0.86;
+  }
+  hoodGeo.setAttribute('color', new THREE.BufferAttribute(hColors, 3));
+  hoodGeo.computeVertexNormals();
+  const hoodMesh = new THREE.Mesh(hoodGeo, stoneMat);
+  hoodMesh.castShadow = true;
+  hoodMesh.receiveShadow = true;
+  root.add(hoodMesh);
+
+  // 前额王冠束带（Brow Fillet Band）
+  const bandGeo = new THREE.TorusGeometry(1.04, 0.11, 12, 36, Math.PI * 1.15);
+  bandGeo.rotateX(Math.PI * 0.48);
+  bandGeo.rotateZ(-Math.PI * 0.075);
+  applyStoneWeathering(bandGeo, 0.025, 2.2, false);
+  const bandMesh = new THREE.Mesh(bandGeo, stoneMat);
+  bandMesh.position.set(0, 0.52, 0.08);
+  bandMesh.scale.set(0.95, 1.0, 1.02);
+  bandMesh.castShadow = true;
+  bandMesh.receiveShadow = true;
+  root.add(bandMesh);
+
+  // 额心残断圣蛇冠（Uraeus Cobra Crest）
+  const uraeusCurve = new THREE.CatmullRomCurve3([
+    V3(0.0, 0.52, 1.08),
+    V3(0.0, 0.72, 1.16),
+    V3(0.0, 0.94, 1.08),
+    V3(-0.02, 1.10, 0.94),
+  ]);
+  const uraeusGeo = new THREE.TubeGeometry(uraeusCurve, 14, 0.085, 10, false);
+  applyStoneWeathering(uraeusGeo, 0.015, 4.0, false);
+  const uraeusMesh = new THREE.Mesh(uraeusGeo, stoneMat);
+  uraeusMesh.castShadow = true;
+  root.add(uraeusMesh);
+
+  const cobraHood = new THREE.Mesh(
+    applyStoneWeathering(new THREE.SphereGeometry(0.145, 12, 10), 0.02, 4.0, false),
+    stoneMat
+  );
+  cobraHood.scale.set(1.25, 1.45, 0.52);
+  cobraHood.position.set(0.0, 0.76, 1.15);
+  root.add(cobraHood);
+
+  // 两侧垂落条纹头巾垂襟（Nemes Lappets，一侧较完整、一侧半断埋入沙丘）
+  for (const s of [-1, 1]) {
+    const lapH = s < 0 ? 1.88 : 1.45;
+    const lapGeo = new THREE.BoxGeometry(0.62, lapH, 0.54, 8, 22, 6);
+    const lp = lapGeo.attributes.position;
+    const lc = new Float32Array(lp.count * 3);
+    for (let i = 0; i < lp.count; i++) {
+      let x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i);
+      const t = (y + lapH * 0.5) / lapH; // 0 底 .. 1 顶
+      // 向上略宽、向下微收并向前弯曲披覆胸前
+      x *= lerp(0.84, 1.16, t);
+      z += Math.sin(t * Math.PI) * 0.14;
+      // 清晰水平条纹浮雕
+      const rib = Math.sin(y * 19.0) * 0.032;
+      z += Math.sign(z || 1) * rib;
+      // 断口底部不规则崩裂
+      if (t < 0.12) {
+        y -= (smoothNoise(x * 5.0 + s * 3.0, z * 5.0) - 0.5) * 0.24;
+      }
+      lp.setXYZ(i, x, y, z);
+      const c = clamp(0.90 + rib * 2.5, 0.74, 1.06);
+      lc[i * 3] = c * 1.02; lc[i * 3 + 1] = c * 0.96; lc[i * 3 + 2] = c * 0.87;
+    }
+    lapGeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+    lapGeo.computeVertexNormals();
+    const lappet = new THREE.Mesh(lapGeo, stoneMat);
+    lappet.position.set(s * 1.12, s < 0 ? -0.34 : -0.18, -0.02);
+    lappet.rotation.z = s * 0.12;
+    lappet.rotation.y = -s * 0.24;
+    lappet.castShadow = true;
+    lappet.receiveShadow = true;
+    root.add(lappet);
+  }
+
+  // 残断法老仪式胡须根部（Pharaonic False Beard Stub）
+  const beardStub = new THREE.Mesh(
+    applyStoneWeathering(new THREE.CylinderGeometry(0.15, 0.19, 0.42, 10, 5), 0.03, 3.0, false),
+    fractureMat
+  );
+  beardStub.position.set(0.0, -1.04, 0.66);
+  beardStub.rotation.x = 0.28;
+  beardStub.castShadow = true;
+  root.add(beardStub);
+
+  // 颈部下方残断基石断面（深埋进沙堆内部）
+  const neckGeo = applyStoneWeathering(new THREE.CylinderGeometry(0.95, 1.18, 0.95, 18, 6), 0.12, 1.4, true);
+  const neckMesh = new THREE.Mesh(neckGeo, fractureMat);
+  neckMesh.position.set(0.0, -1.12, -0.18);
+  neckMesh.castShadow = true;
+  neckMesh.receiveShadow = true;
+  root.add(neckMesh);
+
+  scene.add(root);
+
+  // 8.3 散落于断首右侧的崩裂头冠碎石块（强化“shattered visage”叙事感）
+  const shardGeo = applyStoneWeathering(new THREE.DodecahedronGeometry(0.68, 2), 0.14, 1.8, false);
+  shardGeo.scale(1.15, 0.68, 0.85);
+  const crownShard = new THREE.Mesh(shardGeo, fractureMat);
+  const sx = VISAGE_X + 2.05, sz = VISAGE_Z - 0.65;
+  crownShard.position.set(sx, desertH(sx, sz) + 0.12, sz);
+  crownShard.rotation.set(0.35, 0.92, -0.28);
+  crownShard.castShadow = true;
+  crownShard.receiveShadow = true;
+  scene.add(crownShard);
+}
+buildShatteredVisage();
+
+/* =========================================================================
+   9. 散落荒漠的巨像残骸（残手、断肩胸躯干石块、断柱与风化砂岩碎块群）
+      全部依据 desertH(x, z) 自然陷入沙坡，零悬空穿模
+   ========================================================================= */
+(function buildFallenWreckage() {
+  // 9.1 半埋沙中的巨像残手（呼应诗句 "The hand that mocked them"）
+  const handGroup = new THREE.Group();
+  const hx = -6.6, hz = 4.6;
+  handGroup.position.set(hx, desertH(hx, hz) - 0.08, hz);
+  handGroup.rotation.set(0.24, 0.68, -0.32);
+
+  // 宽厚石腕与掌心
+  const palm = new THREE.Mesh(
+    applyStoneWeathering(new THREE.BoxGeometry(1.18, 0.56, 1.24, 10, 6, 10), 0.06, 2.0, true),
+    stoneMat
+  );
+  palm.position.set(0, 0.28, 0);
+  palm.castShadow = true;
+  palm.receiveShadow = true;
+  handGroup.add(palm);
+
+  const wrist = new THREE.Mesh(
+    applyStoneWeathering(new THREE.CylinderGeometry(0.46, 0.54, 0.92, 14, 5), 0.07, 1.8, true),
+    fractureMat
+  );
+  wrist.rotation.x = Math.PI * 0.5;
+  wrist.position.set(0, 0.26, -0.86);
+  wrist.castShadow = true;
+  handGroup.add(wrist);
+
+  // 四指微屈雕塑石指（一指折断，余指紧握空沙）
+  for (let f = 0; f < 4; f++) {
+    const fx = -0.39 + f * 0.26;
+    const isBroken = f === 2;
+    const fLen = isBroken ? 0.34 : 0.62 - Math.abs(f - 1.3) * 0.08;
+    const finger = new THREE.Mesh(
+      applyStoneWeathering(new THREE.CapsuleGeometry(0.115, fLen, 6, 10), 0.02, 3.5, false),
+      stoneMat
+    );
+    finger.rotation.x = Math.PI * 0.42;
+    finger.position.set(fx, 0.26, 0.82);
+    finger.castShadow = true;
+    handGroup.add(finger);
+  }
+  // 拇指
+  const thumb = new THREE.Mesh(
+    applyStoneWeathering(new THREE.CapsuleGeometry(0.125, 0.46, 6, 10), 0.02, 3.5, false),
+    stoneMat
+  );
+  thumb.rotation.set(Math.PI * 0.38, 0.65, 0.35);
+  thumb.position.set(0.64, 0.24, 0.36);
+  thumb.castShadow = true;
+  handGroup.add(thumb);
+  scene.add(handGroup);
+
+  // 9.2 基座左后侧半埋沙中的巨像断躯 / 肩部大块残石（带刻纹胸甲残痕）
+  const torsoGeo = buildBatteredBlock(2.9, 1.9, 2.3, 1.5, 1.85, 14, 10, 10, 0.22);
+  const torso = new THREE.Mesh(torsoGeo, stoneMat);
+  const tx = -6.2, tz = -6.8;
+  torso.position.set(tx, desertH(tx, tz) - 0.58, tz);
+  torso.rotation.set(0.42, 0.85, 0.55);
+  torso.castShadow = true;
+  torso.receiveShadow = true;
+  scene.add(torso);
+
+  // 9.3 几处散落倾倒的大型风化建筑残石与断柱节段
+  const ruins = [
+    { type: 'block', x: 3.4, z: -7.8, sx: 2.3, sy: 1.15, sz: 1.65, ry: 0.52, rx: 0.24, rz: -0.18, sink: 0.44 },
+    { type: 'drum',  x: 11.4, z: -2.4, r: 0.92, h: 1.95, ry: 0.9, rx: 1.38, rz: 0.28, sink: 0.42 },
+    { type: 'block', x: -10.8, z: -1.6, sx: 1.95, sy: 0.95, sz: 1.45, ry: -0.75, rx: -0.16, rz: 0.28, sink: 0.36 },
+    { type: 'block', x: 1.6, z: 9.6, sx: 1.45, sy: 0.68, sz: 1.05, ry: 0.36, rx: 0.14, rz: -0.12, sink: 0.28 },
+    { type: 'drum',  x: -3.2, z: -12.6, r: 0.84, h: 1.65, ry: -0.4, rx: 1.45, rz: -0.22, sink: 0.45 },
+    { type: 'block', x: 10.6, z: 10.8, sx: 1.75, sy: 0.85, sz: 1.30, ry: 1.15, rx: 0.20, rz: 0.22, sink: 0.38 },
+  ];
+  for (const r of ruins) {
+    let geo;
+    if (r.type === 'drum') {
+      geo = applyStoneWeathering(new THREE.CylinderGeometry(r.r * 0.94, r.r, r.h, 18, 6), 0.11, 1.5, true);
+    } else {
+      geo = buildBatteredBlock(r.sx, r.sz, r.sx * 0.90, r.sz * 0.90, r.sy, 10, 6, 8, 0.14);
+    }
+    const mesh = new THREE.Mesh(geo, stoneMat);
+    mesh.position.set(r.x, desertH(r.x, r.z) - r.sink, r.z);
+    mesh.rotation.set(r.rx, r.ry, r.rz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+
+  // 9.4 InstancedMesh 风化砂岩碎块与乱石（环绕基座、断首与残手自然分布，无悬空）
+  seed(7721);
+  const rockGeo = applyStoneWeathering(new THREE.DodecahedronGeometry(0.45, 1), 0.11, 2.6, false);
+  const ROCK_COUNT = IS_MOBILE ? 58 : 88;
+  const rockInst = new THREE.InstancedMesh(rockGeo, stoneMat, ROCK_COUNT);
+  rockInst.castShadow = true;
+  rockInst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  const cTmp = new THREE.Color();
+  let placed = 0;
+  let attempts = 0;
+  while (placed < ROCK_COUNT && attempts < 500) {
+    attempts++;
+    // 围绕遗迹主体与断首聚集分布，同时留出正面铭文视角畅通无阻
+    const cluster = rnd();
+    let x, z;
+    if (cluster < 0.44) {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 4.9 + rnd() * 7.8;
+      x = MONUMENT_X + Math.cos(ang) * rad;
+      z = MONUMENT_Z + Math.sin(ang) * rad;
+    } else if (cluster < 0.74) {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 1.9 + rnd() * 5.2;
+      x = VISAGE_X + Math.cos(ang) * rad;
+      z = VISAGE_Z + Math.sin(ang) * rad;
+    } else {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 10.5 + rnd() * 14.0;
+      x = Math.cos(ang) * rad;
+      z = Math.sin(ang) * rad;
+    }
+    // 避开基座本体内部与铭文正前方狭窄通道
+    if (Math.hypot(x - MONUMENT_X, z - MONUMENT_Z) < 4.55) continue;
+    if (Math.hypot(x - VISAGE_X, z - VISAGE_Z) < 1.85) continue;
+    if (Math.abs(x - 0.1) < 2.3 && z > 1.8 && z < 6.4) continue;
+
+    const sx = 0.45 + Math.pow(rnd(), 1.7) * 2.1;
+    const sy = sx * (0.36 + rnd() * 0.46);
+    const sz = sx * (0.65 + rnd() * 0.62);
+    const gy = desertH(x, z);
+    // 半埋入沙面，保证稳稳陷入沙坡
+    dummy.position.set(x, gy + sy * 0.14 - 0.08, z);
+    dummy.rotation.set((rnd() - 0.5) * 0.9, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.9);
+    dummy.scale.set(sx, sy, sz);
+    dummy.updateMatrix();
+    rockInst.setMatrixAt(placed, dummy.matrix);
+
+    const tone = 0.84 + rnd() * 0.24;
+    cTmp.setRGB(tone * 1.02, tone * 0.96, tone * 0.88);
+    rockInst.setColorAt(placed, cTmp);
+    placed++;
+  }
+  rockInst.count = placed;
+  rockInst.instanceMatrix.needsUpdate = true;
+  if (rockInst.instanceColor) rockInst.instanceColor.needsUpdate = true;
+  scene.add(rockInst);
+})();
+
+/* =========================================================================
+   10. 贴地流动金色细沙粒子流 + 大漠星夜 3D 璀璨星空
+   ========================================================================= */
+// 10.1 极其克制的贴地流动细沙粒子流
+const SAND_PARTICLE_COUNT = IS_MOBILE ? 360 : 620;
+const sandGeo = new THREE.BufferGeometry();
+const sandPos = new Float32Array(SAND_PARTICLE_COUNT * 3);
+const sandMeta = new Float32Array(SAND_PARTICLE_COUNT * 4); // speed, heightOff, phase, size
+seed(8842);
+for (let i = 0; i < SAND_PARTICLE_COUNT; i++) {
+  const x = (rnd() - 0.5) * 86;
+  const z = (rnd() - 0.5) * 86;
+  const hOff = 0.10 + Math.pow(rnd(), 2.2) * 3.8;
+  sandPos[i * 3] = x;
+  sandPos[i * 3 + 1] = desertH(x, z) + hOff;
+  sandPos[i * 3 + 2] = z;
+  sandMeta[i * 4] = 2.6 + rnd() * 3.6;
+  sandMeta[i * 4 + 1] = hOff;
+  sandMeta[i * 4 + 2] = rnd() * Math.PI * 2;
+  sandMeta[i * 4 + 3] = 0.8 + rnd() * 1.4;
+}
+sandGeo.setAttribute('position', new THREE.BufferAttribute(sandPos, 3));
+sandGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(
+  Array.from({ length: SAND_PARTICLE_COUNT }, (_, i) => sandMeta[i * 4 + 3])
+), 1));
+
+const sandPartUniforms = {
+  uColor: { value: new THREE.Color(0xf2d7a4) },
+  uOpacity: { value: 0.34 },
+  uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+};
+const sandPartMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: sandPartUniforms,
+  vertexShader: `
+    attribute float aSize;
+    uniform float uPixelRatio;
+    varying float vFade;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      float dist = max(1.0, -mv.z);
+      gl_PointSize = clamp(aSize * uPixelRatio * (46.0 / dist), 1.4, 7.5);
+      vFade = smoothstep(56.0, 12.0, dist) * smoothstep(1.2, 4.5, dist);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    varying float vFade;
+    void main() {
+      vec2 p = gl_PointCoord - 0.5;
+      float d = length(p);
+      if (d > 0.5) discard;
+      float alpha = smoothstep(0.5, 0.08, d) * uOpacity * vFade;
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `,
+});
+const sandParticles = new THREE.Points(sandGeo, sandPartMat);
+sandParticles.frustumCulled = false;
+scene.add(sandParticles);
+
+// 10.2 大漠星夜 3D 繁星穹顶（切换至大漠星夜时平滑显现并微弱闪烁）
+const STAR_COUNT = IS_MOBILE ? 950 : 1800;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(STAR_COUNT * 3);
+const starCol = new Float32Array(STAR_COUNT * 3);
+const starPhase = new Float32Array(STAR_COUNT);
+const starSize = new Float32Array(STAR_COUNT);
+seed(1818);
+for (let i = 0; i < STAR_COUNT; i++) {
+  const theta = rnd() * Math.PI * 2;
+  const u = Math.pow(rnd(), 0.72); // 偏向高空分布，避开极低地平线
+  const phi = lerp(0.06, Math.PI * 0.49, u);
+  const rad = 460;
+  starPos[i * 3] = Math.cos(phi) * Math.cos(theta) * rad;
+  starPos[i * 3 + 1] = Math.sin(phi) * rad;
+  starPos[i * 3 + 2] = Math.cos(phi) * Math.sin(theta) * rad;
+  const temp = rnd();
+  if (temp < 0.25) { starCol[i * 3] = 0.80; starCol[i * 3 + 1] = 0.89; starCol[i * 3 + 2] = 1.0; }
+  else if (temp < 0.78) { starCol[i * 3] = 0.96; starCol[i * 3 + 1] = 0.97; starCol[i * 3 + 2] = 1.0; }
+  else { starCol[i * 3] = 1.0; starCol[i * 3 + 1] = 0.91; starCol[i * 3 + 2] = 0.78; }
+  starPhase[i] = rnd() * Math.PI * 2;
+  starSize[i] = 1.1 + Math.pow(rnd(), 3.0) * 3.4;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
+starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+
+const starUniforms = {
+  uTime: { value: 0 },
+  uNightMix: { value: 0 },
+  uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+};
+const starMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  fog: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: starUniforms,
+  vertexShader: `
+    attribute vec3 color;
+    attribute float aPhase;
+    attribute float aSize;
+    uniform float uTime, uNightMix, uPixelRatio;
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      vCol = color;
+      float tw = 0.72 + 0.28 * sin(uTime * 1.85 + aPhase * 6.28);
+      vAlpha = tw * smoothstep(0.18, 0.92, uNightMix);
+      gl_PointSize = aSize * uPixelRatio;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      if (vAlpha < 0.01) discard;
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      float core = exp(-d * d * 24.0);
+      gl_FragColor = vec4(vCol, core * vAlpha);
+    }
+  `,
+});
+const starField = new THREE.Points(starGeo, starMat);
+starField.renderOrder = -8;
+scene.add(starField);
+
+/* =========================================================================
+   11. 后处理（ACESFilmicToneMapping + 克制 UnrealBloomPass）与严格视口同步
+   ========================================================================= */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.18, // strength ~0.18，避免沙面反光过曝
+  0.36, // radius
+  0.88  // threshold ~0.88
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+function syncViewport() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+  sandPartUniforms.uPixelRatio.value = pr;
+  starUniforms.uPixelRatio.value = pr;
+}
+syncViewport();
+window.addEventListener('resize', syncViewport);
+window.addEventListener('orientationchange', () => setTimeout(syncViewport, 120));
+
+/* =========================================================================
+   12. 四大平滑镜头预设、双天时氛围切换与 HUD 交互
+   ========================================================================= */
+const CAMERAS = [
+  {
+    name: '大漠全景',
+    pos: V3(12.8, desertH(12.8, 21.8) + 5.8, 21.8),
+    target: V3(0.4, MONUMENT_GROUND + 4.3, -0.4),
+    en: '“Two vast and trunkless legs of stone stand in the desert…”',
+    zh: '两只巨大而无躯干的石腿，矗立在无垠荒漠之中',
+  },
+  {
+    name: '断首特写',
+    pos: V3(3.8, desertH(3.8, 10.6) + 2.15, 10.6),
+    target: V3(VISAGE_X - 0.05, VISAGE_GROUND + 0.88, VISAGE_Z + 0.15),
+    en: '“Half sunk a shattered visage lies, whose frown, and wrinkled lip, and sneer of cold command…”',
+    zh: '半埋沙中是一张破碎的面容，紧锁眉头、撇唇冷笑，尽显冷酷威权',
+  },
+  {
+    name: '铭文基座',
+    pos: V3(1.15, desertH(1.15, 7.6) + 2.42, 7.6),
+    target: V3(MONUMENT_X + 0.65, MONUMENT_GROUND + 2.25, MONUMENT_Z + 2.4),
+    en: '“My name is Ozymandias, King of Kings; Look on my Works, ye Mighty, and despair!”',
+    zh: '吾名奥西曼提斯，万王之王；强者们，瞻仰我的伟业而绝望吧！',
+  },
+  {
+    name: '远眺黄沙',
+    pos: V3(-13.8, desertH(-13.8, -11.5) + 8.4, -11.5),
+    target: V3(12.0, 2.2, 16.5),
+    en: '“Round the decay of that colossal Wreck, boundless and bare the lone and level sands stretch far away.”',
+    zh: '在那庞大废墟的衰败四周，荒凉平坦的黄沙向远方无尽延伸',
+  },
+];
+
+let activeCam = 0;
+let camAnim = null;
+const camBtns = [...document.querySelectorAll('#camBar [data-cam]')];
+const quoteEn = document.querySelector('#quote .en');
+const quoteZh = document.querySelector('#quote .zh');
+
+function goCam(index, instant = false) {
+  const c = CAMERAS[index] || CAMERAS[0];
+  activeCam = index;
+  camBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+  quoteEn.textContent = c.en;
+  quoteZh.textContent = c.zh;
+  syncStanzaActive(index);
+
+  if (instant) {
+    camAnim = null;
+    camera.position.copy(c.pos);
+    controls.target.copy(c.target);
+    controls.update();
+    return;
+  }
+  camAnim = {
+    t: 0,
+    dur: 1.4,
+    p0: camera.position.clone(),
+    t0: controls.target.clone(),
+    p1: c.pos.clone(),
+    t1: c.target.clone(),
+  };
+}
+camBtns.forEach((btn) => btn.addEventListener('click', () => goCam(Number(btn.dataset.cam))));
+controls.addEventListener('start', () => { camAnim = null; });
+
+// 吐司轻提示与纯净视角（H 键）
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure(force) {
+  const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', next);
+  pureBtn.setAttribute('aria-pressed', String(next));
+}
+pureBtn.addEventListener('click', () => togglePure(true));
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+// 双天时氛围配置：「烈日荒漠」（默认）与「大漠星夜」
+const MOOD_DAY = {
+  lightDir: DAY_SUN_DIR.clone(),
+  lightCol: new THREE.Color(0xffe6b8),
+  lightInt: 2.48,
+  hemiSky: new THREE.Color(0xffe9c2),
+  hemiGnd: new THREE.Color(0xc99658),
+  hemiInt: 1.32,
+  fillCol: new THREE.Color(0xd9e6f6),
+  fillInt: 0.74,
+  fillPos: V3(-34, 22, -26),
+  ambCol: new THREE.Color(0xe8d3b2),
+  ambInt: 0.28,
+  fogCol: new THREE.Color(0xdcc094),
+  fogDensity: 0.0044,
+  skyTop: new THREE.Color(0x3a6ea3),
+  skyMid: new THREE.Color(0x9cb4c2),
+  skyHor: new THREE.Color(0xe2c496),
+  skyWarmHor: new THREE.Color(0xf6d8a2),
+  skyGnd: new THREE.Color(0xc59f6c),
+  sandPartCol: new THREE.Color(0xf2d7a4),
+  sandPartOp: 0.34,
+  exposure: 1.04,
+  bloomStr: 0.18,
+  bloomThr: 0.88,
+  envInt: 0.52,
+  nightFill: 0.0,
+};
+
+const MOOD_NIGHT = {
+  lightDir: NIGHT_MOON_DIR.clone(),
+  lightCol: new THREE.Color(0xc6deff),
+  lightInt: 1.82,
+  hemiSky: new THREE.Color(0x6c8cc8),
+  hemiGnd: new THREE.Color(0x454e66),
+  hemiInt: 1.12,
+  fillCol: new THREE.Color(0x90aedc),
+  fillInt: 0.70,
+  fillPos: V3(34, 20, -24),
+  ambCol: new THREE.Color(0x5a7098),
+  ambInt: 0.38,
+  fogCol: new THREE.Color(0x162238),
+  fogDensity: 0.0046,
+  skyTop: new THREE.Color(0x060c1d),
+  skyMid: new THREE.Color(0x111f3d),
+  skyHor: new THREE.Color(0x1e2e4c),
+  skyWarmHor: new THREE.Color(0x2a4068),
+  skyGnd: new THREE.Color(0x141d30),
+  sandPartCol: new THREE.Color(0x9db6d8),
+  sandPartOp: 0.22,
+  exposure: 1.08,
+  bloomStr: 0.23,
+  bloomThr: 0.86,
+  envInt: 0.32,
+  nightFill: 1.45,
+};
+
+let moodTarget = 0;
+let moodMix = 0;
+const _tmpDir = V3();
+const timeBtns = [...document.querySelectorAll('#timeBar [data-time]')];
+
+function applyMood(m) {
+  skyUniforms.uNightMix.value = m;
+  starUniforms.uNightMix.value = m;
+
+  _tmpDir.lerpVectors(MOOD_DAY.lightDir, MOOD_NIGHT.lightDir, m).normalize();
+  sunLight.position.copy(_tmpDir).multiplyScalar(72);
+  sunLight.color.lerpColors(MOOD_DAY.lightCol, MOOD_NIGHT.lightCol, m);
+  sunLight.intensity = lerp(MOOD_DAY.lightInt, MOOD_NIGHT.lightInt, m);
+
+  hemiLight.color.lerpColors(MOOD_DAY.hemiSky, MOOD_NIGHT.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_DAY.hemiGnd, MOOD_NIGHT.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_DAY.hemiInt, MOOD_NIGHT.hemiInt, m);
+
+  fillLight.color.lerpColors(MOOD_DAY.fillCol, MOOD_NIGHT.fillCol, m);
+  fillLight.intensity = lerp(MOOD_DAY.fillInt, MOOD_NIGHT.fillInt, m);
+  fillLight.position.lerpVectors(MOOD_DAY.fillPos, MOOD_NIGHT.fillPos, m);
+
+  ambientLight.color.lerpColors(MOOD_DAY.ambCol, MOOD_NIGHT.ambCol, m);
+  ambientLight.intensity = lerp(MOOD_DAY.ambInt, MOOD_NIGHT.ambInt, m);
+  nightPedestalFill.intensity = lerp(MOOD_DAY.nightFill, MOOD_NIGHT.nightFill, m);
+
+  scene.fog.color.lerpColors(MOOD_DAY.fogCol, MOOD_NIGHT.fogCol, m);
+  scene.fog.density = lerp(MOOD_DAY.fogDensity, MOOD_NIGHT.fogDensity, m);
+
+  skyUniforms.uTop.value.lerpColors(MOOD_DAY.skyTop, MOOD_NIGHT.skyTop, m);
+  skyUniforms.uMid.value.lerpColors(MOOD_DAY.skyMid, MOOD_NIGHT.skyMid, m);
+  skyUniforms.uHorizon.value.lerpColors(MOOD_DAY.skyHor, MOOD_NIGHT.skyHor, m);
+  skyUniforms.uWarmHorizon.value.lerpColors(MOOD_DAY.skyWarmHor, MOOD_NIGHT.skyWarmHor, m);
+  skyUniforms.uGround.value.lerpColors(MOOD_DAY.skyGnd, MOOD_NIGHT.skyGnd, m);
+
+  sandPartUniforms.uColor.value.lerpColors(MOOD_DAY.sandPartCol, MOOD_NIGHT.sandPartCol, m);
+  sandPartUniforms.uOpacity.value = lerp(MOOD_DAY.sandPartOp, MOOD_NIGHT.sandPartOp, m);
+
+  renderer.toneMappingExposure = lerp(MOOD_DAY.exposure, MOOD_NIGHT.exposure, m);
+  bloomPass.strength = lerp(MOOD_DAY.bloomStr, MOOD_NIGHT.bloomStr, m);
+  bloomPass.threshold = lerp(MOOD_DAY.bloomThr, MOOD_NIGHT.bloomThr, m);
+  scene.environmentIntensity = lerp(MOOD_DAY.envInt, MOOD_NIGHT.envInt, m);
+}
+
+function setMood(index, instant = false) {
+  moodTarget = index ? 1 : 0;
+  timeBtns.forEach((b, i) => b.classList.toggle('active', i === moodTarget));
+  if (instant) {
+    moodMix = moodTarget;
+    applyMood(moodMix);
+  } else {
+    showToast(moodTarget === 0 ? '已切换：烈日荒漠 · 灼热苍金' : '已切换：大漠星夜 · 银月苍穹');
+  }
+}
+timeBtns.forEach((btn) => btn.addEventListener('click', () => setMood(Number(btn.dataset.time))));
+applyMood(0);
+
+/* =========================================================================
+   13. 悬浮「双语研习卡片」（完整十四行诗中英对照 + 6 大核心意象词条释义）
+   ========================================================================= */
+const GLOSSARY = {
+  'trunkless-legs': {
+    word: 'trunkless legs',
+    tag: '核心残像 · 无躯石腿',
+    meaning: '失去躯干的巨大双腿（trunk 指身躯，-less 表示“缺失”）。',
+    appreciation: '开篇即以极富冲击力的残缺雕塑画面定调：曾经不可一世的帝国巨像如今只剩两截光秃断腿矗立荒沙，直观揭示权势在时间面前的脆弱。',
+  },
+  'shattered-visage': {
+    word: 'shattered visage',
+    tag: '残破面容 · 权力陨落',
+    meaning: '破碎的容颜、残裂的石像面庞（visage 为雅语，意为面容、脸庞）。',
+    appreciation: '高高在上的帝王头颅如今跌落尘埃、半埋于黄沙且面容崩裂，与高耸的断腿形成触目惊心的视觉坠落，隐喻霸权终究归于尘土。',
+  },
+  'sneer-of-cold-command': {
+    word: 'sneer of cold command',
+    tag: '神态精魂 · 冷酷傲慢',
+    meaning: '冷酷发号施令的轻蔑冷笑（sneer 指讥讽撇嘴，cold command 强调冰冷的绝对威权）。',
+    appreciation: '雪莱以短短数词凝固了暴君的灵魂——肉身与帝国早已湮灭，唯有雕匠精准捕捉的那抹傲慢神情历千年而不朽，反讽地凸显了艺术比强权更为长久。',
+  },
+  pedestal: {
+    word: 'pedestal',
+    tag: '铭文基座 · 历史反讽',
+    meaning: '雕像的基座、台座（源自法语 piédestal / 意大利语 piedistallo）。',
+    appreciation: '基座本是托举丰功伟绩的象征，如今却承载着全诗最犀利的反讽：底座上仍刻着“万王之王”的狂妄宣言，四周却早已空无一物。',
+  },
+  'colossal-wreck': {
+    word: 'colossal Wreck',
+    tag: '矛盾修辞 · 庞大废墟',
+    meaning: '庞大而残破的遗骸、巨型废墟（colossal 极言其宏伟，Wreck 大写强调毁灭残局）。',
+    appreciation: '将“宏伟巨构”与“破败残骸”并置形成强烈反差，高度浓缩了昔日雄图大业与今日断壁残垣之间的沧桑落差。',
+  },
+  'lone-and-level-sands': {
+    word: 'lone and level sands',
+    tag: '尾声意境 · 永恒荒漠',
+    meaning: '荒凉而平坦的无边黄沙（双头韵 lone / level 舒缓苍茫，如风沙低回）。',
+    appreciation: '十四行诗在最辽阔的静默中收束：一切王权、功业与骄傲终被无尽流沙夷平，唯留永恒苍茫的自然天地向远方无限铺展。',
+  },
+};
+
+const STANZA_GROUPS = [
+  {
+    title: 'Lines 1–3 · 荒漠残腿',
+    cam: 0,
+    camLabel: '大漠全景',
+    en: [
+      'I met a traveller from an antique land,',
+      'Who said—“Two vast and <button type="button" class="hl-term" data-term="trunkless-legs">trunkless legs</button> of stone',
+      'Stand in the desert. . . . Near them, on the sand,',
+    ],
+    zh: '我遇见一位来自古国的旅人，他说：“两只巨大而无躯干的石腿矗立在沙漠中……就在不远处的沙地上，',
+  },
+  {
+    title: 'Lines 4–8 · 半埋断首',
+    cam: 1,
+    camLabel: '断首特写',
+    en: [
+      'Half sunk a <button type="button" class="hl-term" data-term="shattered-visage">shattered visage</button> lies, whose frown,',
+      'And wrinkled lip, and <button type="button" class="hl-term" data-term="sneer-of-cold-command">sneer of cold command</button>,',
+      'Tell that its sculptor well those passions read',
+      'Which yet survive, stamped on these lifeless things,',
+      'The hand that mocked them, and the heart that fed;',
+    ],
+    zh: '半埋着一张破碎的面容：紧锁的眉头、撇起的唇角与冷酷威权的轻蔑神色，显出雕匠曾洞悉那些激情——它们至今仍镌刻在冰冷顽石之上，比嘲弄它们的手、滋养它们的心更为长存；',
+  },
+  {
+    title: 'Lines 9–11 · 铭文基座',
+    cam: 2,
+    camLabel: '铭文基座',
+    en: [
+      'And on the <button type="button" class="hl-term" data-term="pedestal">pedestal</button>, these words appear:',
+      'My name is Ozymandias, King of Kings;',
+      'Look on my Works, ye Mighty, and despair!',
+    ],
+    zh: '而在基座之上，赫然刻着这些文字：吾名奥西曼提斯，万王之王；强者们，瞻仰我的伟业而绝望吧！',
+  },
+  {
+    title: 'Lines 12–14 · 无垠黄沙',
+    cam: 3,
+    camLabel: '远眺黄沙',
+    en: [
+      'Nothing beside remains. Round the decay',
+      'Of that <button type="button" class="hl-term" data-term="colossal-wreck">colossal Wreck</button>, boundless and bare',
+      'The <button type="button" class="hl-term" data-term="lone-and-level-sands">lone and level sands</button> stretch far away.”',
+    ],
+    zh: '除此之外，一切皆已化为乌有。在那庞大废墟的衰败四周，茫茫无际、空旷荒凉而平坦的黄沙，向远方无尽延伸。”',
+  },
+];
+
+const studyCard = document.getElementById('study-card');
+const studyBody = document.getElementById('study-body');
+const termPopover = document.getElementById('term-popover');
+const studyBtn = document.getElementById('studyBtn');
+const studyCloseBtn = document.getElementById('studyCloseBtn');
+
+function toggleStudy(force) {
+  const nextOpen = typeof force === 'boolean' ? force : studyCard.classList.contains('is-collapsed');
+  studyCard.classList.toggle('is-collapsed', !nextOpen);
+  studyBtn.classList.toggle('on', nextOpen);
+  studyBtn.setAttribute('aria-pressed', String(nextOpen));
+}
+studyBtn.addEventListener('click', () => toggleStudy());
+studyCloseBtn.addEventListener('click', () => toggleStudy(false));
+
+let selectedTermEl = null;
+function openTerm(key, btnEl = null) {
+  const info = GLOSSARY[key];
+  if (!info) return;
+  if (selectedTermEl) selectedTermEl.classList.remove('is-selected');
+  selectedTermEl = btnEl || studyBody.querySelector(`.hl-term[data-term="${key}"]`);
+  if (selectedTermEl) selectedTermEl.classList.add('is-selected');
+
+  termPopover.hidden = false;
+  termPopover.innerHTML = `
+    <div class="pop-head">
+      <div><span class="pop-word">${info.word}</span><span class="pop-tag">${info.tag}</span></div>
+      <button type="button" class="pop-close" aria-label="关闭释义">×</button>
+    </div>
+    <div class="pop-body">
+      <div class="row"><b>中文释义：</b>${info.meaning}</div>
+      <div class="row"><b>意象赏析：</b>${info.appreciation}</div>
+    </div>
+  `;
+  termPopover.querySelector('.pop-close')?.addEventListener('click', () => {
+    termPopover.hidden = true;
+    if (selectedTermEl) selectedTermEl.classList.remove('is-selected');
+    selectedTermEl = null;
+  });
+}
+
+function renderStudyCard() {
+  studyBody.innerHTML = STANZA_GROUPS.map((st) => `
+    <section class="stanza-block${st.cam === activeCam ? ' is-active' : ''}" data-cam="${st.cam}">
+      <div class="stanza-head">
+        <span class="stanza-label">${st.title}</span>
+        <button type="button" class="stanza-cam-btn" data-cam="${st.cam}">${st.camLabel}</button>
+      </div>
+      <div class="poem-en">${st.en.map((l) => `<span class="line">${l}</span>`).join('')}</div>
+      <div class="poem-zh">${st.zh}</div>
+    </section>
+  `).join('');
+
+  studyBody.querySelectorAll('.stanza-block').forEach((sec) => {
+    sec.addEventListener('click', (e) => {
+      const termBtn = e.target.closest('.hl-term');
+      if (termBtn) {
+        e.stopPropagation();
+        openTerm(termBtn.dataset.term, termBtn);
+        return;
+      }
+      goCam(Number(sec.dataset.cam));
+    });
+  });
+}
+
+function syncStanzaActive(camIdx) {
+  studyBody.querySelectorAll('.stanza-block').forEach((sec) => {
+    sec.classList.toggle('is-active', Number(sec.dataset.cam) === camIdx);
+  });
+}
+
+renderStudyCard();
+if (IS_MOBILE) toggleStudy(false);
+
+/* =========================================================================
+   14. Web Audio 荒漠风声合成（M 键切换）
+       低沉辽阔荒漠呼啸风声 + 细沙拂过石面的极轻沙沙声
+   ========================================================================= */
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
+let audioCtx = null;
+let masterGain = null;
+let audioOn = false;
+
+function createDesertNoiseBuffer(ctx, durationSec = 6) {
+  const len = Math.floor(ctx.sampleRate * durationSec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.996 * b0 + w * 0.030;
+    b1 = 0.982 * b1 + w * 0.034;
+    b2 = 0.935 * b2 + w * 0.052;
+    d[i] = (b0 + b1 + b2 + w * 0.018) * 1.35;
+  }
+  return buf;
+}
+
+function initDesertAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const noiseBuf = createDesertNoiseBuffer(audioCtx, 6);
+
+  // 1) 低沉辽阔的荒漠底风（低通 + 缓慢呼啸起伏）
+  const lowWind = audioCtx.createBufferSource();
+  lowWind.buffer = noiseBuf;
+  lowWind.loop = true;
+  const lowLP = audioCtx.createBiquadFilter();
+  lowLP.type = 'lowpass';
+  lowLP.frequency.value = 210;
+  lowLP.Q.value = 0.85;
+  const lowGain = audioCtx.createGain();
+  lowGain.gain.value = 0.34;
+  lowWind.connect(lowLP);
+  lowLP.connect(lowGain);
+  lowGain.connect(masterGain);
+  lowWind.start();
+
+  // 2) 掠过巨石断腿的空旷风啸（高 Q 带通 + 缓慢 LFO 扫频）
+  const howlSrc = audioCtx.createBufferSource();
+  howlSrc.buffer = noiseBuf;
+  howlSrc.loop = true;
+  const howlBP = audioCtx.createBiquadFilter();
+  howlBP.type = 'bandpass';
+  howlBP.frequency.value = 340;
+  howlBP.Q.value = 4.2;
+  const howlGain = audioCtx.createGain();
+  howlGain.gain.value = 0.14;
+
+  const howlLfo = audioCtx.createOscillator();
+  howlLfo.frequency.value = 0.085;
+  const howlDepth = audioCtx.createGain();
+  howlDepth.gain.value = 145;
+  howlLfo.connect(howlDepth);
+  howlDepth.connect(howlBP.frequency);
+
+  const gustLfo = audioCtx.createOscillator();
+  gustLfo.frequency.value = 0.062;
+  const gustDepth = audioCtx.createGain();
+  gustDepth.gain.value = 0.075;
+  gustLfo.connect(gustDepth);
+  gustDepth.connect(howlGain.gain);
+
+  howlSrc.connect(howlBP);
+  howlBP.connect(howlGain);
+  howlGain.connect(masterGain);
+  howlSrc.start();
+  howlLfo.start();
+  gustLfo.start();
+
+  // 3) 细沙轻拂石面的极轻沙沙声（高通轻擦声 + 阵风振幅调制）
+  const sandSrc = audioCtx.createBufferSource();
+  sandSrc.buffer = noiseBuf;
+  sandSrc.loop = true;
+  const sandHP = audioCtx.createBiquadFilter();
+  sandHP.type = 'bandpass';
+  sandHP.frequency.value = 3400;
+  sandHP.Q.value = 0.9;
+  const sandGain = audioCtx.createGain();
+  sandGain.gain.value = 0.042;
+
+  const sandLfo = audioCtx.createOscillator();
+  sandLfo.frequency.value = 0.14;
+  const sandLfoGain = audioCtx.createGain();
+  sandLfoGain.gain.value = 0.024;
+  sandLfo.connect(sandLfoGain);
+  sandLfoGain.connect(sandGain.gain);
+
+  sandSrc.connect(sandHP);
+  sandHP.connect(sandGain);
+  sandGain.connect(masterGain);
+  sandSrc.start();
+  sandLfo.start();
+}
+
+function toggleAudio(force) {
+  const next = typeof force === 'boolean' ? force : !audioOn;
+  if (next) {
+    initDesertAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = true;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0.76, now, 0.38);
+    showToast('荒漠风沙声景已开启（M 键静音）');
+  } else {
+    audioOn = false;
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.24);
+    }
+    showToast('声景已静音');
+  }
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  if (audioLabel) audioLabel.textContent = audioOn ? '声景开启' : '声音开关';
+}
+audioBtn.addEventListener('click', () => toggleAudio());
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+});
+
+goCam(0, true);
+
+// 暴露自检与调试接口
+window.__OZYMANDIAS = {
+  goCam,
+  setMood,
+  togglePure,
+  toggleStudy,
+  toggleAudio,
+  openTerm,
+  get activeCam() { return activeCam; },
+  get moodTarget() { return moodTarget; },
+  get audioOn() { return audioOn; },
+  cameras: CAMERAS.map((c) => c.name),
+  desertH,
+  camera,
+  controls,
+};
+
+/* =========================================================================
+   15. 动画主循环与贴地相机防穿模
+   ========================================================================= */
+const clock = new THREE.Clock();
+let firstFrame = true;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  skyUniforms.uTime.value = t;
+  starUniforms.uTime.value = t;
+
+  // 贴地细沙缓缓沿东北-西南风向横掠沙丘与石基
+  const sAttr = sandGeo.attributes.position;
+  const sArr = sAttr.array;
+  for (let i = 0; i < SAND_PARTICLE_COUNT; i++) {
+    const spd = sandMeta[i * 4];
+    const hOff = sandMeta[i * 4 + 1];
+    const ph = sandMeta[i * 4 + 2];
+    let x = sArr[i * 3] + spd * 0.84 * dt;
+    let z = sArr[i * 3 + 2] + spd * 0.32 * dt + Math.sin(t * 0.7 + ph) * 0.25 * dt;
+    if (x > 43) x -= 86;
+    if (z > 43) z -= 86;
+    if (z < -43) z += 86;
+    const gy = desertH(x, z);
+    sArr[i * 3] = x;
+    sArr[i * 3 + 1] = gy + hOff + Math.sin(t * 1.4 + ph) * 0.14;
+    sArr[i * 3 + 2] = z;
+  }
+  sAttr.needsUpdate = true;
+
+  // 双天时氛围平滑过渡
+  if (Math.abs(moodMix - moodTarget) > 0.0005) {
+    moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.4);
+    applyMood(moodMix);
+  }
+
+  // 平滑镜头切换插值
+  if (camAnim) {
+    camAnim.t += dt;
+    const p = clamp(camAnim.t / camAnim.dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, ease);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  controls.update();
+
+  // 防止 OrbitControls 拖拽时相机穿入沙丘下方
+  const cx = camera.position.x, cz = camera.position.z;
+  const minGround = Math.max(
+    desertH(cx, cz),
+    desertH(cx + 0.6, cz),
+    desertH(cx - 0.6, cz),
+    desertH(cx, cz + 0.6),
+    desertH(cx, cz - 0.6)
+  );
+  if (camera.position.y < minGround + 0.65) {
+    camera.position.y = minGround + 0.65;
+    camera.lookAt(controls.target);
+  }
+
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.add('done');
+  }
+}
+
+animate();
+setTimeout(() => {
+  const loader = document.getElementById('loader');
+  if (loader) loader.classList.add('done');
+}, 2200);
+</script>
+</body>
+</html>

@@ -1268,7 +1268,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 28 境</span>
+          <span id="badge-count-text">已收录 32 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1871,6 +1871,74 @@
           href: "works/daffodils.html",
           ready: true,
           artwork: "daffodils"
+        },
+        {
+          id: "stopping_by_woods",
+          hallNo: "第贰拾玖境",
+          seal: "雪",
+          title: "雪夜林边小驻",
+          author: "Robert Frost",
+          dynasty: "美国 · 现代抒情诗",
+          genre: "现代抒情诗",
+          category: "world",
+          lang: "en",
+          verse: "The woods are lovely, dark and deep",
+          desc: "Stopping by Woods on a Snowy Evening · 新英格兰深冬雪夜、冷杉密林、冰封湖面、雪橇黑马暖黄提灯与双语研习之境",
+          tags: ["林边全景", "马车提灯", "冰封湖面", "幽深雪林"],
+          href: "works/stopping-by-woods.html",
+          ready: true,
+          artwork: "stopping_by_woods"
+        },
+        {
+          id: "dover_beach",
+          hallNo: "第叁拾境",
+          seal: "潮",
+          title: "多佛海滩",
+          author: "Matthew Arnold",
+          dynasty: "英国 · 维多利亚抒情诗",
+          genre: "维多利亚抒情诗",
+          category: "world",
+          lang: "en",
+          verse: "The sea is calm tonight. The tide is full",
+          desc: "Dover Beach · 英格兰多佛白垩悬崖、月光海峡、湿润鹅卵石滩、远岸微光与双语研习之境",
+          tags: ["海湾全景", "白垩悬崖", "卵石潮涌", "远岸灯火"],
+          href: "works/dover-beach.html",
+          ready: true,
+          artwork: "dover_beach"
+        },
+        {
+          id: "the_road_not_taken",
+          hallNo: "第叁拾壹境",
+          seal: "路",
+          title: "未选择的路",
+          author: "Robert Frost",
+          dynasty: "美国 · 现代哲理诗",
+          genre: "现代哲理诗",
+          category: "world",
+          lang: "en",
+          verse: "Two roads diverged in a yellow wood",
+          desc: "The Road Not Taken · 新英格兰金秋黄林分岔小径、未踏黑落叶幽径、丁达尔斜阳与中英双语研习之境",
+          tags: ["岔路全景", "幽径探微", "林荫仰望", "暮林远眺"],
+          href: "works/the-road-not-taken.html",
+          ready: true,
+          artwork: "the_road_not_taken"
+        },
+        {
+          id: "ozymandias",
+          hallNo: "第叁拾贰境",
+          seal: "霸",
+          title: "Ozymandias",
+          author: "Percy Bysshe Shelley",
+          dynasty: "英国 · 浪漫主义十四行诗",
+          genre: "浪漫主义十四行诗",
+          category: "world",
+          lang: "en",
+          verse: "Look on my Works, ye Mighty, and despair!",
+          desc: "昔日霸主 · 无垠金色沙丘、无躯巨石双腿、半埋法老断首、石刻铭文基座与双天时双语研习之境",
+          tags: ["大漠全景", "断首特写", "铭文基座", "远眺黄沙"],
+          href: "works/ozymandias.html",
+          ready: true,
+          artwork: "ozymandias"
         }
       ];
 
@@ -3207,6 +3275,259 @@
                 "</g>" +
                 /* 高空盘旋飞鸟剪影 */
                 '<path d="M236 56 Q242 51 248 56 Q254 51 260 56 M268 44 Q273 40 278 44 Q283 40 288 44" fill="none" stroke="#243546" stroke-width="1.3" stroke-opacity="0.72"/>' +
+              "</svg>"
+            );
+
+          case "stopping_by_woods":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0b1528"/>' +
+                    '<stop offset="52%" stop-color="#192e4b"/>' +
+                    '<stop offset="100%" stop-color="#2d4d70"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="lan-' + uid + '" cx="50%" cy="68%" r="36%">' +
+                    '<stop offset="0%" stop-color="#ffd58c" stop-opacity="0.88"/>' +
+                    '<stop offset="32%" stop-color="#f2953a" stop-opacity="0.42"/>' +
+                    '<stop offset="72%" stop-color="#b85b22" stop-opacity="0.12"/>' +
+                    '<stop offset="100%" stop-color="#192e4b" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="ice-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#27476b"/>' +
+                    '<stop offset="55%" stop-color="#1a3452"/>' +
+                    '<stop offset="100%" stop-color="#102136"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="snow-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#9cb5d0"/>' +
+                    '<stop offset="50%" stop-color="#c6d8ec"/>' +
+                    '<stop offset="100%" stop-color="#7c98b8"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                /* 冬夜微星与冷月微光 */
+                '<g fill="#e6f2ff">' +
+                  '<circle cx="64" cy="28" r="1.2" opacity="0.85"/><circle cx="118" cy="44" r="0.9" opacity="0.72"/>' +
+                  '<circle cx="186" cy="24" r="1.3" opacity="0.88"/><circle cx="256" cy="36" r="1.0" opacity="0.76"/>' +
+                  '<circle cx="318" cy="22" r="1.2" opacity="0.84"/><circle cx="422" cy="34" r="1.1" opacity="0.80"/>' +
+                  '<circle cx="378" cy="46" r="14" fill="#9bc2e8" opacity="0.18"/>' +
+                  '<circle cx="378" cy="46" r="5" fill="#e6f3ff" opacity="0.65"/>' +
+                "</g>" +
+                /* 远方雪林山脊 */
+                '<path d="M0 116 Q96 86 196 108 T392 98 T480 112 L480 140 L0 140 Z" fill="#203854" opacity="0.82"/>' +
+                /* 右侧冰封湖面与裂纹微光 */
+                '<path d="M276 128 L480 128 L480 220 L254 220 Z" fill="url(#ice-' + uid + ')"/>' +
+                '<g stroke="#7db0dc" stroke-width="0.9" opacity="0.45" fill="none">' +
+                  '<path d="M312 152 L348 164 L394 158 M348 164 L366 184 L424 192"/>' +
+                  '<path d="M352 138 L408 144 M374 170 L446 172"/>' +
+                "</g>" +
+                '<line x1="358" y1="138" x2="402" y2="138" stroke="#c8e2ff" stroke-width="1.4" opacity="0.48"/>' +
+                '<line x1="344" y1="149" x2="394" y2="149" stroke="#c8e2ff" stroke-width="1.1" opacity="0.34"/>' +
+                /* 左侧积雪丘陵与林间雪径 */
+                '<path d="M0 118 Q138 122 288 134 Q266 176 286 220 L0 220 Z" fill="url(#snow-' + uid + ')"/>' +
+                '<path d="M188 128 Q226 164 196 220 M216 129 Q254 166 232 220" fill="none" stroke="#6985a6" stroke-width="2.2" opacity="0.55"/>' +
+                /* 左侧幽深深绿冷杉树林与厚重树顶积雪 */
+                '<g fill="#122826">' +
+                  '<path d="M44 46 L18 118 L70 118 Z M44 74 L12 146 L76 146 Z"/>' +
+                  '<path d="M96 34 L66 112 L126 112 Z M96 68 L58 152 L134 152 Z"/>' +
+                  '<path d="M150 56 L124 124 L176 124 Z M150 84 L118 154 L182 154 Z"/>' +
+                "</g>" +
+                '<g fill="#d6e6f6" opacity="0.84">' +
+                  '<path d="M44 46 L30 78 Q44 82 58 78 Z M44 74 L24 106 Q44 112 64 106 Z"/>' +
+                  '<path d="M96 34 L80 70 Q96 76 112 70 Z M96 68 L74 108 Q96 114 118 108 Z"/>' +
+                  '<path d="M150 56 L136 86 Q150 90 164 86 Z"/>' +
+                "</g>" +
+                /* 马车提灯暖橘色光晕（冷暖对撞核心） */
+                '<rect width="480" height="220" fill="url(#lan-' + uid + ')"/>' +
+                /* 雪橇马车、黑马剪影与暖黄煤油提灯 */
+                '<g fill="#1b1c24">' +
+                  '<path d="M186 166 Q204 166 224 164 L236 154 L232 140 Q210 132 190 144 Z"/>' +
+                  '<path d="M182 174 L238 174 Q248 174 252 162" fill="none" stroke="#3c281c" stroke-width="2.4" stroke-linecap="round"/>' +
+                  '<ellipse cx="268" cy="156" rx="14" ry="8"/>' +
+                  '<path d="M278 152 L286 138 L294 142 L288 152 Z"/>' +
+                  '<line x1="258" y1="162" x2="256" y2="176" stroke="#1b1c24" stroke-width="2.5"/>' +
+                  '<line x1="276" y1="162" x2="278" y2="176" stroke="#1b1c24" stroke-width="2.5"/>' +
+                "</g>" +
+                '<circle cx="240" cy="148" r="4.2" fill="#ffdf94"/>' +
+                '<circle cx="240" cy="148" r="10" fill="#ff9f40" opacity="0.38"/>' +
+                /* 轻柔飘落的鹅毛雪片 */
+                '<g fill="#ffffff" opacity="0.72">' +
+                  '<circle cx="72" cy="138" r="1.6"/><circle cx="136" cy="96" r="1.4"/><circle cx="212" cy="78" r="1.8"/>' +
+                  '<circle cx="288" cy="92" r="1.5"/><circle cx="342" cy="112" r="1.7"/><circle cx="418" cy="84" r="1.4"/>' +
+                  '<circle cx="164" cy="172" r="1.6"/><circle cx="312" cy="186" r="1.5"/><circle cx="446" cy="142" r="1.6"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "dover_beach":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0c1729"/>' +
+                    '<stop offset="52%" stop-color="#1b2e47"/>' +
+                    '<stop offset="100%" stop-color="#2c425c"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="72%" cy="26%" r="34%">' +
+                    '<stop offset="0%" stop-color="#f2f8ff" stop-opacity="0.88"/>' +
+                    '<stop offset="28%" stop-color="#b4d2f2" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#1b2e47" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="sea-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#1b3048"/>' +
+                    '<stop offset="60%" stop-color="#122337"/>' +
+                    '<stop offset="100%" stop-color="#0c1828"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="chalk-' + uid + '" x1="0" y1="0" x2="1" y2="0.4">' +
+                    '<stop offset="0%" stop-color="#9caab8"/>' +
+                    '<stop offset="58%" stop-color="#cfd8e0"/>' +
+                    '<stop offset="100%" stop-color="#e4ebf0"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                /* 银白满月与月海纹理 */
+                '<circle cx="346" cy="56" r="18" fill="#eef6ff" opacity="0.95"/>' +
+                '<circle cx="341" cy="52" r="5" fill="#bccce0" opacity="0.42"/>' +
+                '<circle cx="352" cy="60" r="4" fill="#bccce0" opacity="0.36"/>' +
+                /* 远岸朦胧法国海岸剪影与微弱暖黄灯火 */
+                '<path d="M262 126 Q336 117 418 122 L480 124 L480 132 L250 132 Z" fill="#172436" opacity="0.72"/>' +
+                '<circle cx="386" cy="121" r="6.5" fill="#f5c16c" opacity="0.28"/>' +
+                '<circle cx="386" cy="121" r="2.1" fill="#ffe7b0" opacity="0.92"/>' +
+                /* 月光英吉利海峡与银白碎银波光带 */
+                '<rect x="116" y="126" width="364" height="94" fill="url(#sea-' + uid + ')"/>' +
+                '<g stroke="#dcecff" stroke-linecap="round" opacity="0.76">' +
+                  '<line x1="312" y1="134" x2="378" y2="134" stroke-width="1.8"/>' +
+                  '<line x1="298" y1="143" x2="386" y2="143" stroke-width="1.5"/>' +
+                  '<line x1="308" y1="154" x2="372" y2="154" stroke-width="1.3"/>' +
+                  '<line x1="292" y1="166" x2="384" y2="166" stroke-width="1.2"/>' +
+                  '<line x1="274" y1="180" x2="364" y2="180" stroke-width="1.1" opacity="0.58"/>' +
+                "</g>" +
+                /* 左侧层理分明的英格兰白垩悬崖 */
+                '<path d="M0 54 Q66 56 124 72 L152 134 L126 154 L0 162 Z" fill="url(#chalk-' + uid + ')"/>' +
+                '<path d="M0 54 Q66 56 124 72 Q90 66 0 64 Z" fill="#2e4237" opacity="0.88"/>' +
+                '<g stroke="#6c7e90" stroke-width="1.1" opacity="0.45">' +
+                  '<line x1="8" y1="86" x2="128" y2="90"/>' +
+                  '<line x1="12" y1="108" x2="138" y2="112"/>' +
+                  '<line x1="6" y1="128" x2="146" y2="132"/>' +
+                "</g>" +
+                /* 湿润鹅卵石滩与半透明白沫涌浪 */
+                '<path d="M0 156 L146 146 Q184 176 238 220 L0 220 Z" fill="#2c3846"/>' +
+                '<path d="M144 148 Q186 178 242 220" fill="none" stroke="#d4e6f8" stroke-width="2.4" stroke-opacity="0.72"/>' +
+                '<g fill="#4d5d6e" opacity="0.78">' +
+                  '<ellipse cx="52" cy="186" rx="9" ry="4"/><ellipse cx="86" cy="196" rx="11" ry="5"/><ellipse cx="128" cy="182" rx="8" ry="3.5"/>' +
+                  '<ellipse cx="152" cy="202" rx="10" ry="4.5"/><ellipse cx="104" cy="208" rx="9" ry="4"/>' +
+                "</g>" +
+                /* 前景露台维多利亚暖黄风灯微光 */
+                '<circle cx="38" cy="176" r="14" fill="#ffb860" opacity="0.22"/>' +
+                '<circle cx="38" cy="176" r="3.4" fill="#ffe4a8" opacity="0.95"/>' +
+              "</svg>"
+            );
+
+          case "the_road_not_taken":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#4e6e88"/>' +
+                    '<stop offset="46%" stop-color="#b58d58"/>' +
+                    '<stop offset="100%" stop-color="#3e2a17"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sun-' + uid + '" cx="28%" cy="22%" r="54%">' +
+                    '<stop offset="0%" stop-color="#fff4cb" stop-opacity="0.76"/>' +
+                    '<stop offset="46%" stop-color="#f2b852" stop-opacity="0.30"/>' +
+                    '<stop offset="100%" stop-color="#4e6e88" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="ray-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#fff0bc" stop-opacity="0.46"/>' +
+                    '<stop offset="100%" stop-color="#f2bc5a" stop-opacity="0"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="floor-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#7c5628"/>' +
+                    '<stop offset="55%" stop-color="#a87028"/>' +
+                    '<stop offset="100%" stop-color="#5d3b1b"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                /* 远景金黄秋林薄雾层 */
+                '<path d="M0 118 Q76 86 160 104 T326 92 T480 112 L480 220 L0 220 Z" fill="#9a6b32" opacity="0.62"/>' +
+                '<path d="M0 132 Q120 118 240 128 T480 122 L480 220 L0 220 Z" fill="url(#floor-' + uid + ')"/>' +
+                /* 画面中央分岔而成的两条林间小径（左踏实、右铺满金黄落叶与野草） */
+                '<path d="M214 220 Q232 184 238 158 Q200 138 128 124 L152 122 Q216 136 248 152 Q278 138 358 126 L372 129 Q296 144 264 162 Q266 186 286 220 Z" fill="#7d6142" opacity="0.88"/>' +
+                '<path d="M254 156 Q292 140 364 127 L370 129 Q296 145 263 162 Z" fill="#d9a13a" opacity="0.72"/>' +
+                /* 丁达尔斜阳体积光束 */
+                '<polygon points="94,0 148,0 282,196 206,196" fill="url(#ray-' + uid + ')"/>' +
+                '<polygon points="154,0 202,0 348,184 282,184" fill="url(#ray-' + uid + ')" opacity="0.78"/>' +
+                /* 两侧糖枫与银白桦枝干 */
+                '<g stroke-linecap="round" fill="none">' +
+                  '<path d="M74 202 Q76 132 68 62 M72 120 Q106 94 134 80 M70 104 Q40 86 18 76" stroke="#4c3826" stroke-width="5.2"/>' +
+                  '<path d="M126 178 Q128 124 122 72 M125 112 Q148 92 164 82" stroke="#dfd7c6" stroke-width="3.2"/>' +
+                  '<path d="M406 204 Q402 134 412 62 M405 120 Q372 96 346 82 M408 102 Q438 84 462 74" stroke="#4a3624" stroke-width="5.2"/>' +
+                  '<path d="M348 176 Q344 122 350 70 M346 112 Q324 94 310 84" stroke="#e4dccb" stroke-width="3.0"/>' +
+                  '<path d="M244 152 Q245 116 242 84" stroke="#5a432d" stroke-width="3.4"/>' +
+                "</g>" +
+                /* 暖金、琥珀橙与深绯红层次秋叶冠簇 */
+                '<g opacity="0.88">' +
+                  '<ellipse cx="64" cy="54" rx="44" ry="26" fill="#d88626"/><ellipse cx="112" cy="64" rx="34" ry="20" fill="#f0bd42"/>' +
+                  '<ellipse cx="26" cy="70" rx="28" ry="20" fill="#a83b24"/><ellipse cx="144" cy="78" rx="24" ry="15" fill="#f5d25c"/>' +
+                  '<ellipse cx="416" cy="56" rx="44" ry="26" fill="#e09a2c"/><ellipse cx="364" cy="66" rx="34" ry="20" fill="#f4cb4c"/>' +
+                  '<ellipse cx="454" cy="74" rx="28" ry="18" fill="#b44226"/><ellipse cx="244" cy="74" rx="36" ry="20" fill="#eab036"/>' +
+                "</g>" +
+                /* 岔路口古朴苔藓木桩与散落金叶 */
+                '<rect x="242" y="144" width="6" height="16" rx="1.5" fill="#6b5d49" transform="rotate(-4 245 152)"/>' +
+                '<g fill="#f4ca4c" opacity="0.92">' +
+                  '<circle cx="272" cy="154" r="2.2"/><circle cx="294" cy="148" r="2.0"/><circle cx="318" cy="142" r="1.8"/>' +
+                  '<circle cx="256" cy="176" r="2.4"/><circle cx="232" cy="188" r="2.2"/><circle cx="212" cy="166" r="2.0"/>' +
+                  '<circle cx="192" cy="116" r="2.0"/><circle cx="296" cy="106" r="1.8"/><circle cx="252" cy="122" r="2.2"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "ozymandias":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#2f5680"/>' +
+                    '<stop offset="48%" stop-color="#9e927c"/>' +
+                    '<stop offset="100%" stop-color="#dfba82"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="sun-' + uid + '" cx="76%" cy="28%" r="42%">' +
+                    '<stop offset="0%" stop-color="#fff6d4" stop-opacity="0.92"/>' +
+                    '<stop offset="36%" stop-color="#f4c46e" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#dfba82" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="dune-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#cfa263"/>' +
+                    '<stop offset="60%" stop-color="#b48449"/>' +
+                    '<stop offset="100%" stop-color="#8a6032"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#sun-' + uid + ')"/>' +
+                /* 灼热大漠孤日 */
+                '<circle cx="364" cy="60" r="18" fill="#fff7da" opacity="0.92"/>' +
+                /* 层叠绵延的无边金色沙丘 */
+                '<path d="M0 132 Q118 112 248 128 T480 120 L480 220 L0 220 Z" fill="#c79c60" opacity="0.72"/>' +
+                '<path d="M0 154 Q138 134 276 156 T480 146 L480 220 L0 220 Z" fill="url(#dune-' + uid + ')"/>' +
+                '<path d="M0 182 Q160 166 324 186 T480 176 L480 220 L0 220 Z" fill="#996d3a" opacity="0.88"/>' +
+                /* 矗立荒漠的古埃及石刻基座与两只无躯干巨石双腿 */
+                '<path d="M138 156 L146 126 L224 126 L232 156 Z" fill="#b78c56" stroke="#6c4b26" stroke-width="1.2"/>' +
+                '<rect x="142" y="121" width="86" height="6" rx="1" fill="#cfa46b" stroke="#6c4b26" stroke-width="0.9"/>' +
+                '<rect x="156" y="133" width="58" height="15" fill="#9a7242" stroke="#5b3d1e" stroke-width="0.9"/>' +
+                '<g stroke="#442b12" stroke-width="1" opacity="0.78">' +
+                  '<line x1="163" y1="138" x2="207" y2="138"/><line x1="167" y1="143" x2="203" y2="143"/>' +
+                "</g>" +
+                /* 左巨腿与右巨腿（顶部参差断裂） */
+                '<path d="M158 121 L156 82 L162 62 L174 68 L178 121 Z" fill="#c99f68" stroke="#6b4a26" stroke-width="1.1"/>' +
+                '<path d="M192 121 L190 74 L196 50 L209 58 L213 121 Z" fill="#ba8e57" stroke="#6b4a26" stroke-width="1.1"/>' +
+                /* 半埋黄沙中的破碎法老断首（条纹头巾轮廓） */
+                '<path d="M294 188 L302 154 Q324 140 348 156 L354 186 Z" fill="#c29760" stroke="#664522" stroke-width="1.1"/>' +
+                '<ellipse cx="324" cy="171" rx="14" ry="16" fill="#d3ab74" stroke="#6d4b26" stroke-width="0.9"/>' +
+                '<path d="M316 167 L322 169 M332 167 L326 169 M319 178 Q324 175 329 178" fill="none" stroke="#4f3317" stroke-width="1.2"/>' +
+                /* 前景漂浮流沙丝缕 */
+                '<path d="M24 196 Q128 188 242 198 T454 190" fill="none" stroke="#f6dfad" stroke-width="1.2" stroke-opacity="0.45"/>' +
               "</svg>"
             );
 
