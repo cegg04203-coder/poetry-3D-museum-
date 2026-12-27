@@ -1050,7 +1050,11 @@ function createPedestalWallMaps() {
       ctx.strokeStyle = col;
       ctx.lineWidth = lw;
       ctx.beginPath();
-      ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, w * 0.48);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(cx - w * 0.5, cy - h * 0.5, w, h, w * 0.48);
+      } else {
+        ctx.rect(cx - w * 0.5, cy - h * 0.5, w, h);
+      }
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(cx - w * 0.62, cy + h * 0.5 + 6);
@@ -1334,9 +1338,9 @@ const PED_TOP_Y = 4.35; // 基座顶面相对 monumentGroup 高度（露出地�
   frameBack.receiveShadow = true;
   plaqueGroup.add(frameBack);
 
-  // 高清铭文石面
+  // 高清铭文石面（略微前移避开石框风化位移，零 Z-fighting）
   const plaquePlane = new THREE.Mesh(new THREE.PlaneGeometry(4.86, 1.92), inscriptionMat);
-  plaquePlane.position.z = 0.052;
+  plaquePlane.position.z = 0.074;
   plaquePlane.receiveShadow = true;
   plaqueGroup.add(plaquePlane);
   monumentGroup.add(plaqueGroup);
@@ -1483,7 +1487,8 @@ function buildColossalLeg(side, totalHeight, breakTiltAng) {
       const b = a + 1;
       const c = a + stride;
       const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      // 外向逆时针绕序（+X × +Y = +Z），确保双腿外壁法线严格朝外受光
+      indices.push(a, b, c, b, d, c);
     }
   }
 
@@ -1666,12 +1671,12 @@ const VISAGE_GROUND = desertH(VISAGE_X, VISAGE_Z);
 
 function buildShatteredVisage() {
   const root = new THREE.Group();
-  // 半埋沙丘之中：自然倾斜倒卧于沙坡
-  root.position.set(VISAGE_X, VISAGE_GROUND + 0.58, VISAGE_Z);
+  // 半埋沙丘之中：自然倾斜倒卧于沙坡（下颌与右侧头巾垂襟陷入沙坡，冷峻五官清晰露出）
+  root.position.set(VISAGE_X, VISAGE_GROUND + 0.76, VISAGE_Z);
   root.rotation.order = 'YXZ';
-  root.rotation.y = -0.34; // 面朝镜头与漫步者方向，阳光侧斜雕琢五官
-  root.rotation.x = -0.26; // 微微仰天侧卧
-  root.rotation.z = -0.46; // 戏剧性半倾陷入黄沙
+  root.rotation.y = 0.24; // 面向主镜头与断首特写视角，阳光侧斜雕琢五官
+  root.rotation.x = -0.24; // 微微仰天侧卧
+  root.rotation.z = -0.44; // 戏剧性半倾陷入黄沙
 
   // 8.1 高精度解剖雕刻巨型法老面部网格（球面参数化精细雕刻五官与冷峻神情）
   const faceGeo = new THREE.SphereGeometry(1.18, 76, 60);
@@ -1816,9 +1821,8 @@ function buildShatteredVisage() {
   root.add(faceMesh);
 
   // 8.2 古埃及法老皇家条纹头巾（Nemes Headdress）：前额束带 + 宽翼头巾 + 双侧百褶垂襟
-  // 头巾主冠与宽翼（带雕塑水平条纹凹凸）
-  const hoodGeo = new THREE.SphereGeometry(1.36, 60, 40, -Math.PI * 0.18, Math.PI * 1.36, 0.12, Math.PI * 0.74);
-  hoodGeo.rotateY(Math.PI * 0.5);
+  // 头巾主冠与宽翼（phi = 0.82π..2.18π 精准包覆后脑 -Z 与左右双翼 ±X，thetaStart = 0 顶部完整闭合，正面 +Z 留出面部视窗）
+  const hoodGeo = new THREE.SphereGeometry(1.36, 60, 40, Math.PI * 0.82, Math.PI * 1.36, 0.0, Math.PI * 0.84);
   const hp = hoodGeo.attributes.position;
   const hColors = new Float32Array(hp.count * 3);
   for (let i = 0; i < hp.count; i++) {
@@ -1827,7 +1831,7 @@ function buildShatteredVisage() {
     const sideFlare = sstep(0.15, 0.85, Math.abs(x) / 1.36) * sstep(0.55, -0.55, y);
     x *= 1.08 + sideFlare * 0.54;
     y = y * 1.12 + 0.18;
-    z = z * 0.92 - 0.24;
+    z = z * 0.92 - 0.18;
     // 法老头巾横向条纹浮雕（Nemes stripes）
     const stripe = Math.sin(y * 19.5 + Math.abs(x) * 3.2) * 0.038;
     const radial = Math.hypot(x, z) || 1;
@@ -1852,15 +1856,17 @@ function buildShatteredVisage() {
   }
   hoodGeo.setAttribute('color', new THREE.BufferAttribute(hColors, 3));
   hoodGeo.computeVertexNormals();
-  const hoodMesh = new THREE.Mesh(hoodGeo, stoneMat);
+  const nemesMat = stoneMat.clone();
+  nemesMat.side = THREE.DoubleSide;
+  const hoodMesh = new THREE.Mesh(hoodGeo, nemesMat);
   hoodMesh.castShadow = true;
   hoodMesh.receiveShadow = true;
   root.add(hoodMesh);
 
-  // 前额王冠束带（Brow Fillet Band）
+  // 前额王冠束带（先绕 Z 对齐中轴再绕 X 翻平至额际，左右严丝合缝对称）
   const bandGeo = new THREE.TorusGeometry(1.04, 0.11, 12, 36, Math.PI * 1.15);
-  bandGeo.rotateX(Math.PI * 0.48);
   bandGeo.rotateZ(-Math.PI * 0.075);
+  bandGeo.rotateX(Math.PI * 0.48);
   applyStoneWeathering(bandGeo, 0.025, 2.2, false);
   const bandMesh = new THREE.Mesh(bandGeo, stoneMat);
   bandMesh.position.set(0, 0.52, 0.08);
@@ -1869,12 +1875,12 @@ function buildShatteredVisage() {
   bandMesh.receiveShadow = true;
   root.add(bandMesh);
 
-  // 额心残断圣蛇冠（Uraeus Cobra Crest）
+  // 额心残断圣蛇冠（Uraeus Cobra Crest，清晰立于额冠束带之上）
   const uraeusCurve = new THREE.CatmullRomCurve3([
-    V3(0.0, 0.52, 1.08),
-    V3(0.0, 0.72, 1.16),
-    V3(0.0, 0.94, 1.08),
-    V3(-0.02, 1.10, 0.94),
+    V3(0.0, 0.54, 1.16),
+    V3(0.0, 0.76, 1.24),
+    V3(0.0, 0.98, 1.16),
+    V3(-0.02, 1.14, 1.02),
   ]);
   const uraeusGeo = new THREE.TubeGeometry(uraeusCurve, 14, 0.085, 10, false);
   applyStoneWeathering(uraeusGeo, 0.015, 4.0, false);
@@ -1887,7 +1893,7 @@ function buildShatteredVisage() {
     stoneMat
   );
   cobraHood.scale.set(1.25, 1.45, 0.52);
-  cobraHood.position.set(0.0, 0.76, 1.15);
+  cobraHood.position.set(0.0, 0.78, 1.24);
   root.add(cobraHood);
 
   // 两侧垂落条纹头巾垂襟（Nemes Lappets，一侧较完整、一侧半断埋入沙丘）
@@ -2285,8 +2291,8 @@ const CAMERAS = [
   },
   {
     name: '断首特写',
-    pos: V3(3.8, desertH(3.8, 10.6) + 2.15, 10.6),
-    target: V3(VISAGE_X - 0.05, VISAGE_GROUND + 0.88, VISAGE_Z + 0.15),
+    pos: V3(9.0, desertH(9.0, 9.6) + 2.05, 9.6),
+    target: V3(5.95, VISAGE_GROUND + 1.02, 5.05),
     en: '“Half sunk a shattered visage lies, whose frown, and wrinkled lip, and sneer of cold command…”',
     zh: '半埋沙中是一张破碎的面容，紧锁眉头、撇唇冷笑，尽显冷酷威权',
   },
