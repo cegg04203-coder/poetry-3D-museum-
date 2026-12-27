@@ -1268,7 +1268,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 32 境</span>
+          <span id="badge-count-text">已收录 33 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1939,6 +1939,23 @@
           href: "works/ozymandias.html",
           ready: true,
           artwork: "ozymandias"
+        },
+        {
+          id: "innisfree",
+          hallNo: "第叁拾叁境",
+          seal: "岛",
+          title: "茵尼斯弗里湖岛",
+          author: "W.B. Yeats",
+          dynasty: "爱尔兰 · 现代抒情诗",
+          genre: "现代抒情诗",
+          category: "world",
+          lang: "en",
+          verse: "Where midnight’s all a glimmer, and noon a purple glow",
+          desc: "The Lake Isle of Innisfree · 爱尔兰湖心孤岛、泥枝茅草小屋、九行豆垄与蜂箱、暮紫黄昏与微光午夜双语研习之境",
+          tags: ["湖岛全景", "泥枝小屋", "豆垄蜂箱", "水畔听涛"],
+          href: "works/innisfree.html",
+          ready: true,
+          artwork: "innisfree"
         }
       ];
 
@@ -3656,6 +3673,82 @@
                 '<line x1="378" y1="168" x2="394" y2="124" stroke="#8fa6bc" stroke-width="1.4"/>' +
                 '<circle cx="358" cy="150" r="3.2" fill="#18202c" stroke="#c2d8f0" stroke-opacity="0.55" stroke-width="0.7"/>' +
                 '<path d="M352 168 L355 154 L361 154 L364 168 Z" fill="#18202c" stroke="#c2d8f0" stroke-opacity="0.45" stroke-width="0.7"/>' +
+              "</svg>"
+            );
+
+          case "innisfree":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#2c2856"/>' +
+                    '<stop offset="44%" stop-color="#6b5685"/>' +
+                    '<stop offset="82%" stop-color="#ba8ca4"/>' +
+                    '<stop offset="100%" stop-color="#e3ad94"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="28%" cy="32%" r="44%">' +
+                    '<stop offset="0%" stop-color="#ffd5b4" stop-opacity="0.52"/>' +
+                    '<stop offset="52%" stop-color="#c98fb0" stop-opacity="0.20"/>' +
+                    '<stop offset="100%" stop-color="#2c2856" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="lake-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#76638b"/>' +
+                    '<stop offset="48%" stop-color="#3c4b70"/>' +
+                    '<stop offset="100%" stop-color="#222e4d"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="isle-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#5d7d47"/>' +
+                    '<stop offset="100%" stop-color="#3a5430"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 暮紫微星与远空盘旋红雀剪影 */
+                '<g fill="#fff8ea" opacity="0.72">' +
+                  '<circle cx="72" cy="28" r="1.2"/><circle cx="154" cy="22" r="1.4"/><circle cx="344" cy="26" r="1.3"/><circle cx="412" cy="38" r="1.1"/>' +
+                "</g>" +
+                '<path d="M292 48 Q298 43 304 48 Q310 43 316 48 M332 38 Q337 34 342 38 Q347 34 352 38 M358 56 Q363 52 368 56 Q373 52 378 56" fill="none" stroke="#241c34" stroke-width="1.3" stroke-opacity="0.78"/>' +
+                /* 层层爱尔兰远山 */
+                '<path d="M0 118 Q84 82 178 106 T356 88 T480 112 L480 136 L0 136 Z" fill="#544b74" opacity="0.65"/>' +
+                '<path d="M0 124 Q102 98 208 114 T396 100 T480 118 L480 140 L0 140 Z" fill="#3f3b62" opacity="0.82"/>' +
+                /* 平静吉尔湖面与微光波纹 */
+                '<rect x="0" y="128" width="480" height="92" fill="url(#lake-' + uid + ')"/>' +
+                '<g stroke="#f4d4be" stroke-linecap="round" opacity="0.52">' +
+                  '<line x1="62" y1="146" x2="118" y2="146" stroke-width="1.2"/>' +
+                  '<line x1="358" y1="152" x2="424" y2="152" stroke-width="1.2"/>' +
+                  '<line x1="186" y1="196" x2="294" y2="196" stroke-width="1.3" stroke="#ffcf82" opacity="0.62"/>' +
+                  '<line x1="204" y1="205" x2="278" y2="205" stroke-width="1.0" stroke="#ffcf82" opacity="0.45"/>' +
+                "</g>" +
+                /* 湖心葱郁孤岛 */
+                '<path d="M84 166 Q142 132 238 130 Q334 132 396 166 Q328 184 240 184 Q152 184 84 166 Z" fill="url(#isle-' + uid + ')"/>' +
+                '<path d="M84 166 Q154 185 240 185 Q326 185 396 166" fill="none" stroke="#e2d8ea" stroke-opacity="0.44" stroke-width="1.5"/>' +
+                /* 岛西苍翠林木 */
+                '<g fill="#35522c" opacity="0.92">' +
+                  '<circle cx="136" cy="126" r="18"/><circle cx="156" cy="120" r="15"/><circle cx="122" cy="136" r="13"/>' +
+                "</g>" +
+                /* 岛心泥枝茅草小屋与暖黄烛光窗 */
+                '<rect x="192" y="126" width="54" height="24" fill="#c7b699" stroke="#5e4934" stroke-width="1"/>' +
+                '<rect x="192" y="141" width="54" height="9" fill="#6f553c"/>' +
+                '<path d="M184 128 L219 104 L254 128 Z" fill="#8c724c" stroke="#5c482e" stroke-width="1.2"/>' +
+                '<rect x="188" y="108" width="7" height="18" fill="#6d706c"/>' +
+                '<path d="M191 106 Q196 96 192 86 Q198 78 204 72" fill="none" stroke="#e2d9ea" stroke-opacity="0.42" stroke-width="1.4" stroke-linecap="round"/>' +
+                '<rect x="200" y="131" width="9" height="8" rx="1" fill="#ffcf78"/>' +
+                '<rect x="228" y="131" width="9" height="8" rx="1" fill="#ffcf78"/>' +
+                '<rect x="215" y="134" width="8" height="16" fill="#5e432c"/>' +
+                /* 九行豆垄、传统编织蜂箱与金色蜜蜂点 */
+                '<g stroke="#5b4532" stroke-width="1.8" opacity="0.88">' +
+                  '<line x1="262" y1="154" x2="294" y2="146"/><line x1="268" y1="158" x2="300" y2="150"/>' +
+                  '<line x1="274" y1="162" x2="306" y2="154"/><line x1="280" y1="166" x2="312" y2="158"/>' +
+                "</g>" +
+                '<path d="M320 152 Q325 138 330 152 Z" fill="#c8a666" stroke="#6c522a" stroke-width="0.9"/>' +
+                '<g fill="#ffd86a">' +
+                  '<circle cx="316" cy="142" r="1.2"/><circle cx="334" cy="140" r="1.2"/><circle cx="326" cy="134" r="1.1"/><circle cx="304" cy="144" r="1.0"/>' +
+                "</g>" +
+                /* 湖岸微摇芦苇丛 */
+                '<g stroke="#4f6b3c" stroke-width="1.4" stroke-linecap="round" opacity="0.86">' +
+                  '<line x1="92" y1="170" x2="88" y2="150"/><line x1="98" y1="172" x2="96" y2="152"/><line x1="104" y1="173" x2="105" y2="154"/>' +
+                  '<line x1="376" y1="170" x2="379" y2="150"/><line x1="382" y1="172" x2="386" y2="152"/><line x1="388" y1="170" x2="393" y2="154"/>' +
+                "</g>" +
               "</svg>"
             );
 

@@ -4,9 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>The Lake Isle of Innisfree · W.B. Yeats · 茵尼斯弗里湖岛 3D 数字展馆</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23433b6e'/%3E%3Ccircle cx='16' cy='13' r='5.5' fill='%23f3c478'/%3E%3Cpath d='M5 22 Q16 17 27 22 L27 27 Q16 31 5 27 Z' fill='%23597848'/%3E%3C/svg%3E" />
 <style>
   :root {
-    --glass: rgba(24, 22, 38, 0.54);
+    --drawer-w: 356px;
+    --glass: rgba(24, 22, 38, 0.56);
     --glass-hi: rgba(38, 34, 58, 0.76);
     --line: rgba(236, 220, 246, 0.28);
     --line-on: rgba(244, 198, 122, 0.88);
@@ -40,14 +42,15 @@
   /* 顶部极简导航栏 */
   #topbar {
     position: fixed; top: 0; left: 0; right: 0;
-    padding: max(14px, env(safe-area-inset-top)) 20px 18px;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    background: linear-gradient(180deg, rgba(18, 16, 30, 0.66) 0%, rgba(18, 16, 30, 0.28) 62%, rgba(18, 16, 30, 0) 100%);
+    padding: max(13px, env(safe-area-inset-top)) 18px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(180deg, rgba(16, 14, 28, 0.76) 0%, rgba(16, 14, 28, 0.42) 62%, rgba(16, 14, 28, 0) 100%);
     z-index: 12; pointer-events: none;
   }
   .top-left, .top-actions {
     display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
   }
+  .btn-short { display: none; }
   #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   #title h1 {
     font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #fffaf4;
@@ -103,7 +106,7 @@
 
   /* 悬浮双语研习卡片（浅米白宣纸半透明，手机端自适应底部抽屉） */
   #scholar-drawer {
-    position: fixed; top: 66px; right: 18px; bottom: 108px; width: 372px; max-width: calc(100vw - 28px);
+    position: fixed; top: 66px; right: 16px; bottom: 20px; width: var(--drawer-w); max-width: calc(100vw - 28px);
     display: flex; flex-direction: column; border-radius: 13px;
     border: 1px solid rgba(122, 108, 92, 0.44);
     background: linear-gradient(162deg, rgba(251, 247, 239, 0.91), rgba(243, 236, 223, 0.89));
@@ -235,36 +238,50 @@
 
   /* 底部诗句与双天时/四镜头控制条 */
   #bottom {
-    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
     transform: translateX(-50%); z-index: 12;
-    display: flex; flex-direction: column; align-items: center; gap: 9px;
-    width: min(940px, 96vw); pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(760px, calc(100vw - 28px)); pointer-events: none;
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), left 0.36s var(--ease), width 0.36s var(--ease);
+  }
+  @media (min-width: 721px) {
+    body.study-open:not(.pure) #bottom {
+      left: calc((100vw - var(--drawer-w) - 16px) / 2);
+      width: min(680px, calc(100vw - var(--drawer-w) - 40px));
+    }
+  }
+  @media (max-width: 1120px) and (min-width: 721px) {
+    :root { --drawer-w: 310px; }
+    #title h1 { font-size: 16px; }
+    #title span { font-size: 11px; }
+    .btn { font-size: 12px; padding: 6px 11px; }
   }
   .bottom-row {
     pointer-events: auto;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
   }
   #quote {
-    text-align: center; padding: 7px 18px; border-radius: 16px;
-    background: rgba(24, 22, 38, 0.50);
-    border: 1px solid rgba(236, 220, 246, 0.24);
+    text-align: center; padding: 7px 16px; border-radius: 14px;
+    background: rgba(22, 20, 36, 0.56);
+    border: 1px solid rgba(236, 220, 246, 0.25);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.52);
-    max-width: 100%;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+    max-width: 100%; width: fit-content;
+    white-space: normal; overflow-wrap: break-word;
   }
   #quote .en {
-    display: block; font-style: italic; font-size: 13.5px; color: #fffaf3;
-    letter-spacing: 0.03em; line-height: 1.45;
+    display: block; font-style: italic; font-size: 12.6px; color: #fffaf3;
+    letter-spacing: 0.02em; line-height: 1.44;
   }
   #quote .zh {
-    display: block; font-size: 12px; color: rgba(242, 232, 238, 0.88);
-    letter-spacing: 0.09em; margin-top: 2px;
+    display: block; font-size: 11.6px; color: rgba(242, 232, 238, 0.88);
+    letter-spacing: 0.07em; margin-top: 2px; line-height: 1.42;
   }
   .cam-bar {
     pointer-events: auto;
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
     padding: 5px 6px; border-radius: 999px;
-    background: rgba(22, 20, 36, 0.56);
+    background: rgba(22, 20, 36, 0.58);
     border: 1px solid rgba(236, 220, 246, 0.26);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 10px 28px rgba(10, 10, 24, 0.34);
@@ -287,20 +304,28 @@
   }
   #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
 
-  /* 手机端响应式：研习卡片自适应为底部抽屉 */
+  /* 手机端响应式：顶部自动双行防裁切，研习卡片自适应为底部抽屉 */
   @media (max-width: 720px) {
-    #topbar { padding: 10px 12px 8px; gap: 8px; }
-    #title h1 { font-size: 13.8px; }
+    #topbar {
+      padding: max(10px, env(safe-area-inset-top)) 10px 12px;
+      flex-wrap: wrap; row-gap: 6px; column-gap: 6px;
+    }
+    .top-left { display: contents; }
+    .top-left > a.btn { order: 1; }
+    .top-actions { order: 2; gap: 5px; margin-left: auto; }
+    #title { order: 3; flex: 0 0 100%; width: 100%; padding-left: 2px; }
+    #title h1 { font-size: 13.5px; letter-spacing: 0.02em; }
     #title span { display: none; }
-    .top-left, .top-actions { gap: 5px; }
-    .btn { font-size: 11.4px; padding: 6px 9px; letter-spacing: 0.03em; }
-    #quote { padding: 6px 12px; }
-    #quote .en { font-size: 11.6px; }
-    #quote .zh { font-size: 10.8px; }
-    .cam-bar { gap: 5px; padding: 4px 5px; }
+    .btn-full { display: none; }
+    .btn-short { display: inline; }
+    .btn { font-size: 11.2px; padding: 5px 9px; letter-spacing: 0.02em; }
+    #quote { padding: 6px 11px; }
+    #quote .en { font-size: 11.2px; }
+    #quote .zh { font-size: 10.5px; }
+    .cam-bar { gap: 4px; padding: 4px 5px; }
     #scholar-drawer {
       top: auto; left: 0; right: 0; bottom: 0;
-      width: 100%; max-width: none; height: min(62vh, 500px);
+      width: 100%; max-width: none; height: min(60vh, 480px);
       border-radius: 18px 18px 0 0;
       border-left: none; border-right: none; border-bottom: none;
       z-index: 35;
@@ -330,19 +355,19 @@
 
 <header id="topbar" class="hud">
   <div class="top-left">
-    <a class="btn" href="../index.html">← 返回博物馆首页</a>
+    <a class="btn" href="../index.html"><span class="btn-full">← 返回博物馆首页</span><span class="btn-short">← 首页</span></a>
     <div id="title">
       <h1>The Lake Isle of Innisfree · W.B. Yeats</h1>
       <span>茵尼斯弗里湖岛 · 泥枝小屋 · 九行豆垄 · 湖畔微光</span>
     </div>
   </div>
   <div class="top-actions">
-    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片">研习卡片</button>
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片"><span class="btn-full">研习卡片</span><span class="btn-short">研习</span></button>
     <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="湖水拍岸、芦苇微风与蜜蜂嗡鸣（M）">
       <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-      <span id="audioLabel">声音开关</span>
+      <span id="audioLabel" class="btn-full">声音开关</span><span id="audioLabelShort" class="btn-short">声景</span>
     </button>
-    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面（H）">纯净视角</button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面（H）"><span class="btn-full">纯净视角</span><span class="btn-short">纯净</span></button>
   </div>
 </header>
 <button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
@@ -353,8 +378,8 @@
   <div class="scholar-header">
     <div class="scholar-title-row">
       <div>
-        <div class="scholar-title">《The Lake Isle of Innisfree》茵尼斯弗里湖岛</div>
-        <div class="scholar-subtitle">W.B. Yeats (1888) · 点击诗节切换镜头 · 点击高亮词条赏析意象</div>
+        <div class="scholar-title">《The Lake Isle of Innisfree》</div>
+        <div class="scholar-subtitle">茵尼斯弗里湖岛 · W.B. Yeats (1888) · 点击诗节切镜 · 点击词条赏析</div>
       </div>
       <button type="button" class="scholar-close-btn" id="scholarCloseBtn" title="收起研习卡片">收起</button>
     </div>
@@ -456,9 +481,9 @@ const scene = new THREE.Scene();
 const FOG_TWILIGHT = new THREE.Color(0x9a89ad);
 scene.fog = new THREE.FogExp2(FOG_TWILIGHT.clone(), 0.0044);
 
-// 暮紫黄昏低斜晚霞光方向（自西北偏西低空漫洒，在湖面铺展温柔紫金波光）
-const TWILIGHT_SUN_DIR = V3(-0.62, 0.25, -0.74).normalize();
-const MIDNIGHT_MOON_DIR = V3(-0.46, 0.44, -0.77).normalize();
+// 暮紫黄昏低斜晚霞光方向与午夜明月方向（位于岛屿西北后上方，在全景与水畔视角清晰可见清辉与倒影）
+const TWILIGHT_SUN_DIR = V3(-0.56, 0.24, -0.79).normalize();
+const MIDNIGHT_MOON_DIR = V3(-0.34, 0.30, -0.89).normalize();
 
 // 柔和天际漫反射 PMREM 环境贴图（确保茅草顶、泥墙、芦苇、豆垄在黄昏与午夜均通透无死黑）
 (function buildEnvMap() {
@@ -648,6 +673,128 @@ const skyMat = new THREE.ShaderMaterial({
 const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(560, 44, 26), skyMat);
 skyMesh.renderOrder = -10;
 scene.add(skyMesh);
+
+// 真实 3D 璀璨星空穹顶（THREE.Points，彻底避免 Shader UV 网格抗锯齿丢失）+ 午夜清朗冷月与银晕
+let starFieldMat = null;
+let moonGroup = null;
+let moonDiscMat = null;
+let moonHaloMat = null;
+(function buildCelestialStarfieldAndMoon() {
+  seed(1890);
+  const starCount = IS_MOBILE ? 680 : 1050;
+  const sPos = new Float32Array(starCount * 3);
+  const sCol = new Float32Array(starCount * 3);
+  const sSize = new Float32Array(starCount);
+  const sPhase = new Float32Array(starCount);
+  const c = new THREE.Color();
+
+  for (let i = 0; i < starCount; i++) {
+    const u = rnd() * Math.PI * 2;
+    // 集中分布于地平线 5° 以上穹顶
+    const elev = Math.asin(0.08 + Math.pow(rnd(), 0.78) * 0.91);
+    const R = 470;
+    const ce = Math.cos(elev);
+    sPos[i * 3] = Math.cos(u) * ce * R;
+    sPos[i * 3 + 1] = Math.sin(elev) * R;
+    sPos[i * 3 + 2] = Math.sin(u) * ce * R;
+
+    const tint = rnd();
+    if (tint < 0.45) c.setRGB(0.84, 0.91, 1.0);
+    else if (tint < 0.80) c.setRGB(0.97, 0.98, 1.0);
+    else c.setRGB(1.0, 0.93, 0.80);
+    sCol[i * 3] = c.r; sCol[i * 3 + 1] = c.g; sCol[i * 3 + 2] = c.b;
+    const bright = rnd();
+    sSize[i] = bright > 0.90 ? (3.2 + rnd() * 2.0) : (1.5 + rnd() * 1.9);
+    sPhase[i] = rnd() * 62.8;
+  }
+
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+  sGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+  sGeo.setAttribute('aPhase', new THREE.BufferAttribute(sPhase, 1));
+
+  starFieldMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uPR: { value: initPR },
+      uOpacity: { value: 0.16 },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true,
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime, uPR;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vColor = color;
+        vTwinkle = 0.62 + 0.38 * sin(uTime * (1.4 + fract(aPhase) * 2.4) + aPhase);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(aSize * uPR * (0.85 + 0.25 * vTwinkle), 1.4, 6.2);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.04, d);
+        float alpha = pow(core, 1.5) * vTwinkle * uOpacity;
+        gl_FragColor = vec4(vColor * 1.18, alpha);
+      }
+    `,
+  });
+  const stars = new THREE.Points(sGeo, starFieldMat);
+  stars.renderOrder = -8;
+  stars.frustumCulled = false;
+  scene.add(stars);
+
+  // 午夜明月与温柔月晕（位于 MIDNIGHT_MOON_DIR 天穹处）
+  const moonCv = document.createElement('canvas');
+  moonCv.width = moonCv.height = 128;
+  const mctx = moonCv.getContext('2d');
+  const mg = mctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  mg.addColorStop(0.0, 'rgba(252,253,255,1.0)');
+  mg.addColorStop(0.42, 'rgba(232,242,255,0.96)');
+  mg.addColorStop(0.49, 'rgba(180,210,255,0.28)');
+  mg.addColorStop(1.0, 'rgba(120,165,240,0.0)');
+  mctx.fillStyle = mg;
+  mctx.fillRect(0, 0, 128, 128);
+  const moonTex = new THREE.CanvasTexture(moonCv);
+  moonTex.colorSpace = THREE.SRGBColorSpace;
+
+  const haloCv = document.createElement('canvas');
+  haloCv.width = haloCv.height = 128;
+  const hctx = haloCv.getContext('2d');
+  const hg = hctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  hg.addColorStop(0.0, 'rgba(190,218,255,0.52)');
+  hg.addColorStop(0.35, 'rgba(130,175,238,0.20)');
+  hg.addColorStop(1.0, 'rgba(70,115,190,0.0)');
+  hctx.fillStyle = hg;
+  hctx.fillRect(0, 0, 128, 128);
+  const haloTex = new THREE.CanvasTexture(haloCv);
+  haloTex.colorSpace = THREE.SRGBColorSpace;
+
+  moonGroup = new THREE.Group();
+  moonGroup.position.copy(MIDNIGHT_MOON_DIR).multiplyScalar(430);
+  moonDiscMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, opacity: 0.0, depthWrite: false, fog: false });
+  moonHaloMat = new THREE.SpriteMaterial({ map: haloTex, transparent: true, opacity: 0.0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  const disc = new THREE.Sprite(moonDiscMat);
+  disc.scale.set(22, 22, 1);
+  const halo = new THREE.Sprite(moonHaloMat);
+  halo.scale.set(96, 96, 1);
+  moonGroup.add(halo, disc);
+  moonGroup.renderOrder = -7;
+  scene.add(moonGroup);
+})();
 
 /* =========================================================================
    4. 统一 Smooth FBM 湖心小岛高度场 terrainH(x, z)
@@ -1036,14 +1183,15 @@ const TEX_GLOW_DOT = makeCanvasTex(64, 64, (g, w, h) => {
    6. 湖心小岛地形网格 + 远山轮廓环带
    ========================================================================= */
 (function buildIslandTerrain() {
-  const size = 46;
-  const seg = IS_MOBILE ? 120 : 168;
+  const size = 64;
+  const seg = IS_MOBILE ? 136 : 184;
   const geo = new THREE.PlaneGeometry(size, size, seg, seg);
   geo.rotateX(-Math.PI * 0.5);
   const pos = geo.attributes.position;
   const col = new Float32Array(pos.count * 3);
-  const cDeepBed = new THREE.Color(0x3a4a4e);
-  const cShore = new THREE.Color(0x888472);
+  const cDeepBed = new THREE.Color(0x526e78);
+  const cShallowBed = new THREE.Color(0x98a49a);
+  const cShore = new THREE.Color(0x9a9682);
   const cLush = new THREE.Color(0x6d8e4e);
   const cHill = new THREE.Color(0x7c9c58);
   const cHeather = new THREE.Color(0x7d6b80);
@@ -1055,21 +1203,21 @@ const TEX_GLOW_DOT = makeCanvasTex(64, 64, (g, w, h) => {
     pos.setY(i, y);
 
     const nH = smoothFbm(x * 0.14 + 7.1, z * 0.14 - 3.9, 3);
-    if (y < -0.18) {
-      tmp.copy(cDeepBed).lerp(cShore, sstep(-1.4, -0.18, y));
-    } else if (y < 0.42) {
-      tmp.copy(cShore).lerp(cLush, sstep(-0.12, 0.42, y));
+    if (y < -0.25) {
+      tmp.copy(cDeepBed).lerp(cShallowBed, sstep(-1.6, -0.25, y));
+    } else if (y < 0.36) {
+      tmp.copy(cShallowBed).lerp(cShore, sstep(-0.25, 0.08, y)).lerp(cLush, sstep(0.06, 0.36, y));
     } else {
-      tmp.copy(cLush).lerp(cHill, sstep(0.42, 2.2, y));
+      tmp.copy(cLush).lerp(cHill, sstep(0.36, 2.2, y));
       // 爱尔兰草坡上若有若无的野生紫石南点缀
       const heatherPatch = sstep(0.58, 0.78, nH) * sstep(0.7, 1.5, y);
       tmp.lerp(cHeather, heatherPatch * 0.24);
     }
     // 小屋门前通往水边的小径下方草地微泛自然泥土色
-    const pathT = clamp((z - (-0.2)) / 10.5, 0, 1);
-    const pathX = lerp(-1.2, 3.6, pathT) + Math.sin(pathT * Math.PI) * 1.15;
-    const dPath = Math.hypot(x - pathX, z - lerp(-0.2, 10.3, pathT));
-    if (dPath < 1.15 && y > 0.18) {
+    const pathT = clamp((z - (-0.2)) / 10.6, 0, 1);
+    const pathX = lerp(-1.2, 2.4, pathT) + Math.sin(pathT * Math.PI) * 1.05;
+    const dPath = Math.hypot(x - pathX, z - lerp(-0.2, 10.4, pathT));
+    if (dPath < 1.15 && y > 0.14) {
       tmp.lerp(cShore, (1.0 - sstep(0.25, 1.15, dPath)) * 0.36);
     }
     col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
@@ -1148,32 +1296,31 @@ const waterUniforms = {
   uTime: sharedUniforms.uTime,
   uSunDir: sharedUniforms.uSunDir,
   uMidnight: sharedUniforms.uMidnightMix,
-  uSkyTop: { value: new THREE.Color(0x474175) },
-  uSkyHorizon: { value: new THREE.Color(0xc99eb6) },
-  uWarmGlow: { value: new THREE.Color(0xf6be96) },
-  uShallowColor: { value: new THREE.Color(0x526d78) },
-  uDeepColor: { value: new THREE.Color(0x283656) },
+  uSkyTop: { value: new THREE.Color(0x4b437d) },
+  uSkyHorizon: { value: new THREE.Color(0xc298b6) },
+  uWarmGlow: { value: new THREE.Color(0xf4b692) },
+  uShallowColor: { value: new THREE.Color(0x5b7f8c) },
+  uDeepColor: { value: new THREE.Color(0x34496e) },
   uFogColor: { value: FOG_TWILIGHT.clone() },
-  uFogDensity: { value: 0.0044 },
+  uFogDensity: { value: 0.0040 },
   uCandlePos: { value: V3(-0.2, 2.5, 0.2) },
-  uCandleStrength: { value: 0.65 },
+  uCandleStrength: { value: 0.72 },
 };
 
 (function buildIrishLake() {
-  // 高密度圆盘网格：内圈贴合小岛岸线精细计算水深，外圈延展至远山脚下
-  const radialSegs = IS_MOBILE ? 96 : 140;
-  const ringSegs = IS_MOBILE ? 64 : 90;
+  // 高密度圆盘网格：修复朝上法线绕序 (a, b, c, b, d, c)，全湖面波纹与倒影彻底通透连贯
+  const radialSegs = IS_MOBILE ? 96 : 144;
+  const ringSegs = IS_MOBILE ? 64 : 92;
   const pos = [], depths = [], uvs = [], idx = [];
   for (let r = 0; r <= ringSegs; r++) {
     const t = r / ringSegs;
-    // 非线性径向分布：岛岸 7..28m 极其精细，外圈延展至 340m
-    const rad = t < 0.55 ? lerp(6.0, 28.0, t / 0.55) : lerp(28.0, 340.0, Math.pow((t - 0.55) / 0.45, 1.85));
+    const rad = t < 0.55 ? lerp(6.0, 32.0, t / 0.55) : lerp(32.0, 350.0, Math.pow((t - 0.55) / 0.45, 1.85));
     for (let s = 0; s <= radialSegs; s++) {
       const a = (s / radialSegs) * Math.PI * 2;
       const x = Math.cos(a) * rad;
       const z = Math.sin(a) * rad;
       pos.push(x, WATER_Y, z);
-      const bedY = rad < 34.0 ? terrainH(x, z) : -3.85;
+      const bedY = rad < 36.0 ? terrainH(x, z) : -3.85;
       depths.push(WATER_Y - bedY);
       uvs.push(x * 0.05, z * 0.05);
     }
@@ -1185,7 +1332,8 @@ const waterUniforms = {
       const b = a + 1;
       const c = a + stride;
       const d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      // 逆时针朝上 (+Y) 绕序，确保正面朝向天空与镜头
+      idx.push(a, b, c, b, d, c);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -1198,6 +1346,7 @@ const waterUniforms = {
     uniforms: waterUniforms,
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
     vertexShader: `
       uniform float uTime;
       attribute float aDepth;
@@ -1205,10 +1354,10 @@ const waterUniforms = {
       varying float vDepth;
       void main() {
         vec3 p = position;
-        float calm = smoothstep(0.0, 1.8, aDepth);
-        float swell = sin(p.x * 0.24 + uTime * 0.85) * 0.018
-                    + cos(p.z * 0.28 - uTime * 0.72) * 0.016
-                    + sin((p.x + p.z) * 0.42 + uTime * 1.15) * 0.010;
+        float calm = smoothstep(0.0, 1.6, aDepth);
+        float swell = sin(p.x * 0.28 + uTime * 0.92) * 0.022
+                    + cos(p.z * 0.32 - uTime * 0.78) * 0.018
+                    + sin((p.x - p.z) * 0.48 + uTime * 1.18) * 0.012;
         p.y += swell * calm;
         vec4 wp = modelMatrix * vec4(p, 1.0);
         vWorldPos = wp.xyz;
@@ -1238,73 +1387,86 @@ const waterUniforms = {
       }
       float rippleH(vec2 p, float t) {
         float w = 0.0;
-        w += vnoise(p * 0.55 + vec2(t * 0.22, -t * 0.16)) * 0.50;
-        w += vnoise(p * 1.25 + vec2(-t * 0.30, t * 0.24)) * 0.30;
-        w += vnoise(p * 2.70 + vec2(t * 0.42, t * 0.34)) * 0.16;
+        // 轻柔多向湖面涟漪波纹（近岸清晰、远湖柔和）
+        w += sin(p.x * 0.85 + p.y * 0.42 + t * 1.15) * 0.22;
+        w += cos(p.x * 0.52 - p.y * 0.96 - t * 0.95) * 0.18;
+        w += vnoise(p * 0.78 + vec2(t * 0.26, -t * 0.18)) * 0.36;
+        w += vnoise(p * 1.95 + vec2(-t * 0.34, t * 0.28)) * 0.22;
+        w += vnoise(p * 4.10 + vec2(t * 0.48, t * 0.36)) * 0.11;
         return w;
       }
 
       void main() {
-        if (vDepth < -0.06) discard;
+        if (vDepth < -0.04) discard;
         vec2 p = vWorldPos.xz;
         float dist = length(cameraPosition - vWorldPos);
-        float distAtten = 1.0 / (1.0 + dist * 0.018);
+        float distAtten = 1.0 / (1.0 + dist * 0.011);
 
-        // 精细波纹法线
-        float e = 0.18;
+        // 清晰柔和的水面微波动法线
+        float e = 0.16;
         float h0 = rippleH(p, uTime);
         float hx = rippleH(p + vec2(e, 0.0), uTime);
         float hz = rippleH(p + vec2(0.0, e), uTime);
-        vec3 n = normalize(vec3((h0 - hx) * 0.42 * distAtten, 1.0, (h0 - hz) * 0.42 * distAtten));
+        vec3 n = normalize(vec3((h0 - hx) * 0.85 * distAtten, 1.0, (h0 - hz) * 0.85 * distAtten));
 
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 R = reflect(-V, n);
-        float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.6);
-        fresnel = clamp(0.14 + fresnel * 0.80, 0.14, 0.94);
+        float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+        fresnel = clamp(0.20 + fresnel * 0.62, 0.20, 0.82);
 
-        // 天光与暮紫/夜空倒影
+        // 暮紫天光 / 午夜星空倒影 + 淡淡远山紫蓝倒影带（杜绝大面积平涂单调色）
         float rY = clamp(R.y, 0.0, 1.0);
-        vec3 skyRefl = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.55, rY));
-        float sunAz = max(dot(normalize(vec3(R.x, 0.0, R.z) + 1e-4), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-        skyRefl = mix(skyRefl, uWarmGlow, pow(sunAz, 3.0) * (1.0 - rY) * mix(0.55, 0.28, uMidnight));
+        vec3 skyRefl = mix(uSkyHorizon, uSkyTop, smoothstep(0.0, 0.46, rY));
+        vec3 hillReflCol = mix(vec3(0.32, 0.28, 0.46), vec3(0.11, 0.18, 0.32), uMidnight);
+        float hillBand = smoothstep(0.18, 0.03, rY) * (0.45 + 0.55 * vnoise(vec2(atan(R.z, R.x) * 4.0, 1.3)));
+        skyRefl = mix(skyRefl, hillReflCol, hillBand * 0.48);
 
-        // 浅滩清澈绿蓝过渡至深湖幽静倒影
-        float depthT = smoothstep(0.0, 2.4, vDepth);
+        float sunAz = max(dot(normalize(vec3(R.x, 0.0, R.z) + 1e-4), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
+        skyRefl = mix(skyRefl, uWarmGlow, pow(sunAz, 3.2) * (1.0 - rY) * mix(0.56, 0.34, uMidnight));
+
+        // 浅滩清澈青蓝过渡至深湖通透靛紫/深蓝（绝无纯黑死块）
+        float depthT = smoothstep(0.0, 2.0, vDepth);
         vec3 waterBody = mix(uShallowColor, uDeepColor, depthT);
+        // 细微波纹明暗律动，让近景湖水立体有质感
+        waterBody *= 0.90 + 0.20 * clamp(n.x * 1.4 + n.z * 1.2 + 0.5, 0.0, 1.0);
         vec3 col = mix(waterBody, skyRefl, fresnel);
 
-        // 温柔暮色波光 / 午夜银色星光闪烁 (midnight's all a glimmer)
+        // 暮色柔紫金波光 / 午夜银色月光大道
         vec3 L = normalize(uSunDir);
         vec3 H = normalize(L + V);
-        float specTight = pow(max(dot(n, H), 0.0), mix(95.0, 140.0, uMidnight));
-        float specBroad = pow(max(dot(n, H), 0.0), 18.0);
-        vec3 specCol = mix(vec3(1.0, 0.84, 0.72), vec3(0.82, 0.92, 1.0), uMidnight);
-        col += specCol * (specTight * mix(0.95, 1.35, uMidnight) + specBroad * 0.18);
+        float specTight = pow(max(dot(n, H), 0.0), mix(72.0, 125.0, uMidnight));
+        float specBroad = pow(max(dot(n, H), 0.0), 16.0);
+        vec3 specCol = mix(vec3(1.0, 0.85, 0.74), vec3(0.84, 0.93, 1.0), uMidnight);
+        col += specCol * (specTight * mix(0.95, 1.45, uMidnight) + specBroad * mix(0.22, 0.26, uMidnight));
 
-        // 午夜湖面漫散星光微闪（即使非月光轴方向也有轻盈细碎银蓝微光）
-        float sparkNoise = vnoise(p * 3.8 + vec2(uTime * 0.55, -uTime * 0.42))
-                         * vnoise(p * 5.2 - vec2(uTime * 0.38, uTime * 0.50));
-        float glimmer = smoothstep(0.54, 0.82, sparkNoise) * smoothstep(0.25, 2.2, vDepth) * exp(-dist * 0.011);
-        col += mix(vec3(1.0, 0.86, 0.82) * 0.24, vec3(0.76, 0.90, 1.0) * 1.15, uMidnight) * glimmer;
+        // 午夜湖面漫散星光微闪（midnight's all a glimmer）
+        float sp1 = vnoise(p * 3.4 + vec2(uTime * 0.48, -uTime * 0.36));
+        float sp2 = vnoise(p * 5.6 - vec2(uTime * 0.32, uTime * 0.44));
+        float glimmer = smoothstep(0.46, 0.78, sp1 * sp2) * smoothstep(0.18, 1.6, vDepth) * exp(-dist * 0.010);
+        float sparklePeak = pow(clamp(sp1 * sp2 * 1.35, 0.0, 1.0), 7.0) * smoothstep(0.2, 1.5, vDepth);
+        col += mix(vec3(1.0, 0.88, 0.82) * 0.28, vec3(0.76, 0.92, 1.0) * 1.35, uMidnight) * (glimmer + sparklePeak * 1.8);
 
         // 小屋暖黄烛光在水面的轻柔微光倒影
         vec2 toCandle = p - uCandlePos.xz;
         float cDist = length(toCandle);
-        float cRipple = 0.72 + 0.28 * sin(cDist * 4.5 - uTime * 2.2 + h0 * 6.0);
-        float cPool = exp(-cDist * 0.085) * smoothstep(0.1, 1.8, vDepth) * cRipple;
-        col += vec3(1.0, 0.68, 0.30) * cPool * uCandleStrength * mix(0.24, 0.44, uMidnight);
+        float cRipple = 0.68 + 0.32 * sin(cDist * 4.8 - uTime * 2.4 + h0 * 5.5);
+        float cPool = exp(-cDist * 0.08) * smoothstep(0.08, 1.4, vDepth) * cRipple;
+        col += vec3(1.0, 0.70, 0.34) * cPool * uCandleStrength * mix(0.32, 0.58, uMidnight);
 
-        // 湖水轻拍岛岸的细柔白波纹（lake water lapping with low sounds by the shore）
-        float shoreBand = smoothstep(1.35, 0.02, vDepth) * smoothstep(-0.04, 0.06, vDepth);
-        float lapWave = smoothstep(0.60, 0.94, sin(vDepth * 14.0 - uTime * 1.85 + h0 * 3.2) * 0.5 + 0.5);
-        col += mix(vec3(0.92, 0.88, 0.94), vec3(0.72, 0.84, 0.96), uMidnight) * shoreBand * lapWave * 0.24;
+        // 湖水轻拍岛岸的细腻白浪细纹（lake water lapping with low sounds by the shore）
+        float shoreBand = smoothstep(1.15, 0.01, vDepth) * smoothstep(-0.02, 0.06, vDepth);
+        float lap1 = smoothstep(0.56, 0.92, sin(vDepth * 15.0 - uTime * 1.95 + h0 * 3.4) * 0.5 + 0.5);
+        float lapEdge = smoothstep(0.20, 0.02, vDepth) * 0.42;
+        vec3 foamCol = mix(vec3(0.95, 0.90, 0.95), vec3(0.68, 0.82, 0.96), uMidnight);
+        col = mix(col, foamCol, clamp(shoreBand * (lap1 * 0.34 + lapEdge), 0.0, 0.52));
 
-        // 指数雾完美融合远空薄雾
+        // 柔和指数薄雾无缝融接远山与暮色天际
         float fogF = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
-        col = mix(col, uFogColor, clamp(fogF, 0.0, 1.0));
+        col = mix(col, uFogColor, clamp(fogF * 0.88, 0.0, 0.92));
 
-        float alpha = smoothstep(-0.03, 0.22, vDepth);
-        alpha = clamp(mix(alpha * 0.76, 0.96, fresnel * 0.65 + depthT * 0.35), 0.0, 0.98);
+        // 仅在 0..0.42m 极浅岸边柔化透明，深湖区完全不透明，彻底根除底面穿帮分界线
+        float alpha = smoothstep(-0.02, 0.42, vDepth);
+        alpha = clamp(mix(alpha * 0.86, 1.0, smoothstep(0.28, 0.95, vDepth)), 0.0, 1.0);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -1650,21 +1812,21 @@ const OBSTACLES = []; // 避免草丛/野花穿入小屋、豆垄、石径与蜂
 
   // 9) 门前通往湖畔的弯弯曲曲小石径（每块石板精确贴合 terrainH 与法线）
   const pathPoints = 15;
-  const stoneGeo = new THREE.CylinderGeometry(0.42, 0.46, 0.12, 7);
+  const stoneGeo = new THREE.CylinderGeometry(0.40, 0.44, 0.12, 7);
   const up = V3(0, 1, 0);
   const qN = new THREE.Quaternion();
   const [startX, startZ] = toWorld(-0.08, halfD + 1.05);
-  const endX = 3.65, endZ = 10.65;
+  const endX = 2.45, endZ = 10.65;
   seed(2026);
   for (let i = 0; i < pathPoints; i++) {
     const t = i / (pathPoints - 1);
-    const sx = lerp(startX, endX, t) + Math.sin(t * Math.PI) * 1.18 + (rnd() - 0.5) * 0.16;
-    const sz = lerp(startZ, endZ, t) + (rnd() - 0.5) * 0.12;
+    const sx = lerp(startX, endX, t) + Math.sin(t * Math.PI) * 1.05 + (rnd() - 0.5) * 0.14;
+    const sz = lerp(startZ, endZ, t) + (rnd() - 0.5) * 0.10;
     const sy = terrainH(sx, sz);
-    if (sy < 0.04) continue;
+    if (sy < 0.03) continue;
     const m = new THREE.Mesh(stoneGeo, matStone);
-    const scX = 0.82 + rnd() * 0.44;
-    const scZ = 0.68 + rnd() * 0.38;
+    const scX = 0.80 + rnd() * 0.42;
+    const scZ = 0.66 + rnd() * 0.36;
     m.scale.set(scX, 1.0, scZ);
     m.position.set(sx, sy - 0.025, sz);
     const nrm = terrainNormal(sx, sz);
@@ -1673,27 +1835,27 @@ const OBSTACLES = []; // 避免草丛/野花穿入小屋、豆垄、石径与蜂
     m.rotateY(rnd() * Math.PI);
     m.receiveShadow = true; m.castShadow = false;
     scene.add(m);
-    OBSTACLES.push({ x: sx, z: sz, r: 0.62 });
+    OBSTACLES.push({ x: sx, z: sz, r: 0.66 });
   }
 
-  // 10) 水畔观湖小木凳（坐落在石径尽头水畔，呼应「水畔听涛」）
-  const bx = 4.65, bz = 9.55;
+  // 10) 水畔观湖小木凳（安放在石径西侧空地、面向开阔湖湾，绝不挡路且无草穿模）
+  const bx = 0.35, bz = 9.05;
   const by = terrainH(bx, bz);
   const benchGrp = new THREE.Group();
   benchGrp.position.set(bx, by, bz);
-  benchGrp.rotation.y = -0.35;
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.09, 0.42), matTimber);
+  benchGrp.rotation.y = 0.22;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 0.42), matTimber);
   seat.position.y = 0.44;
   seat.castShadow = true; seat.receiveShadow = true;
   benchGrp.add(seat);
   for (const lx of [-0.48, 0.48]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.64, 0.34), matTimber);
-    leg.position.set(lx, 0.15, 0);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.68, 0.34), matTimber);
+    leg.position.set(lx, 0.14, 0);
     leg.castShadow = true;
     benchGrp.add(leg);
   }
   scene.add(benchGrp);
-  OBSTACLES.push({ x: bx, z: bz, r: 1.1 });
+  OBSTACLES.push({ x: bx, z: bz, r: 1.75 });
 })();
 
 /* =========================================================================
@@ -1730,7 +1892,8 @@ const HIVE_CENTER = V3(5.85, 0, -3.75);
     gCenter.x + lx * cosG + lz * sinG,
     gCenter.z - lx * sinG + lz * cosG,
   ];
-  OBSTACLES.push({ x: gCenter.x, z: gCenter.z, r: 3.65 });
+  // 使用紧贴豆垄边界的旋转矩形排除区，避免在豆垄外围留出秃草带
+  OBSTACLES.push({ type: 'box', cx: gCenter.x, cz: gCenter.z, cos: cosG, sin: sinG, hw: 2.95, hd: 2.35 });
 
   // 1) 九道紧贴地形起伏的微隆泥土豆垄（严格 9 行）
   const rowCount = 9;
@@ -2006,62 +2169,70 @@ const HIVE_CENTER = V3(5.85, 0, -3.75);
 
   scene.add(hiveGrp);
 
-  // 4) 灵动金色蜜蜂光点粒子（围绕蜂箱与九行豆垄翩翩起舞：bee-loud glade）
-  const beeCount = IS_MOBILE ? 75 : 135;
+  // 4) 极细小灵动的金色蜜蜂光点粒子（围绕蜂箱与九行豆垄翩翩起舞：bee-loud glade）
+  const beeCount = IS_MOBILE ? 52 : 88;
   const bPos = new Float32Array(beeCount * 3);
   const bCol = new Float32Array(beeCount * 3);
   const bSize = new Float32Array(beeCount);
+  const bPhase = new Float32Array(beeCount);
   const cBee = new THREE.Color();
 
   seed(555);
   for (let i = 0; i < beeCount; i++) {
-    const aroundHive = i < beeCount * 0.58;
-    const cx = aroundHive ? HIVE_CENTER.x : lerp(2.2, 7.6, rnd());
-    const cz = aroundHive ? HIVE_CENTER.z : lerp(-2.6, 2.2, rnd());
-    const baseY = terrainH(cx, cz) + (aroundHive ? 0.65 + rnd() * 0.95 : 0.45 + rnd() * 0.90);
-    const orbitR = aroundHive ? 0.35 + rnd() * 1.45 : 0.30 + rnd() * 0.95;
-    const speed = (0.75 + rnd() * 1.35) * (rnd() < 0.5 ? 1 : -1);
+    const aroundHive = i < beeCount * 0.62;
+    const cx = aroundHive ? HIVE_CENTER.x : lerp(2.6, 7.2, rnd());
+    const cz = aroundHive ? HIVE_CENTER.z : lerp(-2.3, 2.0, rnd());
+    const baseY = terrainH(cx, cz) + (aroundHive ? 0.62 + rnd() * 0.85 : 0.42 + rnd() * 0.78);
+    const orbitR = aroundHive ? 0.28 + rnd() * 1.25 : 0.28 + rnd() * 0.85;
+    const speed = (0.85 + rnd() * 1.45) * (rnd() < 0.5 ? 1 : -1);
     const phase = rnd() * Math.PI * 2;
-    beeParticles.data.push({ cx, cz, baseY, orbitR, speed, phase, bobAmp: 0.10 + rnd() * 0.18, bobFreq: 2.2 + rnd() * 2.6, aroundHive });
+    beeParticles.data.push({ cx, cz, baseY, orbitR, speed, phase, bobAmp: 0.08 + rnd() * 0.14, bobFreq: 2.5 + rnd() * 2.8, aroundHive });
     bPos[i * 3] = cx; bPos[i * 3 + 1] = baseY; bPos[i * 3 + 2] = cz;
-    cBee.setHSL(0.11 + (rnd() - 0.5) * 0.03, 0.92, 0.68 + rnd() * 0.14);
+    cBee.setHSL(0.105 + (rnd() - 0.5) * 0.025, 0.96, 0.58 + rnd() * 0.10);
     bCol[i * 3] = cBee.r; bCol[i * 3 + 1] = cBee.g; bCol[i * 3 + 2] = cBee.b;
-    bSize[i] = 10.0 + rnd() * 11.0;
+    bSize[i] = 2.4 + rnd() * 2.2;
+    bPhase[i] = phase;
   }
 
   const bGeo = new THREE.BufferGeometry();
   bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
   bGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
   bGeo.setAttribute('aSize', new THREE.BufferAttribute(bSize, 1));
+  bGeo.setAttribute('aPhase', new THREE.BufferAttribute(bPhase, 1));
   const bMat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: TEX_GLOW_DOT },
+      uTime: sharedUniforms.uTime,
       uPR: { value: initPR },
-      uOpacity: { value: 0.92 },
+      uOpacity: { value: 0.90 },
     },
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     vertexColors: true,
     vertexShader: `
       attribute float aSize;
-      uniform float uPR;
+      attribute float aPhase;
+      uniform float uTime, uPR;
       varying vec3 vColor;
+      varying float vPulse;
       void main() {
         vColor = color;
+        vPulse = 0.76 + 0.24 * sin(uTime * 9.0 + aPhase * 3.0);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = clamp(aSize * uPR * (16.0 / max(-mv.z, 1.5)), 2.5, 22.0);
+        gl_PointSize = clamp(aSize * uPR * (10.5 / max(-mv.z, 2.2)), 2.2, 6.4);
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
-      uniform sampler2D uMap;
       uniform float uOpacity;
       varying vec3 vColor;
+      varying float vPulse;
       void main() {
-        vec4 tex = texture2D(uMap, gl_PointCoord);
-        if (tex.a < 0.04) discard;
-        gl_FragColor = vec4(vColor * 1.35, tex.a * uOpacity);
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.08, d);
+        vec3 col = mix(vColor * 0.95, vec3(1.0, 0.92, 0.62), smoothstep(0.28, 0.0, d));
+        gl_FragColor = vec4(col, core * uOpacity * vPulse);
       }
     `,
   });
@@ -2075,9 +2246,10 @@ const HIVE_CENTER = V3(5.85, 0, -3.75);
 /* =========================================================================
    10. 湖岸风摇芦苇丛（InstancedMesh）、林间野花草坡、环岛林木与红雀飞鸟
    ========================================================================= */
-function attachBreezeSway(mat, key, maxH = 1.6, amp = 0.14) {
+function attachBreezeSway(mat, key, maxH = 1.6, amp = 0.14, nightShade = 0.0) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedUniforms.uTime;
+    shader.uniforms.uMidnight = sharedUniforms.uMidnightMix;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uTime;`)
@@ -2101,14 +2273,22 @@ function attachBreezeSway(mat, key, maxH = 1.6, amp = 0.14) {
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;
       `);
+    if (nightShade > 0) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uMidnight;`)
+        .replace('#include <dithering_fragment>', `
+          gl_FragColor.rgb *= mix(vec3(1.0), vec3(${(1.0 - nightShade).toFixed(2)}, ${(1.0 - nightShade * 0.90).toFixed(2)}, ${(1.0 - nightShade * 0.72).toFixed(2)}), uMidnight);
+          #include <dithering_fragment>
+        `);
+    }
   };
   mat.customProgramCacheKey = () => key;
 }
 
-// 1) 湖岸浅水随风轻摇的芦苇与香蒲丛（InstancedMesh）
+// 1) 湖岸浅水随风轻摇的芦苇与柔穗丛（InstancedMesh，自然成片聚落而非呆板圆环）
 let reedTotalCount = 0;
 (function buildLakesideReeds() {
-  // 芦苇叶与苇杆几何（每束包含 4 根自然长短微弧苇草 + 顶部轻柔苇穗）
   const pos = [], col = [], idx = [];
   let vOff = 0;
   const stalks = 4;
@@ -2116,21 +2296,21 @@ let reedTotalCount = 0;
     const a = (s / stalks) * Math.PI * 2 + 0.4;
     const ca = Math.cos(a), sa = Math.sin(a);
     const px = -sa, pz = ca;
-    const h = 1.05 + (s % 3) * 0.24;
-    const lean = 0.16 + (s % 2) * 0.10;
-    const w = 0.026;
+    const h = 0.98 + (s % 3) * 0.24;
+    const lean = 0.18 + (s % 2) * 0.12;
+    const w = 0.022;
     const segs = 4;
     for (let k = 0; k <= segs; k++) {
       const f = k / segs;
-      const bw = w * (1.0 - f * 0.84);
+      const bw = w * (1.0 - f * 0.86);
       const off = f * f * lean;
       const cy = f * h;
-      const rCol = lerp(0.24, 0.58, f);
-      const gCol = lerp(0.36, 0.66, f);
-      const bCol = lerp(0.18, 0.32, f);
+      const rCol = lerp(0.16, 0.38, f);
+      const gCol = lerp(0.27, 0.46, f);
+      const bCol = lerp(0.13, 0.21, f);
       pos.push(
-        ca * (0.04 + off) - px * bw, cy, sa * (0.04 + off) - pz * bw,
-        ca * (0.04 + off) + px * bw, cy, sa * (0.04 + off) + pz * bw
+        ca * (0.03 + off) - px * bw, cy, sa * (0.03 + off) - pz * bw,
+        ca * (0.03 + off) + px * bw, cy, sa * (0.03 + off) + pz * bw
       );
       col.push(rCol, gCol, bCol, rCol, gCol, bCol);
       if (k < segs) {
@@ -2146,53 +2326,91 @@ let reedTotalCount = 0;
   reedGeo.setIndex(idx);
   reedGeo.computeVertexNormals();
 
-  // 蓬松浅金褐苇穗几何（生长在较高芦苇顶端）
-  const plumeGeo = new THREE.ConeGeometry(0.036, 0.26, 6);
-  plumeGeo.translate(0.14, 1.38, 0.08);
+  // 纤细羽状垂弧苇穗几何（3 枚细长羽片替代生硬圆锥体，近看轻盈自然）
+  const pPos = [], pIdx = [];
+  let pv = 0;
+  for (let b = 0; b < 3; b++) {
+    const a = (b / 3) * Math.PI * 2 + 0.5;
+    const ca = Math.cos(a), sa = Math.sin(a), px = -sa, pz = ca;
+    const ox = 0.15, oy = 1.24, oz = 0.09;
+    const tipX = ox + ca * 0.08 + 0.06, tipY = oy + 0.20, tipZ = oz + sa * 0.08 + 0.03;
+    const midX = (ox + tipX) * 0.5, midY = oy + 0.11, midZ = (oz + tipZ) * 0.5;
+    const w = 0.015;
+    pPos.push(
+      ox - px * 0.005, oy, oz - pz * 0.005,
+      ox + px * 0.005, oy, oz + pz * 0.005,
+      midX - px * w, midY, midZ - pz * w,
+      midX + px * w, midY, midZ + pz * w,
+      tipX, tipY, tipZ
+    );
+    pIdx.push(pv, pv + 1, pv + 3, pv, pv + 3, pv + 2, pv + 2, pv + 3, pv + 4);
+    pv += 5;
+  }
+  const plumeGeo = new THREE.BufferGeometry();
+  plumeGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+  plumeGeo.setIndex(pIdx);
+  plumeGeo.computeVertexNormals();
 
   const reedMat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.87, metalness: 0.0, side: THREE.DoubleSide,
+    vertexColors: true, roughness: 0.89, metalness: 0.0, side: THREE.DoubleSide,
   });
-  attachBreezeSway(reedMat, 'in_reed_sway_v1', 1.45, 0.16);
+  attachBreezeSway(reedMat, 'in_reed_sway_v2', 1.45, 0.16, 0.44);
 
   const plumeMat = new THREE.MeshStandardMaterial({
-    color: 0xc2ab84, roughness: 0.92, metalness: 0.0,
+    color: 0x9b8668, roughness: 0.93, metalness: 0.0, side: THREE.DoubleSide,
   });
-  attachBreezeSway(plumeMat, 'in_plume_sway_v1', 1.45, 0.16);
+  attachBreezeSway(plumeMat, 'in_plume_sway_v2', 1.45, 0.16, 0.44);
 
-  const targetCount = IS_MOBILE ? 680 : 1280;
+  const targetCount = IS_MOBILE ? 520 : 940;
   const matrices = [], colors = [], plumeMatrices = [];
   const dummy = new THREE.Object3D();
   const cR = new THREE.Color();
 
+  // 自然分散的 6 处浅湾芦苇聚落角度中心（保留正东南水畔开阔观景湾口与石径入口）
+  const reedBeds = [
+    { a: 0.24, w: 0.34 },  // 东侧湾畔
+    { a: 1.56, w: 0.30 },  // 南偏西水岸
+    { a: 2.38, w: 0.42 },  // 西南浅滩
+    { a: 3.30, w: 0.36 },  // 西侧林岸
+    { a: 4.45, w: 0.48 },  // 北侧浅湾
+    { a: 5.55, w: 0.38 },  // 东北湾角
+  ];
+  function reedBedWeight(ang) {
+    let best = 0;
+    for (const b of reedBeds) {
+      const da = Math.atan2(Math.sin(ang - b.a), Math.cos(ang - b.a));
+      best = Math.max(best, Math.exp(-(da * da) / (2 * b.w * b.w)));
+    }
+    return best;
+  }
+
   seed(303);
   let attempts = 0;
-  while (matrices.length < targetCount && attempts < targetCount * 14) {
+  while (matrices.length < targetCount && attempts < targetCount * 22) {
     attempts++;
     const ang = rnd() * Math.PI * 2;
-    // 在石径入水处（东南小湾 ang ≈ 0.82..1.08）留出一道小巧优雅的观湖开口
-    if (ang > 0.86 && ang < 1.08 && rnd() < 0.82) continue;
+    const bedW = reedBedWeight(ang);
+    if (rnd() > bedW * 0.92 + 0.03) continue;
+    // 严格保留东南石径水湾与木凳前沿开阔无遮挡
+    if (ang > 0.72 && ang < 1.38) continue;
     const scaleR = islandRadius(ang);
-    const u = lerp(0.93, 1.13, rnd());
+    const u = lerp(0.95, 1.12, rnd());
     const x = Math.cos(ang) * 15.8 * scaleR * u;
     const z = Math.sin(ang) * 13.2 * scaleR * u;
-    // 沿岛岸自然成簇聚落
-    const clump = smoothFbm(x * 0.24 + 1.7, z * 0.24 - 2.9, 3);
-    if (clump < 0.36 && rnd() > 0.25) continue;
     const y = terrainH(x, z);
-    if (y < -0.44 || y > 0.36) continue;
+    if (y < -0.40 || y > 0.30) continue;
 
     // 根部稳稳扎入湖床/湿地 -0.14m，绝不悬空
     dummy.position.set(x, y - 0.14, z);
     dummy.rotation.set((rnd() - 0.5) * 0.16, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.16);
-    const sc = 0.78 + rnd() * 0.62;
-    dummy.scale.set(sc, sc * (0.85 + rnd() * 0.42), sc);
+    const sc = 0.72 + rnd() * 0.56;
+    dummy.scale.set(sc, sc * (0.82 + rnd() * 0.40), sc);
     dummy.updateMatrix();
     matrices.push(dummy.matrix.clone());
-    const sh = 0.84 + rnd() * 0.30;
-    cR.setRGB(sh * 0.96, sh * 1.03, sh * 0.90);
+    const sh = 0.80 + rnd() * 0.30;
+    cR.setRGB(sh * 0.94, sh * 1.00, sh * 0.88);
     colors.push(cR.clone());
-    if (rnd() < 0.42) plumeMatrices.push(dummy.matrix.clone());
+    if (rnd() < 0.36) plumeMatrices.push(dummy.matrix.clone());
   }
 
   reedTotalCount = matrices.length;
@@ -2249,7 +2467,14 @@ let reedTotalCount = 0;
   const isBlocked = (x, z) => {
     for (let i = 0; i < OBSTACLES.length; i++) {
       const o = OBSTACLES[i];
-      if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) return true;
+      if (o.type === 'box') {
+        const dx = x - o.cx, dz = z - o.cz;
+        const lx = dx * o.cos - dz * o.sin;
+        const lz = dx * o.sin + dz * o.cos;
+        if (Math.abs(lx) < o.hw && Math.abs(lz) < o.hd) return true;
+      } else if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) {
+        return true;
+      }
     }
     return false;
   };
@@ -2527,49 +2752,56 @@ const linnets = [];
   }
 })();
 
-// 6) 午夜湖畔水岸微光萤点（微光午夜模式轻柔浮现，呼应 midnight's all a glimmer）
+// 6) 午夜湖畔细腻微光萤点（微光午夜轻柔闪烁，绝无过大气泡噪点）
 const midnightMotes = { points: null, mat: null, data: [] };
 (function buildMidnightGlimmerMotes() {
-  const count = IS_MOBILE ? 55 : 95;
+  const count = IS_MOBILE ? 45 : 78;
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
   const sz = new Float32Array(count);
+  const ph = new Float32Array(count);
   const c = new THREE.Color();
   seed(1200);
   for (let i = 0; i < count; i++) {
     const ang = rnd() * Math.PI * 2;
-    const rad = lerp(6.0, 26.0, rnd());
+    const rad = lerp(6.5, 23.0, rnd());
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
-    const y = Math.max(terrainH(x, z), 0.1) + 0.35 + rnd() * 2.6;
+    const y = Math.max(terrainH(x, z), 0.12) + 0.32 + rnd() * 2.1;
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
-    c.setHSL(0.58 + (rnd() - 0.5) * 0.08, 0.72, 0.78);
+    if (rnd() < 0.62) c.setHSL(0.58 + (rnd() - 0.5) * 0.06, 0.72, 0.80);
+    else c.setHSL(0.12, 0.86, 0.74);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    sz[i] = 8 + rnd() * 10;
-    midnightMotes.data.push({ x, y, z, phase: rnd() * Math.PI * 2, spd: 0.4 + rnd() * 0.8 });
+    sz[i] = 2.0 + rnd() * 2.2;
+    ph[i] = rnd() * Math.PI * 2;
+    midnightMotes.data.push({ x, y, z, phase: ph[i], spd: 0.4 + rnd() * 0.8 });
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: TEX_GLOW_DOT }, uPR: { value: initPR }, uOpacity: { value: 0.0 } },
+    uniforms: { uTime: sharedUniforms.uTime, uPR: { value: initPR }, uOpacity: { value: 0.0 } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
     vertexShader: `
-      attribute float aSize; uniform float uPR; varying vec3 vColor;
+      attribute float aSize; attribute float aPhase; uniform float uTime, uPR;
+      varying vec3 vColor; varying float vTwinkle;
       void main() {
         vColor = color;
+        vTwinkle = 0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * 2.2 + aPhase * 3.0));
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = clamp(aSize * uPR * (18.0 / max(-mv.z, 2.0)), 2.0, 18.0);
+        gl_PointSize = clamp(aSize * uPR * (11.0 / max(-mv.z, 2.8)), 1.8, 5.2);
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
-      uniform sampler2D uMap; uniform float uOpacity; varying vec3 vColor;
+      uniform float uOpacity; varying vec3 vColor; varying float vTwinkle;
       void main() {
-        vec4 t = texture2D(uMap, gl_PointCoord);
-        if (t.a < 0.04) discard;
-        gl_FragColor = vec4(vColor * 1.25, t.a * uOpacity);
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float core = pow(smoothstep(0.5, 0.05, d), 1.6);
+        gl_FragColor = vec4(vColor * 1.15, core * uOpacity * vTwinkle);
       }
     `,
   });
@@ -2609,6 +2841,7 @@ function handleResize() {
   bloomPass.setSize(w, h);
   if (beeParticles.mat) beeParticles.mat.uniforms.uPR.value = pr;
   if (midnightMotes.mat) midnightMotes.mat.uniforms.uPR.value = pr;
+  if (starFieldMat) starFieldMat.uniforms.uPR.value = pr;
 }
 window.addEventListener('resize', handleResize);
 window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
@@ -2619,29 +2852,29 @@ window.addEventListener('orientationchange', () => setTimeout(handleResize, 120)
 const CAMERAS = [
   {
     name: '湖岛全景',
-    pos: V3(14.5, 9.4, 24.8),
-    target: V3(0.4, 2.0, -0.8),
+    pos: V3(18.8, 9.6, 27.6),
+    target: V3(3.1, 1.9, -0.8),
     en: '“I will arise and go now, and go to Innisfree, and a small cabin build there, of clay and wattles made…”',
     zh: '我此刻便要起身动身，前往茵尼斯弗里，用泥土和柳条在那里盖起一座小屋',
   },
   {
     name: '泥枝小屋',
-    pos: V3(2.8, 3.85, 6.8),
-    target: V3(-1.4, 3.25, -1.2),
+    pos: V3(4.8, 4.45, 9.6),
+    target: V3(-0.35, 3.65, -1.45),
     en: '“And a small cabin build there, of clay and wattles made… And live alone in the bee-loud glade.”',
     zh: '泥土与柳条编就的农舍透出暖黄烛光，门前石径蜿蜒通往宁静水畔',
   },
   {
     name: '豆垄蜂箱',
-    pos: V3(11.6, 4.35, 3.2),
-    target: V3(4.8, 2.05, -1.35),
+    pos: V3(12.6, 5.45, 5.8),
+    target: V3(7.6, 1.85, -2.2),
     en: '“Nine bean-rows will I have there, a hive for the honey-bee, and live alone in the bee-loud glade.”',
     zh: '小屋一侧整齐铺开九行豆垄与藤架，编织蜂箱旁金光蜜蜂轻舞嗡鸣',
   },
   {
     name: '水畔听涛',
-    pos: V3(9.4, 1.55, 14.2),
-    target: V3(-0.6, 2.15, 0.2),
+    pos: V3(12.4, 1.72, 16.5),
+    target: V3(1.2, 1.95, 0.5),
     en: '“I hear lake water lapping with low sounds by the shore… I hear it in the deep heart’s core.”',
     zh: '听湖水轻柔拍岸，芦苇微摇，紫霭星辉倒映在心底最深处',
   },
@@ -2718,11 +2951,11 @@ const MOOD_TWILIGHT = {
   skyHor: new THREE.Color(0xc59bb2),
   skyWarmHor: new THREE.Color(0xf2ba9a),
   skyGnd: new THREE.Color(0x746480),
-  waterSkyTop: new THREE.Color(0x474175),
-  waterSkyHor: new THREE.Color(0xc99eb6),
-  waterWarm: new THREE.Color(0xf6be96),
-  waterShallow: new THREE.Color(0x526d78),
-  waterDeep: new THREE.Color(0x283656),
+  waterSkyTop: new THREE.Color(0x4b437d),
+  waterSkyHor: new THREE.Color(0xc298b6),
+  waterWarm: new THREE.Color(0xf4b692),
+  waterShallow: new THREE.Color(0x5b7f8c),
+  waterDeep: new THREE.Color(0x34496e),
   mtnNear: new THREE.Color(0x5c587c),
   mtnFar: new THREE.Color(0x71688f),
   candleInt: 2.55,
@@ -2731,7 +2964,7 @@ const MOOD_TWILIGHT = {
   exposure: 1.08,
   bloomStr: 0.22,
   envInt: 0.62,
-  beeOpacity: 0.92,
+  beeOpacity: 0.90,
   moteOpacity: 0.0,
 };
 
@@ -2741,23 +2974,23 @@ const MOOD_MIDNIGHT = {
   mainInt: 1.12,
   hemiSky: new THREE.Color(0x7d9ed4),
   hemiGnd: new THREE.Color(0x3e525c),
-  hemiInt: 1.04,
+  hemiInt: 1.00,
   fillCol: new THREE.Color(0x6d8ec4),
-  fillInt: 0.64,
+  fillInt: 0.62,
   ambCol: new THREE.Color(0x7892be),
-  ambInt: 0.36,
-  fogCol: new THREE.Color(0x1f2d4c),
-  fogDensity: 0.0048,
-  skyTop: new THREE.Color(0x0c1428),
-  skyMid: new THREE.Color(0x182644),
-  skyHor: new THREE.Color(0x2d4166),
-  skyWarmHor: new THREE.Color(0x4a648e),
+  ambInt: 0.34,
+  fogCol: new THREE.Color(0x1f2e4f),
+  fogDensity: 0.0042,
+  skyTop: new THREE.Color(0x0c152b),
+  skyMid: new THREE.Color(0x182848),
+  skyHor: new THREE.Color(0x2f466e),
+  skyWarmHor: new THREE.Color(0x52709e),
   skyGnd: new THREE.Color(0x19253c),
-  waterSkyTop: new THREE.Color(0x111d38),
-  waterSkyHor: new THREE.Color(0x344a72),
-  waterWarm: new THREE.Color(0x7aa0d4),
-  waterShallow: new THREE.Color(0x264458),
-  waterDeep: new THREE.Color(0x13223a),
+  waterSkyTop: new THREE.Color(0x152548),
+  waterSkyHor: new THREE.Color(0x395482),
+  waterWarm: new THREE.Color(0x88b2e6),
+  waterShallow: new THREE.Color(0x305872),
+  waterDeep: new THREE.Color(0x1d3458),
   mtnNear: new THREE.Color(0x222f4d),
   mtnFar: new THREE.Color(0x2c3c5f),
   candleInt: 3.65,
@@ -2831,10 +3064,14 @@ function applyMood(m) {
 
   if (beeParticles.mat) beeParticles.mat.uniforms.uOpacity.value = lerp(MOOD_TWILIGHT.beeOpacity, MOOD_MIDNIGHT.beeOpacity, m);
   if (midnightMotes.mat) midnightMotes.mat.uniforms.uOpacity.value = lerp(MOOD_TWILIGHT.moteOpacity, MOOD_MIDNIGHT.moteOpacity, m);
+  if (starFieldMat) starFieldMat.uniforms.uOpacity.value = lerp(0.16, 1.0, m);
+  if (moonDiscMat) moonDiscMat.opacity = smoothstepJS(0.18, 0.88, m) * 0.96;
+  if (moonHaloMat) moonHaloMat.opacity = smoothstepJS(0.12, 0.90, m) * 0.82;
   if (beeGainNode && audioCtx) {
     beeGainNode.gain.setTargetAtTime(lerp(0.032, 0.010, m), audioCtx.currentTime, 0.4);
   }
 }
+function smoothstepJS(a, b, x) { return sstep(a, b, x); }
 
 function setMood(index, instant = false) {
   moodTarget = index ? 1 : 0;
@@ -2942,9 +3179,11 @@ const scholarCloseBtn = document.getElementById('scholarCloseBtn');
 function toggleStudy(force) {
   const collapsed = typeof force === 'boolean' ? !force : !scholarDrawer.classList.contains('is-collapsed');
   scholarDrawer.classList.toggle('is-collapsed', collapsed);
+  document.body.classList.toggle('study-open', !collapsed);
   studyBtn.classList.toggle('on', !collapsed);
   studyBtn.setAttribute('aria-pressed', String(!collapsed));
 }
+document.body.classList.add('study-open');
 studyBtn.addEventListener('click', () => toggleStudy());
 scholarCloseBtn.addEventListener('click', () => toggleStudy(false));
 
