@@ -1517,9 +1517,11 @@ function buildCottage() {
   }
   addBeam(-1.1, H * 0.5 + 0.18, hD, 0.20, H + 0.05, 0.20);
   addBeam(1.85, H * 0.5 + 0.18, hD, 0.20, H + 0.05, 0.20);
-  // 水平檐梁与腰梁（附带厚实檐口封板，使茅草挑檐底部自然贴合无暗隙）
+  // 水平檐梁与腰梁（附带贴合檐口封板，使茅草挑檐底部自然无缝衔接）
   addBeam(0, H + 0.12, hD, W + 0.24, 0.24, 0.36);
+  addBeam(0, H + 0.16, hD + 0.18, W + 0.88, 0.20, 0.48);
   addBeam(0, H + 0.12, -hD, W + 0.24, 0.24, 0.36);
+  addBeam(0, H + 0.16, -hD - 0.18, W + 0.88, 0.20, 0.48);
   addBeam(0, 1.72, hD, W + 0.16, 0.16, 0.16);
   addBeam(-hW, H + 0.12, 0, 0.26, 0.24, D + 0.26);
   addBeam(hW, H + 0.12, 0, 0.26, 0.24, D + 0.26);
@@ -1591,25 +1593,24 @@ function buildCottage() {
       const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
       const u = px / (rw * 0.5); // -1..1 沿屋脊
       const v = pz / (rLen * 0.5); // -1..1 屋脊到屋檐
-      // 檐口厚实蓬松微卷圆润
+      // 檐口厚实蓬松微卷圆润，底面平顺贴合檐梁不露黑隙
       const eaveFactor = sstep(0.35, 1.0, v * sideSign);
-      const pillow = (1.0 - Math.pow(Math.abs(u), 3.4) * 0.22) * (py > 0 ? 1 : 0.4);
+      const topOnly = py > 0 ? 1.0 : 0.08;
+      const pillow = (1.0 - Math.pow(Math.abs(u), 3.4) * 0.20) * topOnly;
       const organicWave =
-        Math.sin(px * 1.45 + pz * 1.1) * 0.045
-        + Math.cos(px * 2.8 - pz * 1.9) * 0.028
-        + (smoothNoise(px * 0.8 + sideSign * 4, pz * 0.8) - 0.5) * 0.09;
-      // 屋脊处微拱、檐口柔和自然微垂（底面保持贴合檐梁无暗隙）
-      const sag = -Math.sin((1 - Math.abs(u)) * Math.PI * 0.5) * 0.04;
-      const eaveCurve = -eaveFactor * eaveFactor * (py > 0 ? 0.16 : 0.06);
-      // 边角圆化
-      const edgeRound = (1.0 - sstep(0.84, 1.0, Math.abs(u))) * 0.06;
-      p.setY(i, py + organicWave * pillow + sag + eaveCurve + (py > 0 ? edgeRound : 0));
+        Math.sin(px * 1.45 + pz * 1.1) * 0.042
+        + Math.cos(px * 2.8 - pz * 1.9) * 0.025
+        + (smoothNoise(px * 0.8 + sideSign * 4, pz * 0.8) - 0.5) * 0.08;
+      const sag = -Math.sin((1 - Math.abs(u)) * Math.PI * 0.5) * 0.03 * topOnly;
+      const eaveCurve = -eaveFactor * eaveFactor * (py > 0 ? 0.16 : 0.02);
+      const edgeRound = (1.0 - sstep(0.84, 1.0, Math.abs(u))) * 0.06 * topOnly;
+      p.setY(i, py + organicWave * pillow + sag + eaveCurve + edgeRound);
     }
     geo.computeVertexNormals();
     const slope = new THREE.Mesh(geo, thatchMat);
     const pitch = 0.74;
     slope.rotation.x = sideSign * pitch;
-    slope.position.set(0, H + 1.54, sideSign * 1.42);
+    slope.position.set(0, H + 1.44, sideSign * 1.42);
     slope.castShadow = true;
     slope.receiveShadow = true;
     g.add(slope);
@@ -1627,7 +1628,7 @@ function buildCottage() {
   }
   ridgeGeo.computeVertexNormals();
   const ridge = new THREE.Mesh(ridgeGeo, thatchMat);
-  ridge.position.set(0, H + 2.86, 0);
+  ridge.position.set(0, H + 2.76, 0);
   ridge.castShadow = true;
   ridge.receiveShadow = true;
   g.add(ridge);
@@ -2769,7 +2770,7 @@ const TIME_MODES = [
     pollenColor: new THREE.Color(0xffe19c),
     pollenAlpha: 0.44,
     windowEmissive: 0.48,
-    cottageLight: 0.75,
+    cottageLight: 0.45,
     duskMix: 0.0
   },
   {
