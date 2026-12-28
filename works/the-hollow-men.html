@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>The Hollow Men · T.S. Eliot · 空心人 3D 数字展厅</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231c1d26'/%3E%3Ccircle cx='16' cy='10' r='2.2' fill='%23e8eef8'/%3E%3Cpath d='M16 14 L16 26 M10 18 L22 18' stroke='%23b5b2ac' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --drawer-w: 372px;
+    --glass: rgba(24, 25, 32, 0.64);
+    --glass-hi: rgba(38, 40, 50, 0.86);
+    --line: rgba(204, 206, 218, 0.24);
+    --line-on: rgba(226, 232, 245, 0.78);
+    --text: #ececf0;
+    --muted: rgba(212, 214, 224, 0.82);
+    --accent: #cdd6e8;
+    --accent-dim: rgba(188, 198, 220, 0.20);
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1d1e28;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  /* 顶部极简导航栏 */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(13px, env(safe-area-inset-top)) 18px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(180deg, rgba(16, 17, 23, 0.78) 0%, rgba(18, 19, 26, 0.36) 62%, rgba(18, 19, 26, 0) 100%);
+    z-index: 14; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
+  }
+  .btn-short { display: none; }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 18px; font-weight: 600; letter-spacing: 0.05em; color: #f4f5f8;
+    text-shadow: 0 2px 14px rgba(10, 10, 16, 0.85);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 12px; color: #c7cad6; letter-spacing: 0.12em;
+    text-shadow: 0 1px 10px rgba(10, 10, 16, 0.85);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13px; letter-spacing: 0.06em;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(8, 9, 14, 0.30);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #ffffff;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(205, 214, 232, 0.20);
+  }
+  .btn.active, .btn.on {
+    border-color: rgba(232, 238, 248, 0.72); color: #161820; font-weight: 600;
+    background: linear-gradient(135deg, rgba(226, 230, 238, 0.92), rgba(186, 192, 206, 0.90));
+    box-shadow: 0 0 20px rgba(212, 222, 240, 0.26);
+  }
+
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.75;
+  }
+  #audioBtn.on .audio-bars span { animation: windBar 1.15s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.28s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.56s; }
+  @keyframes windBar { from { height: 3px; opacity: 0.55; } to { height: 11px; opacity: 1; } }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 26;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.88; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 42;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(24, 25, 32, 0.90); border: 1px solid rgba(208, 214, 228, 0.42);
+    color: #f2f4f8; font-size: 12.5px; letter-spacing: 0.08em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 悬浮「双语研习卡片」（深灰半透明，手机端自适应底部抽屉） */
+  #study-card {
+    position: fixed; top: 66px; right: 16px; bottom: 20px; width: var(--drawer-w); max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 14px;
+    border: 1px solid rgba(196, 200, 214, 0.26);
+    background:
+      radial-gradient(circle at 22% 10%, rgba(180, 190, 214, 0.07), transparent 46%),
+      linear-gradient(166deg, rgba(34, 35, 42, 0.88), rgba(22, 23, 29, 0.92));
+    box-shadow: 0 18px 44px rgba(6, 7, 12, 0.56), inset 0 1px 0 rgba(236, 240, 248, 0.12);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    overflow: hidden; z-index: 22; color: #e4e5eb; font-family: var(--serif); user-select: text;
+    transition: transform 0.36s var(--ease), opacity 0.28s ease;
+  }
+  #study-card::before {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.16;
+    background-image:
+      radial-gradient(rgba(220, 224, 236, 0.12) 0.7px, transparent 0.7px),
+      radial-gradient(rgba(166, 170, 184, 0.08) 0.7px, transparent 0.7px);
+    background-size: 26px 26px, 42px 42px;
+    background-position: 0 0, 13px 19px;
+  }
+  #study-card.is-collapsed, body.pure #study-card {
+    opacity: 0; pointer-events: none; transform: translateX(28px);
+  }
+  .drawer-handle {
+    display: none; width: 38px; height: 4px; border-radius: 99px;
+    background: rgba(204, 210, 226, 0.34); margin: 8px auto 2px; flex-shrink: 0;
+  }
+  .study-head {
+    position: relative; z-index: 1;
+    flex-shrink: 0; padding: 12px 14px 10px;
+    border-bottom: 1px solid rgba(196, 200, 214, 0.20);
+    background: rgba(28, 29, 36, 0.76);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .study-title { font-size: 14.5px; font-weight: 700; color: #f2f4f8; line-height: 1.35; }
+  .study-sub { margin-top: 2px; font-size: 11px; font-family: var(--sans); color: #aeb2c0; line-height: 1.44; }
+  .study-close {
+    flex-shrink: 0; border: 1px solid rgba(196, 200, 214, 0.30);
+    background: rgba(44, 46, 56, 0.84); color: #e6e8f0; border-radius: 6px;
+    padding: 4px 9px; font-size: 11.5px; font-family: var(--sans); cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .study-close:hover { background: rgba(198, 208, 226, 0.20); border-color: rgba(226, 232, 245, 0.56); }
+
+  .study-body {
+    position: relative; z-index: 1;
+    flex: 1; overflow-y: auto; padding: 10px 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    scrollbar-width: thin; scrollbar-color: rgba(196, 202, 218, 0.30) transparent;
+    touch-action: pan-y;
+  }
+
+  /* 核心意象标签栏 */
+  .motif-strip {
+    padding: 9px 11px; border-radius: 9px;
+    border: 1px solid rgba(196, 200, 214, 0.18);
+    background: rgba(40, 42, 50, 0.58);
+  }
+  .motif-strip-label {
+    font-size: 11px; font-family: var(--sans); color: #aeb3c2;
+    letter-spacing: 0.06em; margin-bottom: 7px; display: block;
+  }
+  .motif-tags {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+
+  .stanza-block {
+    padding: 10px 12px; border-radius: 9px;
+    border: 1px solid rgba(196, 200, 214, 0.18);
+    background: rgba(42, 44, 52, 0.58);
+    cursor: pointer; transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .stanza-block:hover { border-color: rgba(218, 224, 240, 0.46); background: rgba(50, 52, 62, 0.78); }
+  .stanza-block.is-active {
+    border-color: rgba(226, 232, 245, 0.76);
+    background: rgba(54, 56, 68, 0.84);
+    box-shadow: 0 4px 16px rgba(10, 12, 20, 0.26);
+  }
+  .stanza-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 6px; padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(196, 200, 214, 0.20);
+  }
+  .stanza-label { font-size: 11.8px; font-weight: 700; color: #dde2ee; letter-spacing: 0.04em; }
+  .stanza-cam-btn {
+    border: 1px solid rgba(204, 212, 228, 0.34); background: rgba(188, 198, 218, 0.12);
+    color: #dbe1ee; border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-family: var(--sans);
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .stanza-cam-btn:hover, .stanza-block.is-active .stanza-cam-btn {
+    background: #d8deea; color: #181a22; border-color: #eef2fa;
+  }
+  .guide-en {
+    font-size: 12.2px; line-height: 1.68; color: #e2e5ee;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .guide-zh {
+    margin-top: 6px; padding-top: 6px;
+    border-top: 1px dotted rgba(196, 200, 214, 0.20);
+    font-size: 11.8px; line-height: 1.72; color: #bcc0ce; letter-spacing: 0.02em;
+    font-family: var(--sans);
+  }
+
+  .hl-term {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: Georgia, "Times New Roman", serif; font-size: 11.8px;
+    color: #eef2fc;
+    background: rgba(184, 196, 220, 0.16);
+    border: 1px solid rgba(208, 216, 235, 0.42);
+    border-radius: 999px; padding: 3px 9px; cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .hl-term.inline-term {
+    display: inline; border-radius: 3px; padding: 0 4px; margin: 0 1px;
+    border: none; border-bottom: 1.5px solid rgba(214, 222, 240, 0.72);
+    background: rgba(184, 196, 220, 0.15);
+  }
+  .hl-term:hover, .hl-term.is-selected {
+    background: rgba(216, 224, 242, 0.30); color: #ffffff;
+    border-color: rgba(238, 244, 255, 0.85);
+    box-shadow: 0 0 0 2px rgba(208, 218, 238, 0.20);
+  }
+
+  #term-popover {
+    position: relative; z-index: 2;
+    flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 10px;
+    border: 1px solid rgba(208, 216, 234, 0.46);
+    background: rgba(24, 25, 32, 0.96);
+    box-shadow: 0 10px 26px rgba(4, 5, 10, 0.56);
+    animation: popRise 0.2s ease;
+  }
+  @keyframes popRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .pop-word { font-size: 14px; font-weight: 700; color: #f4f6fc; font-family: Georgia, "Times New Roman", serif; }
+  .pop-tag {
+    display: inline-block; margin-bottom: 6px; font-size: 10.5px; font-family: var(--sans); font-weight: 600;
+    padding: 2px 8px; border-radius: 4px; background: linear-gradient(135deg, #5c6378, #3d4252); color: #f2f4fa;
+  }
+  .pop-close {
+    border: none; background: rgba(204, 210, 226, 0.16); color: #edf0f8;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1;
+  }
+  .pop-close:hover { background: rgba(204, 210, 226, 0.30); }
+  .pop-body { font-size: 12px; line-height: 1.66; font-family: var(--sans); color: #d6dae4; }
+  .pop-body .row { margin-top: 4px; }
+  .pop-body .row:first-child { margin-top: 0; }
+  .pop-body b { color: #eef2fa; }
+
+  /* 底部导读短语与控制条 */
+  #bottom {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 14;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(760px, calc(100vw - 28px)); pointer-events: none;
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), left 0.36s var(--ease), width 0.36s var(--ease);
+  }
+  @media (min-width: 721px) {
+    body.study-open:not(.pure) #bottom {
+      left: calc((100vw - var(--drawer-w) - 16px) / 2);
+      width: min(680px, calc(100vw - var(--drawer-w) - 40px));
+    }
+  }
+  @media (max-width: 1120px) and (min-width: 721px) {
+    :root { --drawer-w: 312px; }
+    #title h1 { font-size: 16px; }
+    #title span { font-size: 11px; }
+    .btn { font-size: 11.6px; padding: 5px 10px; }
+    .cam-bar { gap: 4px; padding: 4px 5px; }
+    .bottom-row { gap: 5px; max-width: 100%; }
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
+  }
+  #quote {
+    text-align: center; padding: 7px 16px; border-radius: 14px;
+    background: rgba(22, 23, 30, 0.64);
+    border: 1px solid rgba(204, 208, 222, 0.24);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+    max-width: 100%; width: fit-content;
+  }
+  #quote .en {
+    display: block; font-style: italic; font-size: 12.6px; color: #f0f2f8;
+    letter-spacing: 0.02em; line-height: 1.44;
+  }
+  #quote .zh {
+    display: block; font-size: 11.5px; color: rgba(212, 215, 226, 0.88);
+    letter-spacing: 0.08em; margin-top: 2px; line-height: 1.42;
+  }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    padding: 5px 6px; border-radius: 999px;
+    background: rgba(22, 23, 30, 0.66);
+    border: 1px solid rgba(204, 208, 222, 0.24);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(6, 7, 12, 0.42);
+  }
+
+  /* 开场加载遮罩 */
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(circle at 50% 42%, #3a3a4a 0%, #242530 52%, #15161e 100%);
+    transition: opacity 0.72s var(--ease), visibility 0.72s var(--ease);
+  }
+  #loader b {
+    font-size: 26px; font-weight: 500; font-style: italic; letter-spacing: 0.10em;
+    color: #eef0f6; text-shadow: 0 2px 20px rgba(190, 204, 230, 0.32);
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.22em;
+    color: rgba(206, 210, 224, 0.84);
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    #topbar {
+      padding: max(10px, env(safe-area-inset-top)) 10px 12px;
+      flex-wrap: wrap; row-gap: 6px; column-gap: 6px;
+    }
+    .top-left { display: contents; }
+    .top-left > a.btn { order: 1; }
+    .top-actions { order: 2; gap: 5px; margin-left: auto; }
+    #title { order: 3; flex: 0 0 100%; width: 100%; padding-left: 2px; }
+    #title h1 { font-size: 13.5px; letter-spacing: 0.02em; }
+    #title span { display: none; }
+    .btn-full { display: none; }
+    .btn-short { display: inline; }
+    .btn { font-size: 11.2px; padding: 5px 9px; letter-spacing: 0.02em; }
+    #quote { padding: 6px 11px; }
+    #quote .en { font-size: 11.2px; }
+    #quote .zh { font-size: 10.5px; }
+    .cam-bar { gap: 4px; padding: 4px 5px; }
+    #study-card {
+      top: auto; left: 0; right: 0; bottom: 0;
+      width: 100%; max-width: none; height: min(60vh, 490px);
+      border-radius: 18px 18px 0 0;
+      border-left: none; border-right: none; border-bottom: none;
+      z-index: 35;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #study-card.is-collapsed, body.pure #study-card {
+      transform: translateY(105%);
+    }
+    .drawer-handle { display: block; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="The Hollow Men 空心人 3D 现代主义荒原交互展厅"></canvas>
+<div id="loader">
+  <b>The Hollow Men</b>
+  <i>T.S. Eliot · 龟裂荒原 · 稻草人装置与渐灭微星</i>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../index.html"><span class="btn-full">← 返回博物馆首页</span><span class="btn-short">← 首页</span></a>
+    <div id="title">
+      <h1>The Hollow Men · T.S. Eliot</h1>
+      <span>空心人 · 艾略特 · 干涸荒原、稻草人轮廓与渐灭孤星</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片"><span class="btn-full">研习卡片</span><span class="btn-short">研习</span></button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="荒原干风与枯草摩擦声景（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel" class="btn-full">声音开关</span><span id="audioLabelShort" class="btn-short">声景</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面（H）"><span class="btn-full">纯净视角</span><span class="btn-short">纯净</span></button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<aside id="study-card" class="hud" aria-label="《The Hollow Men》双语研习卡片">
+  <div class="drawer-handle" aria-hidden="true"></div>
+  <div class="study-head">
+    <div>
+      <div class="study-title">《The Hollow Men》（空心人）</div>
+      <div class="study-sub">T.S. Eliot (1925) · 双语主题导读与五乐章结构赏析 · 点击意象标签解读</div>
+    </div>
+    <button type="button" class="study-close" id="studyCloseBtn" title="收起研习卡片">收起</button>
+  </div>
+  <div class="study-body" id="study-body"></div>
+  <div id="term-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">A parched grey plain where hollow straw effigies lean silently under a fading star.</span>
+    <span class="zh">干裂灰白的大地之上，中空的稻草人轮廓在紫灰暮霭与渐灭微星下寂然倚立</span>
+  </div>
+  <div class="bottom-row">
+    <div class="cam-bar" id="timeBar" role="group" aria-label="双天时氛围切换">
+      <button type="button" class="btn active" data-time="0">死星暮霭</button>
+      <button type="button" class="btn" data-time="1">苍白黎明</button>
+    </div>
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">荒原全景</button>
+      <button type="button" class="btn" data-cam="1">空心群像</button>
+      <button type="button" class="btn" data-cam="2">断柱荒草</button>
+      <button type="button" class="btn" data-cam="3">孤星凝望</button>
+    </nav>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================================
+   1. 确定性伪随机、Smooth FBM 噪声与基础数学工具
+   ========================================================================= */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 19251123; // 1925 年《空心人》出版年份
+function seed(s) { _seed = s | 0; }
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+function hash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = quintic(x - ix), fz = quintic(z - iz);
+  return lerp(
+    lerp(hash2(ix, iz), hash2(ix + 1, iz), fx),
+    lerp(hash2(ix, iz + 1), hash2(ix + 1, iz + 1), fx),
+    fz
+  );
+}
+function smoothFbm(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1.0, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    v += amp * smoothNoise(x * freq, z * freq);
+    norm += amp;
+    freq *= 2.03;
+    amp *= 0.49;
+  }
+  return v / norm;
+}
+
+/* =========================================================================
+   2. 渲染器、场景、PMREM 灰调环境反射与防死黑布光
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const initPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(initPR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x4c4a58, 0.0175);
+
+const DUSK_BACK_DIR = V3(-0.34, 0.24, -0.91).normalize();
+const DAWN_BACK_DIR = V3(-0.22, 0.16, -0.96).normalize();
+
+// PMREM 冷灰青紫天幕 + 灰白大地反光环境贴图（赋予麻布、石柱、木架细腻灰阶过渡，绝无死黑块）
+(function buildWastelandEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envDome = new THREE.Mesh(
+    new THREE.SphereGeometry(24, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        float y = vP.y;
+        vec3 sky = mix(vec3(0.46, 0.46, 0.54), vec3(0.22, 0.25, 0.34), smoothstep(0.0, 0.78, max(y, 0.0)));
+        vec3 gnd = mix(vec3(0.44, 0.43, 0.44), vec3(0.30, 0.30, 0.33), smoothstep(0.0, -0.75, min(y, 0.0)));
+        vec3 col = y >= 0.0 ? sky : gnd;
+        float rim = pow(max(dot(vP, normalize(vec3(-0.32, 0.22, -0.92))), 0.0), 3.0);
+        col += vec3(0.74, 0.78, 0.86) * rim * 0.52;
+        float frontFill = pow(max(dot(vP, normalize(vec3(0.42, 0.48, 0.76))), 0.0), 4.0);
+        col += vec3(0.56, 0.62, 0.70) * frontFill * 0.36;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    })
+  );
+  envScene.add(envDome);
+  const rt = pmrem.fromScene(envScene, 0.05);
+  scene.environment = rt.texture;
+  scene.environmentIntensity = 0.76;
+  envDome.geometry.dispose();
+  envDome.material.dispose();
+  pmrem.dispose();
+})();
+
+const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.16, 620);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.066;
+controls.maxPolarAngle = Math.PI * 0.492;
+controls.minPolarAngle = 0.08;
+controls.minDistance = 2.6;
+controls.maxDistance = 42.0;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.86;
+controls.panSpeed = 0.62;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+// 1) 明显抬高的冷灰青色 HemisphereLight + 灰白大地漫反射补光（防死黑核心）
+const hemiLight = new THREE.HemisphereLight(0x9fb4c8, 0x6f6c72, 1.52);
+scene.add(hemiLight);
+
+// 2) 低角度苍白逆光（从后方紫灰/苍白天际切入，勾勒稻草人剪影、麻布边缘与断柱长影）
+const backLight = new THREE.DirectionalLight(0xd2dce8, 2.05);
+backLight.position.copy(DUSK_BACK_DIR).multiplyScalar(54);
+backLight.target.position.set(0, 1.8, 0.5);
+backLight.castShadow = true;
+backLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+Object.assign(backLight.shadow.camera, { left: -26, right: 26, top: 22, bottom: -20, near: 6, far: 120 });
+backLight.shadow.bias = -0.00042;
+backLight.shadow.normalBias = 0.032;
+scene.add(backLight, backLight.target);
+
+// 3) 前侧柔灰青漫射补光（确保龟裂大地纹理、稻草人麻布正侧与石像裂纹通透明晰）
+const frontFillLight = new THREE.DirectionalLight(0xa8b8ca, 0.96);
+frontFillLight.position.set(22, 18, 28);
+frontFillLight.target.position.set(0, 1.2, 0);
+scene.add(frontFillLight, frontFillLight.target);
+
+// 4) 柔和侧向灰紫轮廓补光（让断柱与石像背光面始终保留柔和雕塑层次）
+const sideRimLight = new THREE.DirectionalLight(0x9a9db6, 0.58);
+sideRimLight.position.set(-28, 12, 16);
+scene.add(sideRimLight);
+
+// 5) 柔和基底环境光（绝无纯黑死块）
+const ambientLight = new THREE.AmbientLight(0x747a8c, 0.42);
+scene.add(ambientLight);
+
+const sharedUniforms = {
+  uTime: { value: 0 },
+  uDawnMix: { value: 0 },
+};
+
+/* =========================================================================
+   3. 统一干涸荒原高度场 wastelandH(x, z)
+      平缓微起伏 FBM 龟裂平原 + 极远处低缓沙砾台地，所有装置严格贴合嵌入地表
+   ========================================================================= */
+function wastelandH(x, z) {
+  const r = Math.hypot(x, z);
+  // 中央装置区略平缓微拱，确保稻草人群像与断柱构图稳定沉静
+  const plateau = sstep(5.5, 22.0, r);
+  const broad = (smoothFbm(x * 0.018 + 2.4, z * 0.018 - 3.1, 4) - 0.48) * 2.35 * plateau;
+  const medium = (smoothFbm(x * 0.062 - 4.7, z * 0.062 + 1.9, 3) - 0.5) * 0.42 * sstep(2.0, 10.0, r);
+  const micro = (smoothFbm(x * 0.19 + 1.1, z * 0.19 - 2.6, 2) - 0.5) * 0.075;
+  // 极远方低缓荒原垄线，增加苍茫地平线层次
+  const farRidge = sstep(46.0, 96.0, r) * (0.45 + smoothFbm(x * 0.024 - 1.2, z * 0.024 + 5.5, 3) * 3.1);
+  // 中央微微抬升 0.18m 的浅缓土坡，突出空心人剪影
+  const centerSwell = 0.22 * Math.exp(-(x * x + (z + 1.2) * (z + 1.2)) / 68.0);
+  return broad + medium + micro + farRidge + centerSwell;
+}
+
+function wastelandNormal(x, z) {
+  const e = 0.35;
+  const hx = wastelandH(x + e, z) - wastelandH(x - e, z);
+  const hz = wastelandH(x, z + e) - wastelandH(x, z - e);
+  return V3(-hx, 2 * e, -hz).normalize();
+}
+
+/* =========================================================================
+   4. 双天时天幕 Shader + 渐灭微星（「死星暮霭」<->「苍白黎明」）
+   ========================================================================= */
+const STAR_DIR = V3(-0.18, 0.30, -0.936).normalize(); // 高悬于稻草人群像后上方的孤星方位
+
+const skyUniforms = {
+  uTime: sharedUniforms.uTime,
+  uDawn: sharedUniforms.uDawnMix,
+  uTop: { value: new THREE.Color(0x1f2130) },
+  uMid: { value: new THREE.Color(0x3a394b) },
+  uHorizon: { value: new THREE.Color(0x696776) },
+  uGlowHor: { value: new THREE.Color(0x888698) },
+  uGround: { value: new THREE.Color(0x4b4a56) },
+};
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: skyUniforms,
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime, uDawn;
+    uniform vec3 uTop, uMid, uHorizon, uGlowHor, uGround;
+    varying vec3 vDir;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(127.34, 311.71));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = p * 2.04 + vec2(3.3, 1.9);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec2 hzDir = normalize(vec2(d.x, d.z) + vec2(1e-4));
+      float backAz = smoothstep(-0.4, 0.96, dot(hzDir, normalize(vec2(-0.24, -0.97))));
+      float horBand = exp(-abs(h) * mix(5.8, 3.8, uDawn));
+      vec3 hor = mix(uHorizon, uGlowHor, backAz * mix(0.58, 0.92, uDawn) * horBand);
+
+      vec3 col = mix(hor, uMid, smoothstep(0.0, 0.28, max(h, 0.0)));
+      col = mix(col, uTop, smoothstep(0.24, 0.86, max(h, 0.0)));
+      if (h < 0.0) {
+        col = mix(hor, uGround, smoothstep(0.0, -0.22, h));
+      }
+
+      // 低垂缓慢流动的灰紫 / 苍白薄霭云层
+      if (h > 0.005) {
+        vec2 cuv = d.xz / (h + 0.34) * 0.68 + vec2(uTime * 0.0042, -uTime * 0.0014);
+        float c1 = fbm(cuv * 1.35);
+        float c2 = fbm(cuv * 2.65 - vec2(uTime * 0.003, 1.4));
+        float veil = smoothstep(0.42, 0.82, c1 * 0.72 + c2 * 0.28);
+        float mask = veil * smoothstep(0.015, 0.18, h) * smoothstep(0.92, 0.24, h);
+
+        vec3 duskCloud = mix(vec3(0.24, 0.24, 0.32), vec3(0.50, 0.49, 0.58), backAz * exp(-h * 2.6));
+        vec3 dawnCloud = mix(vec3(0.54, 0.58, 0.63), vec3(0.84, 0.87, 0.90), backAz * exp(-h * 2.2));
+        col = mix(col, mix(duskCloud, dawnCloud, uDawn), mask * mix(0.46, 0.54, uDawn));
+      }
+
+      // 苍白黎明天际毫无温度的冷白微光带
+      if (uDawn > 0.01) {
+        float paleGlow = pow(max(dot(d, normalize(vec3(-0.22, 0.09, -0.97))), 0.0), 6.0);
+        col += vec3(0.42, 0.45, 0.49) * paleGlow * uDawn * 0.58;
+        float coldEdge = exp(-abs(h - 0.025) * 14.0) * backAz;
+        col += vec3(0.30, 0.34, 0.38) * coldEdge * uDawn * 0.45;
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(420, 44, 24), skyMat);
+skyMesh.renderOrder = -10;
+scene.add(skyMesh);
+
+// 高空极其克制、缓慢呼吸般微弱闪烁的冷白孤星（Fading Star）
+const starUniforms = {
+  uTime: sharedUniforms.uTime,
+  uDawn: sharedUniforms.uDawnMix,
+};
+const fadingStarMat = new THREE.ShaderMaterial({
+  uniforms: starUniforms,
+  transparent: true,
+  depthWrite: false,
+  fog: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime, uDawn;
+    varying vec2 vUv;
+    void main() {
+      vec2 p = (vUv - 0.5) * 2.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+
+      // 极缓慢、沉静呼吸般的明灭脉冲（~7.2 秒周期）
+      float breath = 0.62 + 0.38 * (0.5 + 0.5 * sin(uTime * 0.86 - 0.5) * 0.78 + 0.22 * sin(uTime * 1.92 + 1.1));
+      float vis = mix(1.0, 0.34, uDawn) * breath;
+
+      // 锐利极小冷白星核 + 克制十字衍射芒 + 极淡雾晕
+      float core = exp(-r * r * 145.0) * 2.05;
+      float halo = exp(-r * 5.2) * 0.42;
+      float rayX = exp(-abs(p.y) * 52.0) * exp(-abs(p.x) * 4.2) * 0.48;
+      float rayY = exp(-abs(p.x) * 52.0) * exp(-abs(p.y) * 4.2) * 0.48;
+
+      float intensity = (core + halo + rayX + rayY) * vis;
+      vec3 col = mix(vec3(0.84, 0.90, 1.0), vec3(0.98, 0.99, 1.0), clamp(core, 0.0, 1.0));
+      gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
+    }
+  `,
+});
+const fadingStarMesh = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 18.5), fadingStarMat);
+fadingStarMesh.position.copy(STAR_DIR).multiplyScalar(275);
+fadingStarMesh.lookAt(0, 0, 0);
+fadingStarMesh.renderOrder = -6;
+scene.add(fadingStarMesh);
+
+// 极稀疏、几乎不可见的遥远微弱尘星（反衬孤星之孤寂）
+let bgStarMat = null;
+(function buildSparseDistantStars() {
+  seed(192502);
+  const count = IS_MOBILE ? 55 : 95;
+  const pos = new Float32Array(count * 3);
+  const sz = new Float32Array(count);
+  const ph = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const az = rnd() * Math.PI * 2;
+    const elev = Math.asin(0.16 + Math.pow(rnd(), 0.8) * 0.82);
+    const R = 340;
+    const ce = Math.cos(elev);
+    pos[i * 3] = Math.cos(az) * ce * R;
+    pos[i * 3 + 1] = Math.sin(elev) * R;
+    pos[i * 3 + 2] = Math.sin(az) * ce * R;
+    sz[i] = 1.2 + rnd() * 1.4;
+    ph[i] = rnd() * 62.8;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+  bgStarMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uPR: { value: initPR },
+      uOpacity: { value: 0.42 },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute float aSize, aPhase;
+      uniform float uTime, uPR;
+      varying float vTw;
+      void main() {
+        vTw = 0.45 + 0.55 * sin(uTime * (0.7 + fract(aPhase) * 1.2) + aPhase);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(aSize * uPR, 1.1, 3.2);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying float vTw;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float a = pow(smoothstep(0.5, 0.06, d), 1.7) * vTw * uOpacity;
+        gl_FragColor = vec4(0.84, 0.87, 0.94, a);
+      }
+    `,
+  });
+  const pts = new THREE.Points(geo, bgStarMat);
+  pts.renderOrder = -8;
+  pts.frustumCulled = false;
+  scene.add(pts);
+})();
+
+/* =========================================================================
+   5. 全程序化 Canvas PBR 贴图库（零外部本地图片依赖）
+      包含：干裂泥土与灰白砂砾、粗旧麻布纹理、风化灰白石材、枯木桩、干草丝
+   ========================================================================= */
+function heightCanvasToNormal(heightCanvas, strength = 2.6, repeat = [1, 1]) {
+  const w = heightCanvas.width, h = heightCanvas.height;
+  const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const outC = document.createElement('canvas');
+  outC.width = w; outC.height = h;
+  const outCtx = outC.getContext('2d');
+  const outImg = outCtx.createImageData(w, h);
+  const dst = outImg.data;
+  const sample = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1), tc = sample(x, y - 1), tr = sample(x + 1, y - 1);
+      const ml = sample(x - 1, y),                           mr = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1), bc = sample(x, y + 1), br = sample(x + 1, y + 1);
+      const dx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
+      const dy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
+      const invLen = 1.0 / Math.hypot(dx, dy, 1.0);
+      const nx = -dx * invLen, ny = -dy * invLen, nz = invLen;
+      const k = (y * w + x) * 4;
+      dst[k]     = Math.round((nx * 0.5 + 0.5) * 255);
+      dst[k + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      dst[k + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      dst[k + 3] = 255;
+    }
+  }
+  outCtx.putImageData(outImg, 0, 0);
+  const tex = new THREE.CanvasTexture(outC);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.anisotropy = MAX_ANISO;
+  return tex;
+}
+
+function makeTexFromCanvas(cv, repeat = [1, 1], srgb = true, clampEdge = false) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = clampEdge ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = MAX_ANISO;
+  return t;
+}
+
+// 5.1 周期无缝 Voronoi 龟裂干土与灰白砂砾 PBR 贴图（roughness 严格落在 0.90~0.96）
+function createCrackedEarthMaps() {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
+
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d'), rCtx = rghC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S), rImg = rCtx.createImageData(S, S);
+
+  // 预生成周期网格细胞点（主龟裂 8x8 + 次级细裂 16x16）
+  const buildCells = (N, seedOffset) => {
+    const pts = [];
+    for (let gy = 0; gy < N; gy++) {
+      for (let gx = 0; gx < N; gx++) {
+        const jx = 0.14 + 0.72 * hash2(gx + seedOffset, gy * 1.7 + seedOffset);
+        const jy = 0.14 + 0.72 * hash2(gx * 2.3 + seedOffset + 19, gy + seedOffset + 7);
+        pts.push({ x: gx + jx, y: gy + jy });
+      }
+    }
+    return { N, pts };
+  };
+  const cellA = buildCells(7, 11.3);
+  const cellB = buildCells(15, 43.7);
+
+  const voronoiEdge = (u, v, cell) => {
+    const { N, pts } = cell;
+    const fx = u * N, fy = v * N;
+    const gx = Math.floor(fx), gy = Math.floor(fy);
+    let d1 = 99, d2 = 99, id = 0;
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        const cx = ((gx + ox) % N + N) % N;
+        const cy = ((gy + oy) % N + N) % N;
+        const p = pts[cy * N + cx];
+        const px = p.x + (gx + ox - cx);
+        const py = p.y + (gy + oy - cy);
+        const dx = px - fx, dy = py - fy;
+        const d = Math.hypot(dx, dy);
+        if (d < d1) {
+          d2 = d1; d1 = d; id = hash2(cx * 3.1 + 5, cy * 4.7 + 2);
+        } else if (d < d2) {
+          d2 = d;
+        }
+      }
+    }
+    return { edge: d2 - d1, d1, id };
+  };
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      // 轻微坐标扰动令龟裂边缘自然曲折而非机械直线
+      const wx = (Math.sin((u * 3 + v * 2) * Math.PI * 2) * 0.012 + Math.cos((v * 5 - u * 2) * Math.PI * 2) * 0.007);
+      const wy = (Math.cos((u * 2 - v * 3) * Math.PI * 2) * 0.012 + Math.sin((u * 4 + v * 5) * Math.PI * 2) * 0.007);
+      const uu = (u + wx + 1) % 1;
+      const vv = (v + wy + 1) % 1;
+
+      const v1 = voronoiEdge(uu, vv, cellA);
+      const v2 = voronoiEdge(uu, vv, cellB);
+
+      // 主裂缝深陷 + 泥板边缘微卷翘效果
+      const crack1 = sstep(0.024, 0.095, v1.edge);
+      const crack2 = sstep(0.018, 0.068, v2.edge);
+      const plateCurl = (1.0 - sstep(0.08, 0.34, v1.edge)) * crack1 * 0.14;
+      const grit = hash2(x * 1.43 + 9.1, y * 1.43 + 17.7);
+      const pebble = grit > 0.945 ? 0.16 : 0.0;
+      const fine = smoothNoise(((u * 24) % 24), ((v * 24) % 24));
+
+      const crackMask = crack1 * (0.64 + 0.36 * crack2);
+      const hVal = clamp(crackMask * (0.68 + plateCurl + fine * 0.14 + grit * 0.08 + pebble), 0, 1);
+
+      // 高级灰白干涸泥土与冷砂砾色板（泥板灰白微冷，裂缝灰紫暗尘，无纯黑）
+      const plateTint = (v1.id - 0.5) * 14;
+      const rPlate = 178 + plateTint + (fine - 0.5) * 18 + (grit - 0.5) * 16 + pebble * 42;
+      const gPlate = 176 + plateTint + (fine - 0.5) * 17 + (grit - 0.5) * 15 + pebble * 40;
+      const bPlate = 175 + plateTint + (fine - 0.5) * 16 + (grit - 0.5) * 15 + pebble * 42;
+
+      const rCrack = 76, gCrack = 74, bCrack = 82;
+      const r = clamp(Math.round(lerp(rCrack, rPlate, crackMask)), 0, 255);
+      const g = clamp(Math.round(lerp(gCrack, gPlate, crackMask)), 0, 255);
+      const b = clamp(Math.round(lerp(bCrack, bPlate, crackMask)), 0, 255);
+
+      // 粗糙度严格控制在 0.90 ~ 0.96（230 ~ 245）
+      const rough = Math.round(lerp(0.96, 0.902, crackMask * 0.65 + grit * 0.35) * 255);
+
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      const hv = Math.round(hVal * 255);
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+      rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rough; rImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  const rep = [28, 28];
+  return {
+    map: makeTexFromCanvas(albC, rep, true),
+    normalMap: heightCanvasToNormal(hgtC, 3.2, rep),
+    roughnessMap: makeTexFromCanvas(rghC, rep, false),
+  };
+}
+
+// 5.2 破旧粗麻布 PBR 贴图（含编织经纬肌理 + 破洞磨损透明度，展现中空脆弱感）
+function createBurlapMaps() {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const alpC = document.createElement('canvas'); alpC.width = alpC.height = S;
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d'), alCtx = alpC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S), alImg = alCtx.createImageData(S, S);
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const wx = Math.sin(u * Math.PI * 2 * 56) * 0.5 + 0.5;
+      const wy = Math.sin(v * Math.PI * 2 * 52) * 0.5 + 0.5;
+      const weave = Math.max(wx * 0.85, wy * 0.85) * 0.65 + (wx * wy) * 0.35;
+      const stain = smoothFbm(u * 6.0 + 1.3, v * 6.0 - 2.4, 3);
+      const grain = hash2(x * 1.13 + 3.0, y * 1.13 + 7.0);
+
+      // 底部与边缘自然撕裂流苏缺口（v 接近 1 为下摆）
+      const hemNoise = smoothFbm(u * 11.5 + 2.2, v * 3.0 + 0.8, 3);
+      const hemCut = 1.0 - sstep(0.68 + hemNoise * 0.28, 0.75 + hemNoise * 0.25, v);
+      // 少量极克制的磨损透孔
+      const wear = smoothFbm(u * 14.0 + 7.1, v * 14.0 - 4.2, 3);
+      const hole = (v > 0.24 && v < 0.86 && wear < 0.205) ? 0.0 : 1.0;
+      const alphaVal = Math.round(clamp(hemCut * hole * (0.86 + weave * 0.14), 0, 1) * 255);
+
+      // 灰亚麻 / 褪色风化麻布色板
+      const shade = lerp(0.76, 1.10, weave * 0.6 + stain * 0.4);
+      const r = clamp(Math.round(156 * shade + (grain - 0.5) * 18), 0, 255);
+      const g = clamp(Math.round(150 * shade + (grain - 0.5) * 16), 0, 255);
+      const b = clamp(Math.round(142 * shade + (grain - 0.5) * 16), 0, 255);
+      const hv = Math.round(clamp(weave * 0.72 + grain * 0.28, 0, 1) * 255);
+
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+      alImg.data[k] = alImg.data[k + 1] = alImg.data[k + 2] = alphaVal; alImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  alCtx.putImageData(alImg, 0, 0);
+
+  return {
+    map: makeTexFromCanvas(albC, [1, 1], true, true),
+    normalMap: heightCanvasToNormal(hgtC, 2.2, [1, 1]),
+    alphaMap: makeTexFromCanvas(alpC, [1, 1], false, true),
+  };
+}
+
+// 5.3 风化枯木桩 PBR 贴图（灰白枯裂木纹）
+function createWeatheredWoodMaps() {
+  const S = 256;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S);
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const streak = smoothFbm(u * 28.0 + 1.1, v * 3.5 + 0.4, 3);
+      const split = smoothFbm(u * 48.0 - 2.7, v * 6.0, 2);
+      const deepSplit = split < 0.24 ? 0.42 : 1.0;
+      const grain = hash2(x * 1.7, y * 0.9);
+      const hVal = clamp((streak * 0.65 + grain * 0.2 + 0.15) * deepSplit, 0, 1);
+
+      const r = clamp(Math.round(lerp(74, 146, hVal)), 0, 255);
+      const g = clamp(Math.round(lerp(70, 140, hVal)), 0, 255);
+      const b = clamp(Math.round(lerp(68, 134, hVal)), 0, 255);
+
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      const hv = Math.round(hVal * 255);
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  return {
+    map: makeTexFromCanvas(albC, [1, 2], true),
+    normalMap: heightCanvasToNormal(hgtC, 2.5, [1, 2]),
+  };
+}
+
+// 5.4 风化灰白石柱与残像 PBR 贴图（侵蚀层理、风化微孔与石刻暗裂）
+function createWeatheredStoneMaps() {
+  const S = 512;
+  const albC = document.createElement('canvas'); albC.width = albC.height = S;
+  const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = S;
+  const rghC = document.createElement('canvas'); rghC.width = rghC.height = S;
+  const aCtx = albC.getContext('2d'), hCtx = hgtC.getContext('2d'), rCtx = rghC.getContext('2d');
+  const aImg = aCtx.createImageData(S, S), hImg = hCtx.createImageData(S, S), rImg = rCtx.createImageData(S, S);
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const strata = 0.5 + 0.25 * Math.sin(v * Math.PI * 2 * 5 + smoothNoise(u * 4, v * 4) * 1.4);
+      const patch = smoothFbm(u * 8.0 + 3.4, v * 8.0 - 1.2, 4);
+      const pitNoise = smoothFbm(u * 26.0 - 4.1, v * 26.0 + 5.7, 3);
+      const pit = pitNoise < 0.25 ? (pitNoise / 0.25) * 0.58 : 1.0;
+      const grit = hash2(x * 1.37 + 11.0, y * 1.37 + 23.0);
+
+      const hVal = clamp((strata * 0.34 + patch * 0.42 + grit * 0.24) * pit, 0, 1);
+      const r = clamp(Math.round(lerp(132, 206, hVal) + (grit - 0.5) * 12), 0, 255);
+      const g = clamp(Math.round(lerp(132, 205, hVal) + (grit - 0.5) * 12), 0, 255);
+      const b = clamp(Math.round(lerp(136, 207, hVal) + (grit - 0.5) * 12), 0, 255);
+      const rough = Math.round(lerp(0.955, 0.875, hVal) * 255);
+
+      const k = (y * S + x) * 4;
+      aImg.data[k] = r; aImg.data[k + 1] = g; aImg.data[k + 2] = b; aImg.data[k + 3] = 255;
+      const hv = Math.round(hVal * 255);
+      hImg.data[k] = hImg.data[k + 1] = hImg.data[k + 2] = hv; hImg.data[k + 3] = 255;
+      rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rough; rImg.data[k + 3] = 255;
+    }
+  }
+  aCtx.putImageData(aImg, 0, 0);
+  hCtx.putImageData(hImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  return {
+    map: makeTexFromCanvas(albC, [2, 2], true),
+    normalMap: heightCanvasToNormal(hgtC, 2.4, [2, 2]),
+    roughnessMap: makeTexFromCanvas(rghC, [2, 2], false),
+  };
+}
+
+const earthMaps = createCrackedEarthMaps();
+const burlapMaps = createBurlapMaps();
+const woodMaps = createWeatheredWoodMaps();
+const stoneMaps = createWeatheredStoneMaps();
+
+/* =========================================================================
+   6. 干涸龟裂大地网格（无缝融入苍白/紫灰低垂薄雾）
+   ========================================================================= */
+const groundMat = new THREE.MeshStandardMaterial({
+  map: earthMaps.map,
+  normalMap: earthMaps.normalMap,
+  normalScale: new THREE.Vector2(1.15, 1.15),
+  roughnessMap: earthMaps.roughnessMap,
+  roughness: 1.0,
+  metalness: 0.0,
+  vertexColors: true,
+});
+
+(function buildCrackedWasteland() {
+  const size = 240;
+  const segs = IS_MOBILE ? 128 : 188;
+  const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const cCenter = new THREE.Color(0xc8c6c4);
+  const cMid = new THREE.Color(0xb2b0b4);
+  const cFar = new THREE.Color(0x9896a2);
+  const tmpC = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const y = wastelandH(x, z);
+    pos.setY(i, y);
+
+    const r = Math.hypot(x, z);
+    const patch = smoothFbm(x * 0.055 + 4.1, z * 0.055 - 3.2, 3);
+    tmpC.lerpColors(cCenter, cMid, sstep(4, 34, r));
+    tmpC.lerp(cFar, sstep(34, 95, r) * 0.72);
+    const tone = lerp(0.88, 1.08, patch);
+    cols[i * 3] = clamp(tmpC.r * tone, 0, 1);
+    cols[i * 3 + 1] = clamp(tmpC.g * tone, 0, 1);
+    cols[i * 3 + 2] = clamp(tmpC.b * tone, 0, 1);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+
+  const ground = new THREE.Mesh(geo, groundMat);
+  ground.receiveShadow = true;
+  scene.add(ground);
+})();
+
+/* =========================================================================
+   7. 中空稻草人剪影装置（5 尊极简雕塑感稻草人：交叉木架 + 破旧麻布 + 干草细丝）
+      彼此倚靠又互不相连，随风有克制而寂静的微摆动画
+   ========================================================================= */
+const woodMat = new THREE.MeshStandardMaterial({
+  map: woodMaps.map,
+  normalMap: woodMaps.normalMap,
+  normalScale: new THREE.Vector2(1.0, 1.0),
+  roughness: 0.92,
+  metalness: 0.0,
+});
+
+const burlapMat = new THREE.MeshStandardMaterial({
+  map: burlapMaps.map,
+  normalMap: burlapMaps.normalMap,
+  normalScale: new THREE.Vector2(1.1, 1.1),
+  alphaMap: burlapMaps.alphaMap,
+  alphaTest: 0.42,
+  side: THREE.DoubleSide,
+  roughness: 0.94,
+  metalness: 0.0,
+  color: 0xc2beb8,
+});
+
+const burlapDarkMat = burlapMat.clone();
+burlapDarkMat.color = new THREE.Color(0x9a9794);
+
+const strawMat = new THREE.MeshStandardMaterial({
+  color: 0xbcb39b,
+  roughness: 0.93,
+  metalness: 0.0,
+});
+
+const twineMat = new THREE.MeshStandardMaterial({
+  color: 0x7b746a,
+  roughness: 0.95,
+  metalness: 0.0,
+});
+
+// 制作自然粗糙木棍（微弯、节结、非机械圆柱）
+function createRoughPole(length, rBot, rTop, bendX = 0.04, bendZ = 0.03) {
+  const segY = 14, segR = 9;
+  const geo = new THREE.CylinderGeometry(rTop, rBot, length, segR, segY);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const t = (y + length * 0.5) / length; // 0..1
+    const arc = Math.sin(t * Math.PI);
+    const rough = 1.0 + (smoothNoise(y * 3.1 + 1.2, Math.atan2(z, x) * 2.0) - 0.5) * 0.24;
+    pos.setXYZ(i, x * rough + arc * bendX, y, z * rough + arc * bendZ);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 制作垂挂破旧麻布斗篷片（前/后/袖垂片，中部留出中空裂隙）
+function createDrapedClothGeo(width, height, archDepth, curveOut, twistSeed = 0) {
+  const geo = new THREE.PlaneGeometry(width, height, 14, 18);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const u = clamp(x / (width * 0.5), -1, 1); // -1..1
+    const v = clamp(0.5 - y / height, 0, 1);   // 0 top .. 1 bottom (strictly clamped to prevent NaN in Math.pow)
+    // 顶部收拢贴合木横梁，下部垂坠起伏微飘
+    const taper = lerp(0.84, 1.18, Math.pow(v, 0.8));
+    const folds = Math.sin(u * Math.PI * 2.4 + twistSeed) * 0.055 * (0.25 + v * 0.9)
+      + Math.cos(u * Math.PI * 4.5 - v * 2.2 + twistSeed) * 0.025 * v;
+    const zCurve = curveOut * (1.0 - u * u * 0.72) * (0.45 + 0.55 * v) + archDepth * v * v + folds;
+    const swayDrag = Math.pow(v, 1.65) * 0.12;
+    pos.setXYZ(i, x * taper + swayDrag * 0.35, y - Math.abs(u) * 0.04 * (1 - v), zCurve);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 创建一簇向外散落的干草细丝（用于领口、袖口、胸腔中空缝隙）
+function createStrawTuft(count, lenMin, lenMax, spreadRad, dirVec) {
+  const group = new THREE.Group();
+  const baseDir = dirVec.clone().normalize();
+  const up = Math.abs(baseDir.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0);
+  const sideA = new THREE.Vector3().crossVectors(baseDir, up).normalize();
+  const sideB = new THREE.Vector3().crossVectors(baseDir, sideA).normalize();
+
+  for (let i = 0; i < count; i++) {
+    const len = lerp(lenMin, lenMax, rnd());
+    const r = 0.0055 + rnd() * 0.0045;
+    const g = new THREE.CylinderGeometry(r * 0.45, r, len, 4, 3);
+    g.translate(0, len * 0.5, 0);
+    // 给干草一点微弯曲
+    const p = g.attributes.position;
+    const curve = (rnd() - 0.5) * 0.06;
+    for (let j = 0; j < p.count; j++) {
+      const yy = p.getY(j) / len;
+      p.setX(j, p.getX(j) + yy * yy * curve);
+    }
+    g.computeVertexNormals();
+
+    const m = new THREE.Mesh(g, strawMat);
+    const a = rnd() * Math.PI * 2;
+    const sp = rnd() * spreadRad;
+    const d = baseDir.clone()
+      .addScaledVector(sideA, Math.cos(a) * sp)
+      .addScaledVector(sideB, Math.sin(a) * sp)
+      .normalize();
+    m.quaternion.setFromUnitVectors(V3(0, 1, 0), d);
+    m.position.set((rnd() - 0.5) * 0.04, (rnd() - 0.5) * 0.04, (rnd() - 0.5) * 0.04);
+    m.castShadow = true;
+    group.add(m);
+  }
+  return group;
+}
+
+const scarecrowAnimated = [];
+
+function buildScarecrow(cfg) {
+  seed(cfg.seed);
+  const root = new THREE.Group();
+  const gy = wastelandH(cfg.x, cfg.z);
+  root.position.set(cfg.x, gy, cfg.z);
+  root.rotation.y = cfg.rotY;
+
+  // 整体木架轻微倾倚（呼应“彼此倚靠却中空孤立”）
+  const pivot = new THREE.Group();
+  pivot.rotation.z = cfg.leanZ;
+  pivot.rotation.x = cfg.leanX;
+  root.add(pivot);
+
+  const H = cfg.height;
+  const sink = 0.48; // 稳稳深埋入干裂大地，绝无悬空
+
+  // 1) 主立木桩
+  const spineGeo = createRoughPole(H + sink, 0.062 * cfg.scale, 0.042 * cfg.scale, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.06);
+  const spine = new THREE.Mesh(spineGeo, woodMat);
+  spine.position.y = (H - sink) * 0.5;
+  spine.castShadow = true;
+  spine.receiveShadow = true;
+  pivot.add(spine);
+
+  // 2) 斜向支撑细木（部分稻草人带细木斜撑，强化装置艺术雕塑感）
+  if (cfg.hasBrace) {
+    const braceLen = H * 0.58;
+    const brace = new THREE.Mesh(createRoughPole(braceLen, 0.032, 0.024, 0.02, 0.02), woodMat);
+    brace.position.set(cfg.braceSide * 0.34, braceLen * 0.36 - 0.14, -0.06);
+    brace.rotation.z = cfg.braceSide * 0.44;
+    brace.castShadow = true;
+    pivot.add(brace);
+  }
+
+  // 3) 肩部横梁木棍
+  const armY = H * 0.77;
+  const armLen = cfg.armSpan;
+  const armGeo = createRoughPole(armLen, 0.038 * cfg.scale, 0.030 * cfg.scale, 0.03, 0.02);
+  armGeo.rotateZ(Math.PI / 2);
+  const arm = new THREE.Mesh(armGeo, woodMat);
+  arm.position.set((rnd() - 0.5) * 0.08, armY, 0.02);
+  arm.rotation.z = cfg.armTilt;
+  arm.rotation.y = (rnd() - 0.5) * 0.18;
+  arm.castShadow = true;
+  arm.receiveShadow = true;
+  pivot.add(arm);
+
+  // 4) 十字交叉麻绳缠结
+  for (let k = 0; k < 3; k++) {
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.068 * cfg.scale, 0.014, 6, 14), twineMat);
+    tie.position.set(0, armY, 0.01);
+    tie.rotation.set(0.75 + k * 0.35, 0.4 * k, (k % 2 ? 0.78 : -0.78));
+    pivot.add(tie);
+  }
+
+  // 5) 破旧麻布垂挂轮廓（前后两片留出中间虚空 + 两侧垂袖破布，展现“中空躯壳”）
+  const clothGroup = new THREE.Group();
+  clothGroup.position.set(0, armY - 0.02, 0.02);
+  pivot.add(clothGroup);
+
+  const cMat = cfg.darkerCloth ? burlapDarkMat : burlapMat;
+  const torsoH = H * 0.50;
+  const torsoW = armLen * 0.44;
+
+  // 前片微卷麻布（略有斜垂）
+  const frontDrape = new THREE.Mesh(
+    createDrapedClothGeo(torsoW, torsoH, 0.07, 0.16, cfg.seed * 0.13),
+    cMat
+  );
+  frontDrape.position.set(0.02, -torsoH * 0.48, 0.07);
+  frontDrape.castShadow = true;
+  frontDrape.receiveShadow = true;
+  clothGroup.add(frontDrape);
+
+  // 后片微张麻布（与前片之间留出空气感与透光空腔）
+  const backDrape = new THREE.Mesh(
+    createDrapedClothGeo(torsoW * 0.96, torsoH * 1.06, -0.09, -0.15, cfg.seed * 0.27 + 2.1),
+    burlapDarkMat
+  );
+  backDrape.position.set(-0.02, -torsoH * 0.50, -0.07);
+  backDrape.castShadow = true;
+  backDrape.receiveShadow = true;
+  clothGroup.add(backDrape);
+
+  // 左右两袖垂挂破布条
+  const sleeveL = new THREE.Mesh(
+    createDrapedClothGeo(armLen * 0.30, H * 0.24, 0.05, 0.07, cfg.seed + 1.1),
+    cMat
+  );
+  sleeveL.position.set(-armLen * 0.31, -H * 0.11 + Math.sin(cfg.armTilt) * (-armLen * 0.31), 0.02);
+  sleeveL.rotation.z = cfg.armTilt * 0.6;
+  sleeveL.castShadow = true;
+  clothGroup.add(sleeveL);
+
+  const sleeveR = new THREE.Mesh(
+    createDrapedClothGeo(armLen * 0.28, H * 0.26, 0.06, 0.07, cfg.seed + 4.3),
+    cMat
+  );
+  sleeveR.position.set(armLen * 0.32, -H * 0.12 + Math.sin(cfg.armTilt) * (armLen * 0.32), 0.02);
+  sleeveR.rotation.z = cfg.armTilt * 0.6;
+  sleeveR.castShadow = true;
+  clothGroup.add(sleeveR);
+
+  // 6) 低垂倾侧的“中空头部”轮廓（破旧麻布囊头 + 顶口微塌 + 颈部干草细丝）
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, H * 0.91, 0.01);
+  headPivot.rotation.set(cfg.headPitch, cfg.headYaw, cfg.headTilt);
+  pivot.add(headPivot);
+
+  // 抽象麻布囊头（轻微压扁与褶皱，带有极隐约的中空眼窝凹陷，拒绝卡通感）
+  const headGeo = new THREE.SphereGeometry(0.185 * cfg.scale, 16, 14);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    y *= 1.24;
+    x *= 0.88;
+    z *= 0.92;
+    // 顶部微塌、下巴收窄如麻袋扎口
+    if (y > 0.06) { x *= 0.92; z *= 0.90; }
+    if (y < -0.08) { x *= 0.72; z *= 0.74; }
+    const fold = smoothNoise(x * 12 + cfg.seed, y * 10) * 0.032;
+    x += (x > 0 ? fold : -fold);
+    // 极其含蓄的空洞凹面
+    if (z > 0.08 && y > -0.02 && y < 0.09 && Math.abs(x) > 0.03 && Math.abs(x) < 0.11) {
+      z -= 0.038;
+    }
+    hp.setXYZ(i, x, y, z);
+  }
+  headGeo.computeVertexNormals();
+  const headMesh = new THREE.Mesh(headGeo, cMat);
+  headMesh.castShadow = true;
+  headMesh.receiveShadow = true;
+  headPivot.add(headMesh);
+
+  // 颈部束口麻绳
+  const neckTie = new THREE.Mesh(new THREE.TorusGeometry(0.105 * cfg.scale, 0.013, 6, 14), twineMat);
+  neckTie.rotation.x = Math.PI / 2;
+  neckTie.position.y = -0.17 * cfg.scale;
+  headPivot.add(neckTie);
+
+  // 7) 微微溢出的干草细丝（领口、双袖末端与空心腰际）
+  const collarStraw = createStrawTuft(14, 0.18, 0.34, 0.85, V3(0.15, -0.55, 0.35));
+  collarStraw.position.set(0, -0.17 * cfg.scale, 0.02);
+  headPivot.add(collarStraw);
+
+  const leftStraw = createStrawTuft(11, 0.22, 0.42, 0.55, V3(-0.85, -0.55, 0.12));
+  leftStraw.position.set(-armLen * 0.46, Math.sin(cfg.armTilt) * (-armLen * 0.46), 0.02);
+  clothGroup.add(leftStraw);
+
+  const rightStraw = createStrawTuft(11, 0.22, 0.40, 0.55, V3(0.85, -0.58, 0.10));
+  rightStraw.position.set(armLen * 0.46, Math.sin(cfg.armTilt) * (armLen * 0.46), 0.02);
+  clothGroup.add(rightStraw);
+
+  const waistStraw = createStrawTuft(12, 0.20, 0.38, 0.65, V3(0.08, -0.92, 0.22));
+  waistStraw.position.set(0, -torsoH * 0.82, 0.0);
+  clothGroup.add(waistStraw);
+
+  scene.add(root);
+  scarecrowAnimated.push({
+    pivot,
+    clothGroup,
+    headPivot,
+    baseLeanZ: cfg.leanZ,
+    baseLeanX: cfg.leanX,
+    baseHeadPitch: cfg.headPitch,
+    baseHeadTilt: cfg.headTilt,
+    phase: cfg.phase,
+    amp: cfg.swayAmp,
+  });
+}
+
+// 错落排布 5 尊空心稻草人（中央三尊若即若离、微倾相向，远景两尊隐于薄雾形成孤寂纵深）
+[
+  {
+    seed: 101, x: -0.25, z: -1.15, height: 3.15, armSpan: 2.08, scale: 1.05,
+    rotY: 0.14, leanZ: 0.065, leanX: 0.03, armTilt: -0.09,
+    headPitch: 0.22, headYaw: -0.12, headTilt: 0.16,
+    hasBrace: true, braceSide: -1, darkerCloth: false, phase: 0.0, swayAmp: 0.022,
+  },
+  {
+    seed: 202, x: -2.45, z: -2.35, height: 2.86, armSpan: 1.88, scale: 0.96,
+    rotY: 0.46, leanZ: -0.095, leanX: 0.04, armTilt: 0.11,
+    headPitch: 0.28, headYaw: 0.22, headTilt: -0.19,
+    hasBrace: false, braceSide: 1, darkerCloth: true, phase: 1.7, swayAmp: 0.026,
+  },
+  {
+    seed: 303, x: 2.15, z: -2.75, height: 2.95, armSpan: 1.94, scale: 0.98,
+    rotY: -0.38, leanZ: 0.088, leanX: -0.025, armTilt: -0.07,
+    headPitch: 0.18, headYaw: -0.26, headTilt: 0.14,
+    hasBrace: true, braceSide: 1, darkerCloth: true, phase: 3.2, swayAmp: 0.024,
+  },
+  {
+    seed: 404, x: -5.85, z: -8.2, height: 2.68, armSpan: 1.78, scale: 0.92,
+    rotY: 0.24, leanZ: -0.072, leanX: 0.02, armTilt: 0.08,
+    headPitch: 0.25, headYaw: 0.08, headTilt: -0.12,
+    hasBrace: false, braceSide: -1, darkerCloth: false, phase: 4.5, swayAmp: 0.020,
+  },
+  {
+    seed: 505, x: 5.45, z: -9.6, height: 2.74, armSpan: 1.82, scale: 0.94,
+    rotY: -0.52, leanZ: 0.075, leanX: 0.035, armTilt: -0.12,
+    headPitch: 0.30, headYaw: -0.15, headTilt: 0.18,
+    hasBrace: true, braceSide: -1, darkerCloth: true, phase: 2.4, swayAmp: 0.025,
+  },
+].forEach(buildScarecrow);
+
+/* =========================================================================
+   8. 残破石像、风化断柱与散落石块（前景偏侧雕塑感残骸，全部自然陷入地面）
+   ========================================================================= */
+const stoneMat = new THREE.MeshStandardMaterial({
+  map: stoneMaps.map,
+  normalMap: stoneMaps.normalMap,
+  normalScale: new THREE.Vector2(1.05, 1.05),
+  roughnessMap: stoneMaps.roughnessMap,
+  roughness: 1.0,
+  metalness: 0.0,
+  color: 0xd0d0d2,
+});
+
+const stoneDarkMat = stoneMat.clone();
+stoneDarkMat.color = new THREE.Color(0xb0b1b6);
+
+// 制作风化凹槽断柱几何体（顶部自然断裂斜面与凹凸茬口）
+function createBrokenColumnGeo(radius, height, flutes = 14, fractureSlope = 0.28, s = 1) {
+  const geo = new THREE.CylinderGeometry(radius * 0.95, radius, height, flutes * 3, 18, false);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const a = Math.atan2(z, x);
+    const yn = (y + height * 0.5) / height; // 0..1
+
+    if (r > radius * 0.45) {
+      // 古典柱身凹槽 + 风蚀磨损
+      const flute = Math.cos(a * flutes) * 0.042 * radius;
+      const erode = (smoothNoise(a * 2.5 + s, y * 1.9 + s) - 0.5) * 0.065 * radius;
+      const scale = (r + flute + erode) / r;
+      x *= scale; z *= scale;
+    }
+    // 顶部斜向断口与锯齿石茬
+    if (yn > 0.72) {
+      const k = sstep(0.72, 1.0, yn);
+      const jag = (smoothNoise(x * 3.8 + s * 2.1, z * 3.8 - s) - 0.45) * 0.32
+        + (x / Math.max(0.01, radius)) * fractureSlope;
+      y += jag * k;
+    }
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 制作半埋风化模糊石像残首（抽象沉寂的古石刻面容，呼应信仰失落）
+function createErodedIdolFragment() {
+  const g = new THREE.Group();
+  const geo = new THREE.IcosahedronGeometry(0.66, 4);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    // 拉长为沉重石像头颅/残躯比例
+    y *= 1.38;
+    x *= 0.84;
+    z *= 0.90;
+    // 斜切一侧断裂面（仿佛崩落半边）
+    const cut = x * 0.55 + y * 0.35 + z * 0.15;
+    if (cut > 0.36) {
+      const excess = cut - 0.36;
+      x -= excess * 0.48;
+      y -= excess * 0.25;
+    }
+    // 极克制的风化眉弓、鼻梁与深陷眼窝模糊浮雕感
+    if (z > 0.22) {
+      const eyeL = Math.hypot(x + 0.16, y - 0.10);
+      const eyeR = Math.hypot(x - 0.16, y - 0.10);
+      const socket = Math.exp(-eyeL * eyeL * 68) + Math.exp(-eyeR * eyeR * 68);
+      z -= socket * 0.11;
+      const nose = Math.exp(-x * x * 140) * Math.exp(-(y + 0.05) * (y + 0.05) * 14);
+      z += nose * 0.075;
+      const brow = Math.exp(-(y - 0.23) * (y - 0.23) * 85) * Math.exp(-x * x * 10);
+      z += brow * 0.045;
+    }
+    // 风化麻点与石纹
+    const w = (smoothNoise(x * 6.5 + 3.2, y * 6.5 - z * 4.1) - 0.5) * 0.07;
+    x += w * 0.6; y += w * 0.4; z += w * 0.7;
+    p.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, stoneMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  g.add(mesh);
+  return g;
+}
+
+(function buildBrokenStoneRuins() {
+  seed(192507);
+
+  // 1) 前景右侧直立断裂石柱与方形风化基座（陷入地表 0.28m）
+  const col1X = 3.95, col1Z = 2.65;
+  const col1Y = wastelandH(col1X, col1Z);
+  const ruin1 = new THREE.Group();
+  ruin1.position.set(col1X, col1Y, col1Z);
+
+  const plinth1 = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.52, 1.36), stoneDarkMat);
+  plinth1.position.y = 0.04; // 底部深入地面 -0.22m
+  plinth1.rotation.y = 0.24;
+  plinth1.castShadow = true;
+  plinth1.receiveShadow = true;
+  ruin1.add(plinth1);
+
+  const shaft1 = new THREE.Mesh(createBrokenColumnGeo(0.46, 1.92, 14, 0.34, 1.4), stoneMat);
+  shaft1.position.y = 1.12;
+  shaft1.rotation.y = 0.5;
+  shaft1.castShadow = true;
+  shaft1.receiveShadow = true;
+  ruin1.add(shaft1);
+  scene.add(ruin1);
+
+  // 2) 前景右偏中倒伏半埋的断柱鼓段（自然倾斜嵌入泥裂）
+  const drum1X = 2.15, drum1Z = 3.55;
+  const drum1 = new THREE.Mesh(createBrokenColumnGeo(0.44, 1.42, 14, -0.22, 3.7), stoneMat);
+  drum1.position.set(drum1X, wastelandH(drum1X, drum1Z) + 0.16, drum1Z);
+  drum1.rotation.set(1.42, 0.62, 0.38);
+  drum1.castShadow = true;
+  drum1.receiveShadow = true;
+  scene.add(drum1);
+
+  // 3) 前景左侧半埋模糊风化石像残首（与断柱呼应，成为“断柱荒草”镜头视觉焦点）
+  const idolX = 3.10, idolZ = 4.55;
+  const idol = createErodedIdolFragment();
+  idol.position.set(idolX, wastelandH(idolX, idolZ) + 0.22, idolZ);
+  idol.rotation.set(-0.42, -0.78, 0.32);
+  scene.add(idol);
+
+  // 4) 左侧中景矮截风化断柱（平衡画面左右节奏）
+  const col2X = -4.65, col2Z = 1.95;
+  const col2Y = wastelandH(col2X, col2Z);
+  const plinth2 = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.44, 1.18), stoneDarkMat);
+  plinth2.position.set(col2X, col2Y + 0.02, col2Z);
+  plinth2.rotation.y = -0.35;
+  plinth2.castShadow = true;
+  plinth2.receiveShadow = true;
+  scene.add(plinth2);
+
+  const shaft2 = new THREE.Mesh(createBrokenColumnGeo(0.40, 1.12, 12, -0.26, 6.2), stoneMat);
+  shaft2.position.set(col2X, col2Y + 0.68, col2Z);
+  shaft2.rotation.y = 1.1;
+  shaft2.castShadow = true;
+  shaft2.receiveShadow = true;
+  scene.add(shaft2);
+
+  // 5) 远侧散落的一段斜插石碑/断柱残块
+  const col3X = -7.4, col3Z = -3.8;
+  const slab = new THREE.Mesh(createBrokenColumnGeo(0.38, 1.55, 10, 0.30, 8.9), stoneDarkMat);
+  slab.position.set(col3X, wastelandH(col3X, col3Z) + 0.44, col3Z);
+  slab.rotation.set(0.24, 0.4, -0.34);
+  slab.castShadow = true;
+  slab.receiveShadow = true;
+  scene.add(slab);
+
+  // 6) 散落的风化碎石块（环绕断柱与石像四周，全部稳固半埋地表）
+  const rubbleCoords = [
+    [4.85, 3.45, 0.44], [3.42, 1.88, 0.36], [1.45, 4.15, 0.32], [2.75, 5.18, 0.28],
+    [4.45, 4.82, 0.30], [-3.92, 2.75, 0.38], [-5.25, 1.25, 0.34], [-1.35, 3.85, 0.26],
+    [0.85, -4.45, 0.34], [-6.6, -2.9, 0.40], [6.4, -2.2, 0.36], [5.15, 1.42, 0.24],
+    [1.82, 2.72, 0.22], [-3.15, 1.15, 0.24],
+  ];
+  rubbleCoords.forEach(([rx, rz, sz], idx) => {
+    const g = new THREE.DodecahedronGeometry(sz, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+      const n = 0.78 + 0.42 * hash2(vx * 7.1 + idx, vz * 9.3 + vy * 5.2);
+      p.setXYZ(i, vx * n * 1.18, vy * n * 0.68, vz * n * 1.05);
+    }
+    g.computeVertexNormals();
+    const rock = new THREE.Mesh(g, idx % 2 ? stoneDarkMat : stoneMat);
+    rock.position.set(rx, wastelandH(rx, rz) + sz * 0.16, rz);
+    rock.rotation.set(rnd() * 0.6, rnd() * Math.PI * 2, rnd() * 0.5);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    scene.add(rock);
+  });
+})();
+
+/* =========================================================================
+   9. 低矮枯萎仙人掌与低饱和墨灰色带刺荒草（InstancedMesh 高性能布景）
+      全部自然扎根陷入地表，无悬空穿模
+   ========================================================================= */
+function mergeGeometriesSimple(geos) {
+  let totalVerts = 0;
+  let totalIdx = 0;
+  geos.forEach((g) => {
+    const ng = g.index ? g.toNonIndexed() : g;
+    totalVerts += ng.attributes.position.count;
+  });
+  const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
+  let offset = 0;
+  geos.forEach((g) => {
+    const ng = g.index ? g.toNonIndexed() : g;
+    ng.computeVertexNormals();
+    const p = ng.attributes.position.array;
+    const n = ng.attributes.normal.array;
+    pos.set(p, offset * 3);
+    norm.set(n, offset * 3);
+    offset += ng.attributes.position.count;
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  return out;
+}
+
+// 9.1 低矮枯萎仙人掌原型（扁掌团簇 + 棱肋枯球 + 细刺轮廓）
+function buildWitheredCactusPrototype() {
+  const parts = [];
+  const makePad = (rx, ry, rz, px, py, pz, rotX, rotY, rotZ) => {
+    const g = new THREE.SphereGeometry(1, 9, 8);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const a = Math.atan2(z, x);
+      const rib = 1.0 + 0.08 * Math.cos(a * 7.0);
+      p.setXYZ(i, x * rx * rib, y * ry, z * rz * rib);
+    }
+    const m = new THREE.Matrix4().compose(
+      V3(px, py, pz),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, rotZ)),
+      V3(1, 1, 1)
+    );
+    g.applyMatrix4(m);
+    parts.push(g);
+  };
+  // 主枯掌（底座深入 -0.10）
+  makePad(0.24, 0.34, 0.10, 0.0, 0.22, 0.0, 0.08, 0.0, 0.06);
+  // 左斜生侧掌
+  makePad(0.18, 0.26, 0.085, -0.22, 0.44, 0.04, 0.12, 0.42, 0.48);
+  // 右低矮侧掌
+  makePad(0.16, 0.22, 0.08, 0.21, 0.32, -0.04, -0.10, -0.35, -0.52);
+  // 顶部枯萎小残掌
+  makePad(0.11, 0.16, 0.06, -0.05, 0.58, 0.02, 0.15, 0.2, -0.22);
+
+  // 细刺尖芒（增强剪影刺感）
+  const spineDirs = [
+    [-0.24, 0.30, 0.02, -0.8, 0.4, 0.1], [0.22, 0.28, 0.0, 0.8, 0.3, -0.1],
+    [-0.32, 0.54, 0.06, -0.7, 0.7, 0.2], [0.02, 0.68, 0.03, 0.1, 0.9, 0.1],
+    [0.30, 0.38, -0.04, 0.9, 0.4, -0.2], [-0.14, 0.62, 0.02, -0.4, 0.85, 0.1],
+  ];
+  spineDirs.forEach(([x, y, z, dx, dy, dz]) => {
+    const sg = new THREE.ConeGeometry(0.011, 0.14, 4);
+    sg.translate(0, 0.07, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(dx, dy, dz).normalize());
+    sg.applyMatrix4(new THREE.Matrix4().compose(V3(x, y, z), q, V3(1, 1, 1)));
+    parts.push(sg);
+  });
+  return mergeGeometriesSimple(parts);
+}
+
+// 9.2 带刺枯草/墨灰荒灌木原型（多枝微曲尖叶簇）
+function buildPricklyShrubPrototype() {
+  const parts = [];
+  const bladeCount = 13;
+  for (let i = 0; i < bladeCount; i++) {
+    const angle = (i / bladeCount) * Math.PI * 2 + (i % 3) * 0.21;
+    const h = 0.28 + (i % 4) * 0.12;
+    const tilt = 0.34 + (i % 3) * 0.24;
+    const g = new THREE.ConeGeometry(0.024, h, 4, 3);
+    g.translate(0, h * 0.46 - 0.06, 0); // 底部微深入地面
+    const p = g.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const yy = Math.max(0, p.getY(j) / h);
+      p.setX(j, p.getX(j) + yy * yy * 0.14);
+    }
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, angle, -tilt));
+    g.applyMatrix4(new THREE.Matrix4().compose(V3(0, 0, 0), q, V3(1, 1, 1)));
+    parts.push(g);
+  }
+  return mergeGeometriesSimple(parts);
+}
+
+(function buildPricklyFloraInstanced() {
+  seed(192512);
+  const dummy = new THREE.Object3D();
+  const cTmp = new THREE.Color();
+
+  // 1) 枯萎仙人掌（零星点缀在断柱周围与荒原边缘）
+  const cactusPositions = [
+    [4.82, 4.12, 0.96], [2.42, 4.92, 0.78], [5.45, 1.95, 0.85], [1.28, 3.12, 0.68],
+    [-3.65, 3.45, 0.88], [-5.48, 2.65, 1.05], [-6.85, -1.85, 0.92], [6.65, -0.95, 0.82],
+    [-2.45, 5.65, 0.74], [7.85, 3.85, 1.10], [-8.6, 4.4, 0.95], [3.65, -5.8, 0.86],
+    [-4.9, -5.6, 0.80], [8.8, -5.4, 0.98], [-9.4, -6.8, 1.02], [0.45, 5.45, 0.72],
+    [6.1, 6.2, 0.84], [-6.2, 6.8, 0.90],
+  ];
+  const cactusGeo = buildWitheredCactusPrototype();
+  const cactusMat = new THREE.MeshStandardMaterial({
+    color: 0x626663, // 低饱和枯墨灰绿，融入高级灰调
+    roughness: 0.93,
+    metalness: 0.0,
+  });
+  const cactusIM = new THREE.InstancedMesh(cactusGeo, cactusMat, cactusPositions.length);
+  cactusIM.castShadow = true;
+  cactusIM.receiveShadow = true;
+
+  cactusPositions.forEach(([cx, cz, sc], idx) => {
+    const cy = wastelandH(cx, cz);
+    const nrm = wastelandNormal(cx, cz);
+    dummy.position.set(cx, cy - 0.05, cz);
+    dummy.quaternion.setFromUnitVectors(V3(0, 1, 0), nrm);
+    dummy.rotateY(rnd() * Math.PI * 2);
+    dummy.scale.set(sc * (0.9 + rnd() * 0.2), sc * (0.85 + rnd() * 0.3), sc * (0.9 + rnd() * 0.2));
+    dummy.updateMatrix();
+    cactusIM.setMatrixAt(idx, dummy.matrix);
+    cTmp.setHSL(0.32 + (rnd() - 0.5) * 0.08, 0.06 + rnd() * 0.04, 0.32 + rnd() * 0.12);
+    cactusIM.setColorAt(idx, cTmp);
+  });
+  cactusIM.instanceMatrix.needsUpdate = true;
+  if (cactusIM.instanceColor) cactusIM.instanceColor.needsUpdate = true;
+  scene.add(cactusIM);
+
+  // 2) 低饱和墨灰色带刺灌木/枯草丛（InstancedMesh）
+  const shrubGeo = buildPricklyShrubPrototype();
+  const shrubMat = new THREE.MeshStandardMaterial({
+    color: 0x5c5d62,
+    roughness: 0.94,
+    metalness: 0.0,
+  });
+  const shrubCount = IS_MOBILE ? 68 : 112;
+  const shrubIM = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubCount);
+  shrubIM.castShadow = true;
+  shrubIM.receiveShadow = true;
+
+  // 优先在断柱周边点缀 18 丛，其余零星疏落分布于荒原中远景
+  const curated = [
+    [3.65, 3.45], [4.45, 2.25], [2.75, 4.18], [1.65, 3.72], [3.85, 4.75],
+    [4.95, 3.05], [2.15, 2.65], [3.22, 1.92], [-4.22, 2.48], [-5.15, 1.72],
+    [-3.75, 1.55], [-4.92, 2.95], [1.22, 4.55], [-1.48, 3.42], [5.65, 3.85],
+    [-6.95, -3.25], [5.85, -2.55], [-2.85, -3.85],
+  ];
+  for (let i = 0; i < shrubCount; i++) {
+    let sx, sz, sc;
+    if (i < curated.length) {
+      sx = curated[i][0] + (rnd() - 0.5) * 0.35;
+      sz = curated[i][1] + (rnd() - 0.5) * 0.35;
+      sc = 0.78 + rnd() * 0.62;
+    } else {
+      const ang = rnd() * Math.PI * 2;
+      const rad = 5.2 + Math.pow(rnd(), 0.78) * 32.0;
+      sx = Math.cos(ang) * rad;
+      sz = Math.sin(ang) * rad;
+      // 避开中央 3 尊稻草人紧贴脚下（保持剪影干净利落）
+      if (Math.hypot(sx + 0.25, sz + 1.15) < 1.35) sx += 2.2;
+      sc = 0.62 + rnd() * 0.88;
+    }
+    const sy = wastelandH(sx, sz);
+    dummy.position.set(sx, sy - 0.04, sz);
+    dummy.rotation.set((rnd() - 0.5) * 0.14, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.14);
+    dummy.scale.set(sc, sc * (0.82 + rnd() * 0.36), sc);
+    dummy.updateMatrix();
+    shrubIM.setMatrixAt(i, dummy.matrix);
+    cTmp.setHSL(0.60 + (rnd() - 0.5) * 0.16, 0.04 + rnd() * 0.05, 0.28 + rnd() * 0.16);
+    shrubIM.setColorAt(i, cTmp);
+  }
+  shrubIM.instanceMatrix.needsUpdate = true;
+  if (shrubIM.instanceColor) shrubIM.instanceColor.needsUpdate = true;
+  scene.add(shrubIM);
+})();
+
+/* =========================================================================
+   10. 空中缓缓横掠的极细小灰白尘埃粒子（Dry Wind Ash & Dust Motes）
+   ========================================================================= */
+const dustState = { points: null, mat: null, data: [] };
+(function buildWindDust() {
+  seed(192599);
+  const count = IS_MOBILE ? 220 : 380;
+  const pos = new Float32Array(count * 3);
+  const sz = new Float32Array(count);
+  const ph = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const x = (rnd() - 0.5) * 44;
+    const z = (rnd() - 0.5) * 38;
+    const y = wastelandH(x, z) + 0.18 + Math.pow(rnd(), 1.3) * 6.4;
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    sz[i] = 1.6 + rnd() * 2.4;
+    ph[i] = rnd() * 62.8;
+    dustState.data.push({
+      x, y, z,
+      vx: 0.48 + rnd() * 0.62,
+      vz: 0.10 + (rnd() - 0.5) * 0.22,
+      bobAmp: 0.08 + rnd() * 0.16,
+      ph: ph[i],
+    });
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+
+  dustState.mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uPR: { value: initPR },
+      uOpacity: { value: 0.48 },
+      uColor: { value: new THREE.Color(0xd2d4dc) },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      attribute float aSize, aPhase;
+      uniform float uTime, uPR;
+      varying float vAlpha;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float dist = max(1.5, -mv.z);
+        gl_PointSize = clamp(aSize * uPR * (11.0 / dist), 1.2, 5.2);
+        float fadeDist = smoothstep(38.0, 12.0, dist) * smoothstep(1.2, 3.6, dist);
+        vAlpha = fadeDist * (0.55 + 0.45 * sin(uTime * 0.9 + aPhase));
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform vec3 uColor;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.08, d) * vAlpha * uOpacity;
+        gl_FragColor = vec4(uColor, a);
+      }
+    `,
+  });
+
+  dustState.points = new THREE.Points(geo, dustState.mat);
+  dustState.points.frustumCulled = false;
+  scene.add(dustState.points);
+})();
+
+/* =========================================================================
+   11. 后处理管线（ACESFilmic + 克制 UnrealBloomPass + 严格 Resize 同步）
+   ========================================================================= */
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(initPR);
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.22, // strength 约 0.22，克制高级
+  0.58, // radius 柔和弥散
+  0.86  // threshold 约 0.86，仅让天际孤星柔和发光
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+function handleResize() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+  if (dustState.mat) dustState.mat.uniforms.uPR.value = pr;
+  if (bgStarMat) bgStarMat.uniforms.uPR.value = pr;
+}
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+/* =========================================================================
+   12. 四个平滑镜头、纯净视角与双天时氛围切换（「死星暮霭」/「苍白黎明」）
+   ========================================================================= */
+const CAMERAS = [
+  {
+    name: '荒原全景',
+    pos: V3(-0.6, 3.55, 11.4),
+    target: V3(0.35, 1.75, -1.6),
+    en: 'A parched grey plain where hollow straw effigies lean silently under a fading star.',
+    zh: '干裂灰白的大地之上，中空的稻草人轮廓在紫灰暮霭与渐灭微星下寂然倚立',
+  },
+  {
+    name: '空心群像',
+    pos: V3(-2.65, 2.38, 3.85),
+    target: V3(-0.35, 2.08, -1.55),
+    en: 'Crossed timbers, frayed burlap, and dry straw: leaning close, yet severed by an inner void.',
+    zh: '交叉木架、破旧麻布与零星干草：彼此倚靠的轮廓之间，横亘着无法填满的虚空',
+  },
+  {
+    name: '断柱荒草',
+    pos: V3(0.45, 1.52, 7.35),
+    target: V3(3.15, 0.85, 3.45),
+    en: 'Weathered column drums, an eroded stone fragment, and prickly scrub rooted in desiccated clay.',
+    zh: '风化断柱、半埋残像与低矮带刺荒草，见证昔日信仰与仪式在干涸尘土中的静默风化',
+  },
+  {
+    name: '孤星凝望',
+    pos: V3(2.85, 1.38, 4.95),
+    target: V3(-2.8, 5.25, -14.5),
+    en: 'Across the silhouettes of dry timber and stone, a single cold star pulses at the edge of extinction.',
+    zh: '越过木架与石柱的暗哑剪影仰望紫灰天幕，那颗遥远冷白的孤星在救赎与绝望间缓缓明灭',
+  },
+];
+
+let activeCam = 0;
+let camAnim = null;
+const camBtns = [...document.querySelectorAll('#camBar [data-cam]')];
+const quoteEn = document.querySelector('#quote .en');
+const quoteZh = document.querySelector('#quote .zh');
+
+function goCam(index, instant = false) {
+  const c = CAMERAS[index] || CAMERAS[0];
+  activeCam = index;
+  camBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+  quoteEn.textContent = c.en;
+  quoteZh.textContent = c.zh;
+  if (typeof syncSectionActive === 'function') syncSectionActive(index);
+  if (instant) {
+    camAnim = null;
+    camera.position.copy(c.pos);
+    controls.target.copy(c.target);
+    controls.update();
+    return;
+  }
+  camAnim = {
+    t: 0,
+    dur: 1.45,
+    p0: camera.position.clone(),
+    t0: controls.target.clone(),
+    p1: c.pos.clone(),
+    t1: c.target.clone(),
+  };
+}
+camBtns.forEach((btn) => btn.addEventListener('click', () => goCam(Number(btn.dataset.cam))));
+controls.addEventListener('start', () => { camAnim = null; });
+
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+}
+
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure(force) {
+  const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure');
+  document.body.classList.toggle('pure', next);
+  pureBtn.setAttribute('aria-pressed', String(next));
+}
+pureBtn.addEventListener('click', () => togglePure(true));
+restoreBtn.addEventListener('click', () => togglePure(false));
+
+// 双天时预设：「死星暮霭」（默认）与「苍白黎明」
+const MOOD_DUSK = {
+  backDir: DUSK_BACK_DIR.clone(),
+  backCol: new THREE.Color(0xd2dce8),
+  backInt: 2.05,
+  hemiSky: new THREE.Color(0x9fb4c8),
+  hemiGnd: new THREE.Color(0x6f6c72),
+  hemiInt: 1.52,
+  frontCol: new THREE.Color(0xa8b8ca),
+  frontInt: 0.96,
+  sideCol: new THREE.Color(0x9a9db6),
+  sideInt: 0.58,
+  ambCol: new THREE.Color(0x747a8c),
+  ambInt: 0.42,
+  fogCol: new THREE.Color(0x4c4a58),
+  fogDensity: 0.0175,
+  skyTop: new THREE.Color(0x1f2130),
+  skyMid: new THREE.Color(0x3a394b),
+  skyHor: new THREE.Color(0x696776),
+  skyGlowHor: new THREE.Color(0x888698),
+  skyGnd: new THREE.Color(0x4b4a56),
+  bgStarOp: 0.42,
+  dustCol: new THREE.Color(0xcfd2dc),
+  dustOp: 0.46,
+  exposure: 1.08,
+  bloomStr: 0.22,
+  envInt: 0.76,
+};
+
+const MOOD_DAWN = {
+  backDir: DAWN_BACK_DIR.clone(),
+  backCol: new THREE.Color(0xf0f4f8), // 毫无温度的冷白地平线逆光，令剪影更加锋利孤寂
+  backInt: 2.65,
+  hemiSky: new THREE.Color(0xc8d2dc),
+  hemiGnd: new THREE.Color(0x88898e),
+  hemiInt: 1.66,
+  frontCol: new THREE.Color(0xb8c2cc),
+  frontInt: 0.76, // 略收前侧补光以强化苍白黎明下的雕塑剪影张力，同时保证绝无死黑
+  sideCol: new THREE.Color(0xbac2cc),
+  sideInt: 0.64,
+  ambCol: new THREE.Color(0x9098a4),
+  ambInt: 0.46,
+  fogCol: new THREE.Color(0x9ca2aa),
+  fogDensity: 0.0138,
+  skyTop: new THREE.Color(0x49505c),
+  skyMid: new THREE.Color(0x7e858f),
+  skyHor: new THREE.Color(0xb6bcc3),
+  skyGlowHor: new THREE.Color(0xdce1e6),
+  skyGnd: new THREE.Color(0x8e939a),
+  bgStarOp: 0.05,
+  dustCol: new THREE.Color(0xe4e7ec),
+  dustOp: 0.38,
+  exposure: 1.06,
+  bloomStr: 0.18,
+  envInt: 0.86,
+};
+
+let moodTarget = 0;
+let moodMix = 0;
+const _tmpDir = V3();
+const timeBtns = [...document.querySelectorAll('#timeBar [data-time]')];
+
+function applyMood(m) {
+  sharedUniforms.uDawnMix.value = m;
+  _tmpDir.lerpVectors(MOOD_DUSK.backDir, MOOD_DAWN.backDir, m).normalize();
+  backLight.position.copy(_tmpDir).multiplyScalar(54);
+  backLight.color.lerpColors(MOOD_DUSK.backCol, MOOD_DAWN.backCol, m);
+  backLight.intensity = lerp(MOOD_DUSK.backInt, MOOD_DAWN.backInt, m);
+
+  hemiLight.color.lerpColors(MOOD_DUSK.hemiSky, MOOD_DAWN.hemiSky, m);
+  hemiLight.groundColor.lerpColors(MOOD_DUSK.hemiGnd, MOOD_DAWN.hemiGnd, m);
+  hemiLight.intensity = lerp(MOOD_DUSK.hemiInt, MOOD_DAWN.hemiInt, m);
+
+  frontFillLight.color.lerpColors(MOOD_DUSK.frontCol, MOOD_DAWN.frontCol, m);
+  frontFillLight.intensity = lerp(MOOD_DUSK.frontInt, MOOD_DAWN.frontInt, m);
+  sideRimLight.color.lerpColors(MOOD_DUSK.sideCol, MOOD_DAWN.sideCol, m);
+  sideRimLight.intensity = lerp(MOOD_DUSK.sideInt, MOOD_DAWN.sideInt, m);
+
+  ambientLight.color.lerpColors(MOOD_DUSK.ambCol, MOOD_DAWN.ambCol, m);
+  ambientLight.intensity = lerp(MOOD_DUSK.ambInt, MOOD_DAWN.ambInt, m);
+
+  scene.fog.color.lerpColors(MOOD_DUSK.fogCol, MOOD_DAWN.fogCol, m);
+  scene.fog.density = lerp(MOOD_DUSK.fogDensity, MOOD_DAWN.fogDensity, m);
+
+  skyUniforms.uTop.value.lerpColors(MOOD_DUSK.skyTop, MOOD_DAWN.skyTop, m);
+  skyUniforms.uMid.value.lerpColors(MOOD_DUSK.skyMid, MOOD_DAWN.skyMid, m);
+  skyUniforms.uHorizon.value.lerpColors(MOOD_DUSK.skyHor, MOOD_DAWN.skyHor, m);
+  skyUniforms.uGlowHor.value.lerpColors(MOOD_DUSK.skyGlowHor, MOOD_DAWN.skyGlowHor, m);
+  skyUniforms.uGround.value.lerpColors(MOOD_DUSK.skyGnd, MOOD_DAWN.skyGnd, m);
+
+  if (bgStarMat) bgStarMat.uniforms.uOpacity.value = lerp(MOOD_DUSK.bgStarOp, MOOD_DAWN.bgStarOp, m);
+  if (dustState.mat) {
+    dustState.mat.uniforms.uColor.value.lerpColors(MOOD_DUSK.dustCol, MOOD_DAWN.dustCol, m);
+    dustState.mat.uniforms.uOpacity.value = lerp(MOOD_DUSK.dustOp, MOOD_DAWN.dustOp, m);
+  }
+
+  renderer.toneMappingExposure = lerp(MOOD_DUSK.exposure, MOOD_DAWN.exposure, m);
+  bloomPass.strength = lerp(MOOD_DUSK.bloomStr, MOOD_DAWN.bloomStr, m);
+  scene.environmentIntensity = lerp(MOOD_DUSK.envInt, MOOD_DAWN.envInt, m);
+}
+
+function setMood(index, instant = false) {
+  moodTarget = index ? 1 : 0;
+  timeBtns.forEach((b, i) => b.classList.toggle('active', i === moodTarget));
+  if (instant) {
+    moodMix = moodTarget;
+    applyMood(moodMix);
+  } else {
+    showToast(moodTarget === 0
+      ? '已切换：死星暮霭 · 紫灰天幕与缓慢明灭的孤星'
+      : '已切换：苍白黎明 · 冷白地平线与锋利孤寂剪影');
+  }
+}
+timeBtns.forEach((btn) => btn.addEventListener('click', () => setMood(Number(btn.dataset.time))));
+
+/* =========================================================================
+   13. 悬浮「双语研习卡片」（原创双语主题导读、五乐章结构梳理与五大意象赏析）
+       注：遵守版权规范，不直接整段引用受版权保护原文，全部采用原创导读与意象阐释
+   ========================================================================= */
+const MOTIFS = {
+  'straw-figures': {
+    word: 'Straw Figures',
+    tag: '稻草人意象 · 精神空虚',
+    en: 'Hollow shells propped on crossed timber and stuffed with dry straw—form without inner substance.',
+    zh: '以木架与干草拼凑而成的稻草人轮廓，象征一战后失去内在信念与意志的现代人群体：外表保持着人的姿态，内核却只剩空洞与随风摇摆的脆弱。',
+    cam: 1,
+  },
+  'dry-land': {
+    word: 'Dry Land',
+    tag: '干涸大地 · 文明荒原',
+    en: 'A cracked, waterless plain extending the barren spiritual landscape of Eliot’s postwar modernism.',
+    zh: '龟裂失水的灰白荒原承接了艾略特《荒原》的精神地景，隐喻现代文明在物质残骸与精神枯竭之间的停滞状态，万物沉默、生机断绝。',
+    cam: 0,
+  },
+  'fading-star': {
+    word: 'Fading Star',
+    tag: '渐灭微星 · 救赎与绝望的距离',
+    en: 'A lone, distant light flickering near extinction—a faint reminder of grace just out of reach.',
+    zh: '悬于紫灰暮霭深处的冷白微星，既是黑暗中仅存的一点神圣与救赎微光，也因遥不可及而反衬出空心人无法跨越的绝望距离。',
+    cam: 3,
+  },
+  'broken-stone': {
+    word: 'Broken Stone',
+    tag: '残破石像 · 信仰失落',
+    en: 'Weathered columns and eroded idols half-sunk in dust, marking rituals that have lost their meaning.',
+    zh: '散落于干裂尘土中的风化断柱与模糊石像残骸，象征传统宗教仪式与古典秩序的崩解——人们仍面向石像低语，神性却早已远去。',
+    cam: 2,
+  },
+  'prickly-flora': {
+    word: 'Prickly Flora',
+    tag: '带刺荒草 · 现代人的疏离',
+    en: 'Withered cacti and thorny scrub enduring in arid soil, mirroring defensive isolation and sterile ritual.',
+    zh: '低矮枯萎的仙人掌与带刺荒草在贫瘠裂缝间勉强存续，既具象化了荒凉与刺痛，也折射出人际之间彼此防备、难以亲近的现代疏离感。',
+    cam: 2,
+  },
+};
+
+const MOVEMENTS = [
+  {
+    id: 0,
+    title: 'Overview · 时代语境与荒原全景',
+    lensLabel: '镜1 荒原全景',
+    cam: 0,
+    en: 'Published in 1925, T.S. Eliot’s five-part modernist elegy portrays a twilight limbo between faith and oblivion. Across this <button type="button" class="hl-term inline-term" data-term="dry-land">Dry Land</button>, fractured voices murmur without strength, suspended in collective paralysis.',
+    zh: '发表于 1925 年的五乐章现代主义长诗《空心人》，勾勒出介于信仰与虚无之间的灰色停滞地带。在干涸龟裂的荒原中，群体性的精神倦怠令声音干涩低微，一切行动皆陷入悬置。',
+  },
+  {
+    id: 1,
+    title: 'Parts I & II · 空心群像与回避的目光',
+    lensLabel: '镜2 空心群像',
+    cam: 1,
+    en: 'The opening two movements introduce the collective <button type="button" class="hl-term inline-term" data-term="straw-figures">Straw Figures</button> leaning together yet inwardly vacant. Afraid to confront direct moral scrutiny, the speaker longs to disguise himself in tattered cloth and crossed staves.',
+    zh: '第一、二乐章确立了“空心人”的群体自白：他们如稻草人般彼此倚靠却内核空洞，不敢直视象征审判与真理的目光，宁愿披上破旧伪装，隐身于随风轻晃的荒原剪影之中。',
+  },
+  {
+    id: 2,
+    title: 'Part III · 残破石像与带刺荒原',
+    lensLabel: '镜3 断柱荒草',
+    cam: 2,
+    en: 'The third movement shifts to a desolate desert of <button type="button" class="hl-term inline-term" data-term="broken-stone">Broken Stone</button> and <button type="button" class="hl-term inline-term" data-term="prickly-flora">Prickly Flora</button>, where desiccated lips direct barren prayers toward weathered idols, exposing the gulf between hollow gesture and living tenderness.',
+    zh: '第三乐章步入干涸的荒石之境：风化断柱与残破石像伫立于枯刺灌木间，本应指向爱与祈祷的动作在干枯尘土中沦为机械空洞的仪式，凸显了现代信仰的失落。',
+  },
+  {
+    id: 3,
+    title: 'Parts IV & V · 渐灭微星与阴影的断裂',
+    lensLabel: '镜4 孤星凝望',
+    cam: 3,
+    en: 'In the closing movements, sightless figures gather beneath a <button type="button" class="hl-term inline-term" data-term="fading-star">Fading Star</button>. A recurring psychological shadow interrupts every bridge between idea and reality, impulse and act, closing the poem in a hushed, anti-climactic collapse rather than grand tragedy.',
+    zh: '第四、五乐章中，盲目而沉默的人群聚集在渐灭孤星之下；一道无形的阴影屡屡横亘在理念与现实、渴望与行动之间，最终连祈祷也破碎停顿，世界不再以宏大悲剧终结，而是在无声倦怠中黯然落幕。',
+  },
+];
+
+const studyCard = document.getElementById('study-card');
+const studyBody = document.getElementById('study-body');
+const termPopover = document.getElementById('term-popover');
+const studyBtn = document.getElementById('studyBtn');
+const studyCloseBtn = document.getElementById('studyCloseBtn');
+
+function toggleStudy(force) {
+  const collapsed = typeof force === 'boolean' ? !force : !studyCard.classList.contains('is-collapsed');
+  studyCard.classList.toggle('is-collapsed', collapsed);
+  document.body.classList.toggle('study-open', !collapsed);
+  studyBtn.classList.toggle('on', !collapsed);
+  studyBtn.setAttribute('aria-pressed', String(!collapsed));
+}
+document.body.classList.add('study-open');
+studyBtn.addEventListener('click', () => toggleStudy());
+studyCloseBtn.addEventListener('click', () => toggleStudy(false));
+
+let selectedTermKey = null;
+function openTerm(termKey) {
+  const info = MOTIFS[termKey];
+  if (!info) return;
+  selectedTermKey = termKey;
+  studyBody.querySelectorAll('.hl-term').forEach((el) => {
+    el.classList.toggle('is-selected', el.dataset.term === termKey);
+  });
+
+  termPopover.hidden = false;
+  termPopover.innerHTML = `
+    <div class="pop-head">
+      <span class="pop-word">${info.word}</span>
+      <button type="button" class="pop-close" aria-label="关闭赏析">×</button>
+    </div>
+    <span class="pop-tag">${info.tag}</span>
+    <div class="pop-body">
+      <div class="row"><b>Theme Note: </b>${info.en}</div>
+      <div class="row"><b>意象赏析：</b>${info.zh}</div>
+    </div>
+  `;
+  termPopover.querySelector('.pop-close')?.addEventListener('click', () => {
+    termPopover.hidden = true;
+    selectedTermKey = null;
+    studyBody.querySelectorAll('.hl-term.is-selected').forEach((el) => el.classList.remove('is-selected'));
+  });
+}
+
+function renderStudyCard() {
+  const motifChips = Object.entries(MOTIFS).map(([key, item]) => (
+    `<button type="button" class="hl-term" data-term="${key}">${item.word}</button>`
+  )).join('');
+
+  const sectionsHtml = MOVEMENTS.map((mv) => `
+    <section class="stanza-block${mv.cam === activeCam ? ' is-active' : ''}" data-cam="${mv.cam}">
+      <div class="stanza-head">
+        <span class="stanza-label">${mv.title}</span>
+        <button type="button" class="stanza-cam-btn" data-cam="${mv.cam}">${mv.lensLabel}</button>
+      </div>
+      <div class="guide-en">${mv.en}</div>
+      <div class="guide-zh">${mv.zh}</div>
+    </section>
+  `).join('');
+
+  studyBody.innerHTML = `
+    <div class="motif-strip">
+      <span class="motif-strip-label">核心意象标签 · 点击弹出赏析卡片</span>
+      <div class="motif-tags">${motifChips}</div>
+    </div>
+    ${sectionsHtml}
+  `;
+
+  studyBody.querySelectorAll('.hl-term').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openTerm(btn.dataset.term);
+    });
+  });
+
+  studyBody.querySelectorAll('.stanza-block').forEach((sec) => {
+    sec.addEventListener('click', (e) => {
+      if (e.target.closest('.hl-term')) return;
+      goCam(Number(sec.dataset.cam));
+    });
+  });
+}
+
+function syncSectionActive(camIdx) {
+  studyBody.querySelectorAll('.stanza-block').forEach((sec) => {
+    sec.classList.toggle('is-active', Number(sec.dataset.cam) === camIdx);
+  });
+}
+
+renderStudyCard();
+if (IS_MOBILE) toggleStudy(false);
+
+/* =========================================================================
+   14. Web Audio 荒原干风与枯草摩擦声景合成（M 键切换）
+       极低沉空旷的荒原干风呼啸 + 偶尔极安静的枯草细碎摩擦声
+   ========================================================================= */
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
+let audioCtx = null;
+let masterGain = null;
+let audioOn = false;
+let rustleTimer = null;
+
+function createSoftNoiseBuffer(ctx, durationSec = 6) {
+  const len = Math.floor(ctx.sampleRate * durationSec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.997 * b0 + w * 0.025;
+    b1 = 0.985 * b1 + w * 0.028;
+    b2 = 0.950 * b2 + w * 0.036;
+    b3 = 0.860 * b3 + w * 0.020;
+    d[i] = (b0 + b1 + b2 + b3) * 1.35;
+  }
+  return buf;
+}
+
+// 偶尔触发的极安静枯草/干麻布轻擦声
+function scheduleDryGrassRustle() {
+  if (!audioOn || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const dur = 0.28 + Math.random() * 0.55;
+  const len = Math.floor(audioCtx.sampleRate * dur);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / len;
+    const env = Math.sin(t * Math.PI) * (0.45 + 0.55 * Math.sin(t * 28.0));
+    d[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 1850;
+
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 2600 + Math.random() * 1400;
+  bp.Q.value = 2.8;
+
+  const g = audioCtx.createGain();
+  g.gain.value = 0.016 + Math.random() * 0.018;
+
+  src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(masterGain);
+  src.start(now);
+
+  rustleTimer = setTimeout(scheduleDryGrassRustle, 2800 + Math.random() * 5400);
+}
+
+function initWastelandAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const noiseBuf = createSoftNoiseBuffer(audioCtx, 6);
+
+  // 1) 极低沉空旷的荒原基频风床
+  const lowWind = audioCtx.createBufferSource();
+  lowWind.buffer = noiseBuf; lowWind.loop = true;
+  const lowLP = audioCtx.createBiquadFilter();
+  lowLP.type = 'lowpass'; lowLP.frequency.value = 165; lowLP.Q.value = 1.1;
+  const lowGain = audioCtx.createGain();
+  lowGain.gain.value = 0.28;
+  const lowLfo = audioCtx.createOscillator();
+  lowLfo.frequency.value = 0.07;
+  const lowLfoG = audioCtx.createGain();
+  lowLfoG.gain.value = 0.085;
+  lowLfo.connect(lowLfoG); lowLfoG.connect(lowGain.gain);
+  lowWind.connect(lowLP); lowLP.connect(lowGain); lowGain.connect(masterGain);
+  lowWind.start(); lowLfo.start();
+
+  // 2) 空旷荒原干风缓慢呼啸声（窄带共鸣扫频，营造开阔寂静感）
+  const howlSrc = audioCtx.createBufferSource();
+  howlSrc.buffer = noiseBuf; howlSrc.loop = true;
+  const howlBP = audioCtx.createBiquadFilter();
+  howlBP.type = 'bandpass'; howlBP.frequency.value = 340; howlBP.Q.value = 5.4;
+  const howlGain = audioCtx.createGain();
+  howlGain.gain.value = 0.14;
+  const freqLfo = audioCtx.createOscillator();
+  freqLfo.frequency.value = 0.055;
+  const freqLfoG = audioCtx.createGain();
+  freqLfoG.gain.value = 125;
+  freqLfo.connect(freqLfoG); freqLfoG.connect(howlBP.frequency);
+  howlSrc.connect(howlBP); howlBP.connect(howlGain); howlGain.connect(masterGain);
+  howlSrc.start(); freqLfo.start();
+
+  // 3) 极微弱的高空虚空长鸣共鸣（增添现代主义超现实孤寂）
+  const drone = audioCtx.createOscillator();
+  drone.type = 'sine';
+  drone.frequency.value = 92.5;
+  const droneG = audioCtx.createGain();
+  droneG.gain.value = 0.022;
+  const droneLfo = audioCtx.createOscillator();
+  droneLfo.frequency.value = 0.04;
+  const droneLfoG = audioCtx.createGain();
+  droneLfoG.gain.value = 0.012;
+  droneLfo.connect(droneLfoG); droneLfoG.connect(droneG.gain);
+  drone.connect(droneG); droneG.connect(masterGain);
+  drone.start(); droneLfo.start();
+}
+
+function toggleAudio(force) {
+  const next = typeof force === 'boolean' ? force : !audioOn;
+  if (next) {
+    initWastelandAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = true;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(0.76, now, 0.42);
+    clearTimeout(rustleTimer);
+    rustleTimer = setTimeout(scheduleDryGrassRustle, 1500);
+    showToast('荒原干风声景已开启（M 键静音）');
+  } else {
+    audioOn = false;
+    clearTimeout(rustleTimer);
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(0.0001, now, 0.28);
+    }
+    showToast('声景已静音');
+  }
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  if (audioLabel) audioLabel.textContent = audioOn ? '声景开启' : '声音开关';
+}
+audioBtn.addEventListener('click', () => toggleAudio());
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') togglePure();
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+  if (e.key >= '1' && e.key <= '4') goCam(Number(e.key) - 1);
+});
+
+applyMood(0);
+goCam(0, true);
+
+// 调试与自动化自检接口
+window.__HOLLOW_MEN = {
+  goCam,
+  setMood,
+  togglePure,
+  toggleStudy,
+  toggleAudio,
+  openTerm,
+  get activeCam() { return activeCam; },
+  get moodTarget() { return moodTarget; },
+  get audioOn() { return audioOn; },
+  cameras: CAMERAS.map((c) => c.name),
+  wastelandH,
+  camera,
+  controls,
+};
+
+/* =========================================================================
+   15. 主动画循环（稻草人微摆、灰尘横掠、孤星呼吸、双天时过渡与平滑切镜）
+   ========================================================================= */
+const clock = new THREE.Clock();
+let firstFrame = true;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  sharedUniforms.uTime.value = t;
+
+  // 1) 稻草人木架、麻布与垂首在干风中极克制的微摆
+  for (let i = 0; i < scarecrowAnimated.length; i++) {
+    const s = scarecrowAnimated[i];
+    const gust = Math.sin(t * 0.72 + s.phase) * 0.68 + Math.sin(t * 1.48 + s.phase * 1.7) * 0.32;
+    s.pivot.rotation.z = s.baseLeanZ + gust * s.amp;
+    s.pivot.rotation.x = s.baseLeanX + Math.cos(t * 0.56 + s.phase) * s.amp * 0.55;
+    s.clothGroup.rotation.z = gust * s.amp * 1.65;
+    s.clothGroup.rotation.x = Math.sin(t * 1.15 + s.phase) * s.amp * 0.95;
+    s.headPivot.rotation.z = s.baseHeadTilt + gust * s.amp * 1.35;
+    s.headPivot.rotation.x = s.baseHeadPitch + Math.sin(t * 0.85 + s.phase) * s.amp * 0.75;
+  }
+
+  // 2) 极细小灰白尘埃随干风缓缓横掠
+  if (dustState.points) {
+    const posAttr = dustState.points.geometry.attributes.position;
+    for (let i = 0; i < dustState.data.length; i++) {
+      const d = dustState.data[i];
+      d.x += d.vx * dt;
+      d.z += d.vz * dt;
+      if (d.x > 22) d.x = -22;
+      if (d.z > 19) d.z = -19;
+      if (d.z < -19) d.z = 19;
+      const yy = d.y + Math.sin(t * 0.65 + d.ph) * d.bobAmp;
+      posAttr.setXYZ(i, d.x, yy, d.z);
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  // 3) 孤星广告牌始终面向相机，保证十字微芒端正克制
+  fadingStarMesh.quaternion.copy(camera.quaternion);
+
+  // 4) 双天时平滑插值
+  if (Math.abs(moodMix - moodTarget) > 0.0005) {
+    moodMix += (moodTarget - moodMix) * Math.min(1, dt * 2.2);
+    applyMood(moodMix);
+  }
+
+  // 5) 平滑镜头切换
+  if (camAnim) {
+    camAnim.t += dt;
+    const p = clamp(camAnim.t / camAnim.dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, ease);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, ease);
+    if (p >= 1) camAnim = null;
+  }
+
+  controls.update();
+
+  // 防穿地：相机始终高于龟裂大地至少 0.60m
+  const floorY = wastelandH(camera.position.x, camera.position.z);
+  if (camera.position.y < floorY + 0.60) {
+    camera.position.y = floorY + 0.60;
+    camera.lookAt(controls.target);
+  }
+
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.add('done');
+  }
+}
+
+animate();
+setTimeout(() => {
+  const loader = document.getElementById('loader');
+  if (loader) loader.classList.add('done');
+}, 2200);
+</script>
+</body>
+</html>
