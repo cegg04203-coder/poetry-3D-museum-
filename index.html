@@ -1268,7 +1268,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 33 境</span>
+          <span id="badge-count-text">已收录 35 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1956,6 +1956,40 @@
           href: "works/innisfree.html",
           ready: true,
           artwork: "innisfree"
+        },
+        {
+          id: "the_tyger",
+          hallNo: "第叁拾肆境",
+          seal: "虎",
+          title: "The Tyger",
+          author: "William Blake",
+          dynasty: "英国 · 浪漫主义",
+          genre: "浪漫主义抒情诗",
+          category: "world",
+          lang: "en",
+          verse: "Tyger Tyger, burning bright, In the forests of the night",
+          desc: "老虎 · 暗夜虬曲密林、布莱克铜版画金色猛虎、创世熔炉铁砧与铁链、双天时中英双语研习之境",
+          tags: ["燃林全景", "虎眸凝视", "熔炉铁砧", "仰望星穹"],
+          href: "works/the-tyger.html",
+          ready: true,
+          artwork: "the_tyger"
+        },
+        {
+          id: "ancient_mariner",
+          hallNo: "第叁拾伍境",
+          seal: "舟",
+          title: "古舟子咏",
+          author: "S.T. Coleridge",
+          dynasty: "英国 · 浪漫主义长诗",
+          genre: "浪漫主义长诗",
+          category: "world",
+          lang: "en",
+          verse: "And ice, mast-high, came floating by, As green as emerald",
+          desc: "The Rime of the Ancient Mariner · 极地祖母绿冰山、三桅木质幽灵古帆船、盘旋信天翁与死寂赤海双语研习之境",
+          tags: ["冰海全景", "古船船头", "信天翁翔", "赤海凝视"],
+          href: "works/ancient-mariner.html",
+          ready: true,
+          artwork: "ancient_mariner"
         }
       ];
 
@@ -3749,6 +3783,135 @@
                   '<line x1="92" y1="170" x2="88" y2="150"/><line x1="98" y1="172" x2="96" y2="152"/><line x1="104" y1="173" x2="105" y2="154"/>' +
                   '<line x1="376" y1="170" x2="379" y2="150"/><line x1="382" y1="172" x2="386" y2="152"/><line x1="388" y1="170" x2="393" y2="154"/>' +
                 "</g>" +
+              "</svg>"
+            );
+
+          case "the_tyger":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#070b18"/>' +
+                    '<stop offset="52%" stop-color="#141c32"/>' +
+                    '<stop offset="82%" stop-color="#3c1b18"/>' +
+                    '<stop offset="100%" stop-color="#160d12"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="glow-' + uid + '" cx="50%" cy="68%" r="48%">' +
+                    '<stop offset="0%" stop-color="#ff8c2e" stop-opacity="0.72"/>' +
+                    '<stop offset="44%" stop-color="#c94414" stop-opacity="0.34"/>' +
+                    '<stop offset="100%" stop-color="#0a0e1b" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="tiger-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#f2b852"/>' +
+                    '<stop offset="55%" stop-color="#d47d24"/>' +
+                    '<stop offset="100%" stop-color="#8c3d12"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#glow-' + uid + ')"/>' +
+                /* 遥远星穹 */
+                '<g fill="#e6eefc" opacity="0.78">' +
+                  '<circle cx="76" cy="26" r="1.2"/><circle cx="148" cy="18" r="1.5"/><circle cx="238" cy="28" r="1.1"/>' +
+                  '<circle cx="318" cy="20" r="1.4"/><circle cx="404" cy="34" r="1.3"/><circle cx="446" cy="22" r="1.0"/>' +
+                "</g>" +
+                /* 暗夜虬曲枯林剪影与垂落铁链 */
+                '<g fill="none" stroke="#0c111e" stroke-linecap="round">' +
+                  '<path d="M58 210 Q64 136 52 72 Q42 42 18 24 M54 114 Q86 88 108 66 M56 88 Q26 68 8 54" stroke-width="8"/>' +
+                  '<path d="M418 212 Q410 138 424 68 Q436 38 462 18 M418 118 Q386 92 362 72 M420 86 Q448 64 472 52" stroke-width="8.5"/>' +
+                  '<path d="M126 196 Q132 132 122 86 M352 198 Q346 136 358 84" stroke-width="5" opacity="0.82"/>' +
+                "</g>" +
+                '<g stroke="#6c7386" stroke-width="1.4" stroke-dasharray="4 2" opacity="0.65">' +
+                  '<line x1="94" y1="78" x2="94" y2="164"/><line x1="382" y1="84" x2="382" y2="168"/>' +
+                "</g>" +
+                /* 焦黑石地与炽红熔炉裂隙 */
+                '<path d="M0 176 Q116 158 240 162 Q364 158 480 176 L480 220 L0 220 Z" fill="#141219"/>' +
+                '<path d="M148 188 L194 142 L290 142 L334 188 Z" fill="#1e2230" stroke="#e87a2e" stroke-opacity="0.34" stroke-width="1"/>' +
+                '<path d="M126 198 Q186 184 242 194 T356 192" fill="none" stroke="#ff7a22" stroke-width="2.4" opacity="0.82"/>' +
+                '<path d="M144 198 Q194 188 242 194 T336 193" fill="none" stroke="#ffd268" stroke-width="1.0" opacity="0.9"/>' +
+                /* 左侧复古铸铁砧剪影 */
+                '<path d="M84 188 L128 188 L122 178 L112 176 L112 168 L132 164 L132 158 L84 158 L70 164 L84 168 L94 168 L94 176 Z" fill="#2c3342" stroke="#f09a4a" stroke-opacity="0.45" stroke-width="0.9"/>' +
+                /* 高台中央低伏蓄势的金色猛虎剪影 + 炽亮双眸 */
+                '<path d="M188 142 C194 124 210 112 232 110 C252 108 268 112 284 118 C294 122 302 132 308 142 L292 142 C286 132 276 128 266 129 C252 131 236 130 224 134 L216 142 Z" fill="url(#tiger-' + uid + ')"/>' +
+                '<ellipse cx="222" cy="116" rx="17" ry="13" fill="url(#tiger-' + uid + ')"/>' +
+                '<path d="M210 106 L206 98 L216 102 Z M234 106 L238 98 L228 102 Z" fill="#1a1210"/>' +
+                '<path d="M242 111 L246 127 M256 110 L260 128 M270 113 L274 128 M284 118 L286 130" stroke="#1a1210" stroke-width="2.6" stroke-linecap="round"/>' +
+                '<path d="M298 124 Q324 128 338 112" fill="none" stroke="#d88226" stroke-width="3.2" stroke-linecap="round"/>' +
+                /* 炽亮金色双眸 */
+                '<ellipse cx="216" cy="115" rx="3.4" ry="1.8" fill="#ffe17a"/>' +
+                '<ellipse cx="228" cy="115" rx="3.4" ry="1.8" fill="#ffe17a"/>' +
+                /* 漫天飘升火星余烬 */
+                '<g fill="#ffaa3c" opacity="0.92">' +
+                  '<circle cx="164" cy="128" r="1.6"/><circle cx="188" cy="96" r="1.4"/><circle cx="246" cy="78" r="1.8"/>' +
+                  '<circle cx="298" cy="92" r="1.5"/><circle cx="326" cy="124" r="1.7"/><circle cx="214" cy="64" r="1.2"/>' +
+                  '<circle cx="272" cy="54" r="1.3"/><circle cx="138" cy="144" r="1.4"/><circle cx="348" cy="108" r="1.2"/>' +
+                "</g>" +
+              "</svg>"
+            );
+
+          case "ancient_mariner":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#0b1a28"/>' +
+                    '<stop offset="48%" stop-color="#193546"/>' +
+                    '<stop offset="78%" stop-color="#2c5564"/>' +
+                    '<stop offset="100%" stop-color="#0e2632"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="32%" cy="28%" r="34%">' +
+                    '<stop offset="0%" stop-color="#e8fafc" stop-opacity="0.72"/>' +
+                    '<stop offset="42%" stop-color="#86d6dc" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#163042" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<linearGradient id="ice-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#dcfbf6"/>' +
+                    '<stop offset="45%" stop-color="#58d6b8"/>' +
+                    '<stop offset="100%" stop-color="#147a66"/>' +
+                  "</linearGradient>" +
+                  '<linearGradient id="sea-' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#1b4652"/>' +
+                    '<stop offset="52%" stop-color="#102d3a"/>' +
+                    '<stop offset="100%" stop-color="#091a24"/>' +
+                  "</linearGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                /* 苍白冷月与冰晶月晕 */
+                '<circle cx="152" cy="58" r="14" fill="#edfafa" opacity="0.92"/>' +
+                '<circle cx="152" cy="58" r="30" fill="none" stroke="#9be4ea" stroke-opacity="0.28" stroke-width="1.2"/>' +
+                /* 极地祖母绿巨大冰山（ice, mast-high, as green as emerald） */
+                '<polygon points="10,152 46,72 78,108 104,54 140,152" fill="url(#ice-' + uid + ')" opacity="0.90"/>' +
+                '<polygon points="104,54 114,152 140,152" fill="#186e5e" opacity="0.58"/>' +
+                '<polygon points="342,152 384,64 416,96 446,48 476,152" fill="url(#ice-' + uid + ')" opacity="0.92"/>' +
+                '<polygon points="384,64 402,152 342,152" fill="#1b7d6b" opacity="0.52"/>' +
+                /* 幽蓝极地海面与波纹高光 */
+                '<rect x="0" y="148" width="480" height="72" fill="url(#sea-' + uid + ')"/>' +
+                '<g stroke="#7be0c8" stroke-linecap="round" opacity="0.34">' +
+                  '<line x1="36" y1="164" x2="112" y2="164" stroke-width="1.2"/>' +
+                  '<line x1="354" y1="168" x2="438" y2="168" stroke-width="1.2"/>' +
+                  '<line x1="126" y1="184" x2="210" y2="184" stroke-width="1.1"/>' +
+                "</g>" +
+                /* 三桅木质古帆船剪影、旧帆布与船头暖橙黄铜船灯 */
+                '<g stroke="#6c543e" stroke-width="1.4" stroke-linecap="round">' +
+                  '<line x1="196" y1="74" x2="196" y2="144"/>' +
+                  '<line x1="242" y1="54" x2="242" y2="146"/>' +
+                  '<line x1="286" y1="68" x2="286" y2="144"/>' +
+                  '<line x1="298" y1="138" x2="340" y2="118"/>' +
+                "</g>" +
+                '<g fill="#d5cebc" fill-opacity="0.82" stroke="#857862" stroke-width="0.8">' +
+                  '<path d="M180 86 Q196 82 212 86 Q216 102 210 116 Q196 112 182 116 Q178 102 180 86 Z"/>' +
+                  '<path d="M220 70 Q242 66 264 70 Q268 88 262 104 Q242 100 222 104 Q218 88 220 70 Z"/>' +
+                  '<path d="M224 108 Q242 105 260 108 Q263 124 258 136 Q242 133 226 136 Q222 124 224 108 Z"/>' +
+                  '<path d="M270 84 Q286 80 302 84 Q306 100 300 116 Q286 112 272 116 Q268 100 270 84 Z"/>' +
+                "</g>" +
+                '<path d="M168 138 L314 138 L302 158 L182 158 Z" fill="#5e432c" stroke="#a6845e" stroke-width="1.1"/>' +
+                /* 船头暖黄铜灯与水面金辉 */
+                '<circle cx="318" cy="134" r="3.4" fill="#ffd27a"/>' +
+                '<circle cx="318" cy="134" r="10" fill="#ff9e36" opacity="0.28"/>' +
+                '<line x1="306" y1="166" x2="330" y2="166" stroke="#ffba5c" stroke-width="1.6" opacity="0.68"/>' +
+                '<line x1="310" y1="174" x2="326" y2="174" stroke="#ffba5c" stroke-width="1.1" opacity="0.44"/>' +
+                /* 白色信天翁优雅盘旋于主桅上方 */
+                '<path d="M222 38 Q236 28 248 36 Q260 28 276 34 Q260 36 248 41 Q236 36 222 38 Z" fill="#f4fbfd" opacity="0.94"/>' +
               "</svg>"
             );
 
