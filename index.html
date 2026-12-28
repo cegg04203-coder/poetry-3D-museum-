@@ -1268,7 +1268,7 @@
       <div class="collection-badge-wrap">
         <div class="collection-badge" id="collection-badge" role="status">
           <span class="badge-dot" aria-hidden="true"></span>
-          <span id="badge-count-text">已收录 35 境</span>
+          <span id="badge-count-text">已收录 36 境</span>
           <span class="badge-sep" aria-hidden="true">·</span>
           <span>WebGL 实时渲染</span>
           <span class="badge-sep" aria-hidden="true">·</span>
@@ -1990,6 +1990,23 @@
           href: "works/ancient-mariner.html",
           ready: true,
           artwork: "ancient_mariner"
+        },
+        {
+          id: "the_raven",
+          hallNo: "第叁拾陆境",
+          seal: "鸦",
+          title: "The Raven",
+          author: "Edgar Allan Poe",
+          dynasty: "美国 · 哥特浪漫叙事诗",
+          genre: "哥特叙事诗",
+          category: "world",
+          lang: "en",
+          verse: "Perched upon a bust of Pallas just above my chamber door — Quoth the Raven ‘Nevermore.’",
+          desc: "乌鸦 · 首次采用 Blender 精雕 GLB + Three.js 混合架构：帕拉斯雅典娜大理石半身像、栖顶黑羽乌鸦、维多利亚天鹅绒扶手椅与午夜暴雨哥特书房",
+          tags: ["书房全景", "雕像与乌鸦", "壁炉扶手椅", "暴雨夜窗"],
+          href: "./works/the-raven/index.html",
+          ready: true,
+          artwork: "the_raven"
         }
       ];
 
@@ -3912,6 +3929,64 @@
                 '<line x1="310" y1="174" x2="326" y2="174" stroke="#ffba5c" stroke-width="1.1" opacity="0.44"/>' +
                 /* 白色信天翁优雅盘旋于主桅上方 */
                 '<path d="M222 38 Q236 28 248 36 Q260 28 276 34 Q260 36 248 41 Q236 36 222 38 Z" fill="#f4fbfd" opacity="0.94"/>' +
+              "</svg>"
+            );
+
+          case "the_raven":
+            return (
+              '<svg viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+                "<defs>" +
+                  '<linearGradient id="bg-' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#1d1324"/>' +
+                    '<stop offset="48%" stop-color="#14182a"/>' +
+                    '<stop offset="100%" stop-color="#0b1020"/>' +
+                  "</linearGradient>" +
+                  '<radialGradient id="fire-' + uid + '" cx="14%" cy="74%" r="42%">' +
+                    '<stop offset="0%" stop-color="#ff8c38" stop-opacity="0.62"/>' +
+                    '<stop offset="48%" stop-color="#b8421a" stop-opacity="0.22"/>' +
+                    '<stop offset="100%" stop-color="#14182a" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                  '<radialGradient id="moon-' + uid + '" cx="84%" cy="30%" r="40%">' +
+                    '<stop offset="0%" stop-color="#9cc6ff" stop-opacity="0.54"/>' +
+                    '<stop offset="50%" stop-color="#4e74b8" stop-opacity="0.18"/>' +
+                    '<stop offset="100%" stop-color="#0b1020" stop-opacity="0"/>' +
+                  "</radialGradient>" +
+                "</defs>" +
+                '<rect width="480" height="220" fill="url(#bg-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#fire-' + uid + ')"/>' +
+                '<rect width="480" height="220" fill="url(#moon-' + uid + ')"/>' +
+                /* 左侧壁炉暖光与余烬 */
+                '<rect x="20" y="102" width="66" height="96" fill="#221922" stroke="#5b3e30" stroke-width="1.2"/>' +
+                '<path d="M36 184 Q48 148 54 134 Q60 154 70 184 Z" fill="#ff7d2c" opacity="0.86"/>' +
+                '<path d="M44 184 Q53 158 58 148 Q63 162 66 184 Z" fill="#ffe08c" opacity="0.92"/>' +
+                /* 右侧哥特暴雨夜窗、冷月、斜雨丝与紫绒窗帘 */
+                '<path d="M356 178 L356 64 Q398 18 440 64 L440 178 Z" fill="#182a4c" stroke="#3c2a22" stroke-width="3"/>' +
+                '<circle cx="408" cy="66" r="14" fill="#dfeeff" opacity="0.88"/>' +
+                '<g stroke="#9ec4f4" stroke-width="0.9" opacity="0.45">' +
+                  '<line x1="376" y1="68" x2="366" y2="112"/><line x1="398" y1="78" x2="388" y2="128"/>' +
+                  '<line x1="422" y1="72" x2="412" y2="122"/><line x1="384" y1="126" x2="374" y2="168"/>' +
+                "</g>" +
+                '<path d="M336 22 Q358 96 346 196 L362 196 Q364 102 356 22 Z" fill="#4f245e" opacity="0.92"/>' +
+                '<path d="M458 22 Q438 96 448 196 L434 196 Q432 102 440 22 Z" fill="#4f245e" opacity="0.92"/>' +
+                /* 中央哥特书房门与上方神龛 */
+                '<rect x="192" y="114" width="96" height="94" fill="#2a1c17" stroke="#5c4132" stroke-width="1.6"/>' +
+                '<rect x="182" y="106" width="116" height="10" fill="#4a3124"/>' +
+                /* 帕拉斯·雅典娜大理石半身像 */
+                '<path d="M224 106 L256 106 L250 96 L230 96 Z" fill="#cfc7bc"/>' +
+                '<path d="M214 96 Q220 78 240 76 Q260 78 266 96 Z" fill="#e5dfd5"/>' +
+                '<ellipse cx="240" cy="66" rx="11" ry="13" fill="#ede7dd"/>' +
+                '<path d="M229 60 Q240 44 252 60 Q246 54 240 54 Q234 54 229 60 Z" fill="#dcd4c8"/>' +
+                /* 停驻在雅典娜雕像顶部的黑色乌鸦剪影与微展双翼 */
+                '<path d="M234 50 C226 42 224 32 232 24 C238 19 246 20 250 25 L259 27 L251 31 C254 38 266 44 274 52 C262 52 252 48 246 46 L256 62 L244 54 Z" fill="#121624" stroke="#7c98cc" stroke-opacity="0.45" stroke-width="0.9"/>' +
+                '<circle cx="246" cy="26" r="1.4" fill="#ffbe6b"/>' +
+                /* 左侧前景维多利亚暗红天鹅绒扶手椅剪影 */
+                '<path d="M108 194 L112 146 Q128 134 146 146 L150 194 Z" fill="#5e1622" stroke="#362018" stroke-width="1.4"/>' +
+                '<rect x="104" y="176" width="50" height="14" rx="4" fill="#731d2b"/>' +
+                /* 室内金色悬浮微尘 */
+                '<g fill="#f5d896" opacity="0.72">' +
+                  '<circle cx="154" cy="76" r="1.3"/><circle cx="198" cy="54" r="1.1"/><circle cx="294" cy="68" r="1.4"/>' +
+                  '<circle cx="316" cy="118" r="1.2"/><circle cx="176" cy="134" r="1.1"/>' +
+                "</g>" +
               "</svg>"
             );
 
