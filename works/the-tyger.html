@@ -1131,7 +1131,7 @@ function createForgedIronMaps() {
   };
 }
 
-// 5.3b 猛虎头部专属布莱克铜版画对称面部 PBR 贴图（额纹、眼眶烟熏、颊纹与浅金吻部）
+// 5.3b 猛虎头部专属布莱克铜版画对称面部 PBR 贴图（纵向毛流、额顶纹路与纯净浅金吻部，零同心横环）
 function createTigerFaceMaps() {
   const S = 512;
   const alb = document.createElement('canvas'); alb.width = alb.height = S;
@@ -1139,64 +1139,63 @@ function createTigerFaceMaps() {
   const rgh = document.createElement('canvas'); rgh.width = rgh.height = S;
   const aCtx = alb.getContext('2d'), hCtx = hgt.getContext('2d'), rCtx = rgh.getContext('2d');
 
-  // 琥珀铜金底色（吻部与颊下偏暖浅金，额顶偏深琥珀）
+  // 琥珀铜金底色（沿前后 v 轴渐变：后颅深琥珀金 -> 鼻梁亮金 -> 吻端浅暖金）
   const g = aCtx.createLinearGradient(0, 0, 0, S);
-  g.addColorStop(0.0, '#c27622');
-  g.addColorStop(0.55, '#e29e3a');
-  g.addColorStop(1.0, '#f3ca7a');
+  g.addColorStop(0.00, '#bd7220');
+  g.addColorStop(0.45, '#e09b38');
+  g.addColorStop(0.75, '#f0be64');
+  g.addColorStop(1.00, '#f5d28c');
   aCtx.fillStyle = g;
   aCtx.fillRect(0, 0, S, S);
   hCtx.fillStyle = '#888888'; hCtx.fillRect(0, 0, S, S);
-  rCtx.fillStyle = '#828282'; rCtx.fillRect(0, 0, S, S);
+  rCtx.fillStyle = '#7e7e7e'; rCtx.fillRect(0, 0, S, S);
 
-  // 细密铜版雕刻毛流纹理（沿前后方向，避免同心圆环）
+  // 纵向顺毛流铜版雕刻细线（沿 v 轴自然延展，绝无环绕横纹）
   seed(179466);
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 2600; i++) {
     const x = rnd() * S, y = rnd() * S;
-    const len = 10 + rnd() * 26;
+    const len = 14 + rnd() * 34;
     const bright = rnd() > 0.45;
-    aCtx.strokeStyle = bright ? 'rgba(255, 228, 165, 0.14)' : 'rgba(92, 42, 10, 0.16)';
-    aCtx.lineWidth = 0.8 + rnd() * 1.2;
-    aCtx.beginPath(); aCtx.moveTo(x, y); aCtx.lineTo(x + (rnd() - 0.5) * 6, y + len); aCtx.stroke();
-    hCtx.strokeStyle = bright ? 'rgba(215, 215, 215, 0.22)' : 'rgba(65, 65, 65, 0.22)';
-    hCtx.beginPath(); hCtx.moveTo(x, y); hCtx.lineTo(x + (rnd() - 0.5) * 5, y + len); hCtx.stroke();
+    aCtx.strokeStyle = bright ? 'rgba(255, 232, 175, 0.14)' : 'rgba(92, 44, 12, 0.14)';
+    aCtx.lineWidth = 0.8 + rnd() * 1.1;
+    aCtx.beginPath(); aCtx.moveTo(x, y); aCtx.lineTo(x + (rnd() - 0.5) * 4, y + len); aCtx.stroke();
+    hCtx.strokeStyle = bright ? 'rgba(210, 210, 210, 0.20)' : 'rgba(70, 70, 70, 0.20)';
+    hCtx.beginPath(); hCtx.moveTo(x, y); hCtx.lineTo(x + (rnd() - 0.5) * 4, y + len); hCtx.stroke();
   }
 
-  // 对称纵向额纹与颊侧剑形虎斑（沿 u = 0 / 1 额顶中线向外延展，绝无横条同心圆）
-  const drawFaceMark = (ctx, color, wMul = 1.0) => {
+  // 仅在后额与双颊侧绘制顺毛纵向深炭色剑形虎纹（完全避开鼻梁与吻端 v > 0.58）
+  const drawLongitudinalMarks = (ctx, color, wMul = 1.0) => {
     ctx.strokeStyle = color;
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
-      const base = side < 0 ? 0 : S;
-      // 额顶三条对称弧纹（避开吻端 v > 0.65）
-      for (let k = 0; k < 4; k++) {
-        const y0 = 60 + k * 56;
-        const reach = (0.16 + k * 0.045) * S;
-        ctx.lineWidth = (9 - k * 1.1) * wMul;
+      const topCenter = side < 0 ? 0 : S;
+      // 额顶两侧对称纵向羽纹（位于 v = 0.08..0.46）
+      for (let k = 0; k < 3; k++) {
+        const x0 = topCenter - side * (22 + k * 24);
+        ctx.lineWidth = (7.0 - k * 1.0) * wMul;
         ctx.beginPath();
-        ctx.moveTo(base, y0);
-        ctx.quadraticCurveTo(base - side * reach * 0.55, y0 + 26, base - side * reach, y0 + 52);
+        ctx.moveTo(x0, 36 + k * 14);
+        ctx.quadraticCurveTo(x0 - side * 12, 120 + k * 12, x0 - side * 4, 210 + k * 10);
         ctx.stroke();
       }
-      // 颊侧威严剑形黑纹
-      for (let k = 0; k < 3; k++) {
-        const sx = base - side * (0.20 + k * 0.05) * S;
-        const sy = 155 + k * 55;
-        ctx.lineWidth = 8.5 * wMul;
+      // 颊侧对称长斑（位于 u = 0.22..0.34 与 0.66..0.78，v = 0.18..0.52）
+      for (let k = 0; k < 2; k++) {
+        const cx = topCenter - side * (112 + k * 34);
+        ctx.lineWidth = 9.0 * wMul;
         ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.quadraticCurveTo(sx - side * 42, sy + 24, sx - side * 78, sy + 14);
+        ctx.moveTo(cx, 88 + k * 24);
+        ctx.quadraticCurveTo(cx - side * 10, 172 + k * 18, cx + side * 6, 258 + k * 12);
         ctx.stroke();
       }
     }
   };
-  drawFaceMark(aCtx, '#1c1413', 1.0);
-  drawFaceMark(hCtx, '#424242', 1.0);
-  drawFaceMark(rCtx, '#d0d0d0', 1.0);
+  drawLongitudinalMarks(aCtx, '#1d1413', 1.0);
+  drawLongitudinalMarks(hCtx, '#484848', 1.0);
+  drawLongitudinalMarks(rCtx, '#cc0000'.replace('cc0000', 'cccccc'), 1.0);
 
   return {
     map: makeTex(alb, [1, 1], true),
-    normalMap: heightCanvasToNormal(hgt, 2.2, [1, 1]),
+    normalMap: heightCanvasToNormal(hgt, 2.0, [1, 1]),
     roughnessMap: makeTex(rgh, [1, 1], false),
   };
 }
@@ -1853,25 +1852,32 @@ let tigerChestPivot = null;
     earInner.rotation.z = -s * 0.35;
     tigerHeadGroup.add(earInner);
 
-    // 炽亮克制的金色虎眸（精确贴合前斜眼眶外平面，100%无遮挡，正面与侧三分之四皆灼灼夺目）
+    // 炽亮克制的金色虎眸（精准安置于眼眶最外前斜平面 z=0.445，彻底无遮挡，正面凝视灼灼生辉）
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(s * 0.168, 0.092, 0.352);
-    eyeGroup.rotation.set(0.04, s * 0.28, -s * 0.14);
+    eyeGroup.position.set(s * 0.145, 0.095, 0.445);
+    eyeGroup.rotation.set(0.02, s * 0.16, -s * 0.12);
 
-    // 炭黑杏仁状眼睑边框（勾勒锐利猫眼轮廓）
-    const lidRing = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.014, 8, 18), tigerDarkMat);
-    lidRing.scale.set(1.28, 0.64, 0.75);
+    // 暗青铜深邃眼窝托盘
+    const socketDisc = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), tigerDarkMat);
+    socketDisc.scale.set(1.28, 0.72, 0.36);
+    socketDisc.position.z = -0.014;
+    eyeGroup.add(socketDisc);
+
+    // 炭黑杏仁状眼睑外廓（锐利猫眼轮廓）
+    const lidRing = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.013, 8, 20), tigerDarkMat);
+    lidRing.scale.set(1.28, 0.66, 0.70);
+    lidRing.position.z = 0.004;
     eyeGroup.add(lidRing);
 
-    // 炽亮琥珀金虹膜（微微外凸晶莹曲面）
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.049, 18, 14), tigerEyeMat);
-    iris.scale.set(1.22, 0.60, 0.46);
-    iris.position.z = 0.008;
+    // 炽亮琥珀金虹膜（外凸晶莹曲面，正面直视耀眼却克制）
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), tigerEyeMat);
+    iris.scale.set(1.22, 0.62, 0.46);
+    iris.position.z = 0.012;
     eyeGroup.add(iris);
 
-    // 锋利暗黑竖瞳（镶嵌于虹膜最前沿）
-    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.056, 0.016), tigerDarkMat);
-    pupil.position.z = 0.026;
+    // 锋利暗黑竖瞳（镶嵌于炽金虹膜中央最前沿）
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.064, 0.018), tigerDarkMat);
+    pupil.position.z = 0.034;
     eyeGroup.add(pupil);
 
     tigerHeadGroup.add(eyeGroup);
