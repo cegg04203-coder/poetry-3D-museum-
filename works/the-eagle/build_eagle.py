@@ -53,10 +53,10 @@ def make_mesh_object(name, bm, material=None, smooth=True):
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
-    if smooth:
-        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.polygons.foreach_set("use_smooth", [bool(smooth)] * len(mesh.polygons))
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
+    obj["flat_shaded"] = not bool(smooth)
     link_obj(obj)
     if material is not None:
         obj.data.materials.append(material)
@@ -103,13 +103,14 @@ def finalize_and_check_objects(objects, label):
         # Apply transforms (Scale & Rotation) so scale is (1, 1, 1)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
-        # Ensure outward normals and smooth shading
+        # Ensure outward normals while preserving per-object flat/smooth shading
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(obj.data)
         bm.free()
-        obj.data.polygons.foreach_set("use_smooth", [True] * len(obj.data.polygons))
+        use_smooth = not bool(obj.get("flat_shaded", False))
+        obj.data.polygons.foreach_set("use_smooth", [use_smooth] * len(obj.data.polygons))
         obj.data.update()
 
         # Count triangles & bounds
@@ -302,153 +303,185 @@ def make_pbr_material(
 
 def build_materials():
     mats = {}
-    res = 256
+    res = 512
     yy, xx = np.mgrid[0:res, 0:res] / float(res)
 
-    # 1. Dark golden-brown feather plumage (organic streaked fbm, no harsh corduroy banding)
-    f_macro = _periodic_fbm(res, [(2, 1.0), (4, 0.55), (8, 0.25)], seed=71)
-    # Softly streaked longitudinal feather barb texture
-    f_streaks = _periodic_fbm(res, [(2, 0.35), (6, 0.55), (14, 0.45)], seed=131)
-    barb_y = np.roll(f_streaks, 8, axis=0) * 0.5 + f_streaks * 0.5
-    # Gentle directional feather grain (much softer than raw sine)
-    barbs = 0.5 + 0.5 * np.sin((yy * 18.0 - np.abs(xx - 0.5) * 10.0) * 2.0 * math.pi + f_macro * 4.0)
-    rachis = np.exp(-((xx - 0.5) / 0.032) ** 2)
-    tip_glow = np.clip((yy - 0.58) / 0.42, 0.0, 1.0) ** 1.4
-    feather_h = 0.32 * barb_y + 0.14 * barbs + 0.38 * f_macro + 0.16 * rachis
+    # 1. Dark golden-brown feather plumage (rich layered umber-to-burnished-gold, matte-velvet roughness)
+    f_macro = _periodic_fbm(res, [(2, 1.0), (4, 0.60), (8, 0.30)], seed=71)
+    f_streaks = _periodic_fbm(res, [(3, 0.40), (8, 0.55), (18, 0.45), (32, 0.25)], seed=131)
+    barb_y = np.roll(f_streaks, 10, axis=0) * 0.5 + f_streaks * 0.5
+    # Imbricated feather-scallop micro-pattern so torso reads as layered plumage, not a smooth sphere
+    row_id = np.floor(yy * 14.0)
+    scallop_u = (xx * 10.0 + (row_id % 2) * 0.5) % 1.0 - 0.5
+    scallop_v = (yy * 14.0) % 1.0
+    scallop_rim = np.exp(-((scallop_v - (0.78 - 0.55 * scallop_u * scallop_u)) / 0.14) ** 2)
+    scallop_shadow = np.clip(scallop_v, 0.0, 1.0) ** 0.75
+    # Fine directional feather barbs & rachis
+    barbs = 0.5 + 0.5 * np.sin((yy * 28.0 - np.abs(xx - 0.5) * 14.0) * 2.0 * math.pi + f_macro * 3.6)
+    rachis = np.exp(-((xx - 0.5) / 0.026) ** 2)
+    tip_glow = np.clip((yy - 0.54) / 0.46, 0.0, 1.0) ** 1.45
+    feather_h = (
+        0.28 * barb_y
+        + 0.16 * barbs
+        + 0.26 * f_macro
+        + 0.20 * scallop_shadow
+        + 0.10 * rachis
+    )
 
     col_dark = np.zeros((res, res, 4), dtype=np.float32)
-    shade = 0.72 + 0.36 * f_macro + 0.18 * barb_y + 0.10 * barbs
-    col_dark[..., 0] = np.clip((0.20 * shade + 0.11 * tip_glow), 0.06, 0.58)
-    col_dark[..., 1] = np.clip((0.125 * shade + 0.075 * tip_glow), 0.04, 0.42)
-    col_dark[..., 2] = np.clip((0.06 * shade + 0.025 * tip_glow), 0.02, 0.22)
+    # Deep espresso-umber base with warm antique-gold variation along feather margins & tips
+    shade = 0.54 + 0.42 * f_macro + 0.18 * barb_y + 0.14 * scallop_shadow
+    gold_edge = np.clip(tip_glow * 0.72 + scallop_rim * 0.34 * (0.45 + 0.55 * f_macro), 0.0, 1.0)
+    col_dark[..., 0] = np.clip(0.115 * shade + 0.115 * gold_edge, 0.035, 0.34)
+    col_dark[..., 1] = np.clip(0.072 * shade + 0.074 * gold_edge, 0.022, 0.23)
+    col_dark[..., 2] = np.clip(0.036 * shade + 0.026 * gold_edge, 0.012, 0.11)
     col_dark[..., 3] = 1.0
 
     rough_dark = np.zeros((res, res, 4), dtype=np.float32)
-    rv = np.clip(0.56 - 0.08 * barbs + 0.10 * (1.0 - f_macro), 0.40, 0.72)
+    # High matte-velvet roughness (0.72-0.90) to eliminate plastic/spherical specular glare
+    rv = np.clip(0.82 - 0.06 * barbs - 0.04 * scallop_rim + 0.08 * (1.0 - f_macro), 0.70, 0.92)
     rough_dark[..., 0] = rough_dark[..., 1] = rough_dark[..., 2] = rv
     rough_dark[..., 3] = 1.0
 
     base_dark_img = _image_from_rgba("eagle_feather_dark_base", col_dark, "sRGB")
     rough_dark_img = _image_from_rgba("eagle_feather_dark_rough", rough_dark, "Non-Color")
-    norm_dark_img = _height_to_normal_image("eagle_feather_dark_norm", feather_h, strength=1.25)
+    norm_dark_img = _height_to_normal_image("eagle_feather_dark_norm", feather_h, strength=2.2)
 
     mats["feather_dark"] = make_pbr_material(
         "Feather_DarkGoldBrown",
         base_img=base_dark_img,
         rough_img=rough_dark_img,
         normal_img=norm_dark_img,
-        base_color=(0.22, 0.13, 0.06, 1.0),
-        metallic=0.05,
-        roughness=0.52,
-        normal_strength=0.28,
-        specular=0.55,
-        sheen_weight=0.60,
-        sheen_roughness=0.45,
-        sheen_tint=(0.88, 0.66, 0.34, 1.0),
+        base_color=(0.13, 0.08, 0.038, 1.0),
+        metallic=0.0,
+        roughness=0.82,
+        normal_strength=0.58,
+        specular=0.22,
+        sheen_weight=0.45,
+        sheen_roughness=0.68,
+        sheen_tint=(0.76, 0.54, 0.26, 1.0),
     )
 
-    # 2. Golden nape / hackle feathers
+    # 2. Golden nape / hackle feathers (dark umber roots blending into burnished antique-gold tips)
+    nape_grad = np.clip((yy - 0.12) / 0.88, 0.0, 1.0) ** 0.85
     col_gold = np.zeros((res, res, 4), dtype=np.float32)
-    gshade = 0.74 + 0.34 * f_macro + 0.18 * barb_y
-    col_gold[..., 0] = np.clip(0.52 * gshade, 0.18, 0.85)
-    col_gold[..., 1] = np.clip(0.35 * gshade, 0.11, 0.62)
-    col_gold[..., 2] = np.clip(0.14 * gshade, 0.04, 0.28)
+    gshade = 0.62 + 0.36 * f_macro + 0.18 * barb_y + 0.08 * barbs
+    col_gold[..., 0] = np.clip((0.14 + 0.28 * nape_grad) * gshade, 0.06, 0.54)
+    col_gold[..., 1] = np.clip((0.085 + 0.185 * nape_grad) * gshade, 0.035, 0.36)
+    col_gold[..., 2] = np.clip((0.038 + 0.068 * nape_grad) * gshade, 0.015, 0.15)
     col_gold[..., 3] = 1.0
+
+    rough_gold = np.zeros((res, res, 4), dtype=np.float32)
+    rgv = np.clip(0.76 - 0.07 * barbs + 0.08 * (1.0 - f_macro), 0.64, 0.88)
+    rough_gold[..., 0] = rough_gold[..., 1] = rough_gold[..., 2] = rgv
+    rough_gold[..., 3] = 1.0
+
     mats["feather_gold"] = make_pbr_material(
         "Feather_GoldNape",
         base_img=_image_from_rgba("eagle_feather_gold_base", col_gold, "sRGB"),
-        rough_img=rough_dark_img,
+        rough_img=_image_from_rgba("eagle_feather_gold_rough", rough_gold, "Non-Color"),
         normal_img=norm_dark_img,
-        base_color=(0.55, 0.38, 0.14, 1.0),
-        metallic=0.06,
-        roughness=0.48,
-        normal_strength=0.24,
-        specular=0.58,
-        sheen_weight=0.68,
-        sheen_roughness=0.40,
-        sheen_tint=(1.0, 0.80, 0.40, 1.0),
+        base_color=(0.36, 0.23, 0.088, 1.0),
+        metallic=0.0,
+        roughness=0.76,
+        normal_strength=0.46,
+        specular=0.26,
+        sheen_weight=0.52,
+        sheen_roughness=0.58,
+        sheen_tint=(0.90, 0.68, 0.32, 1.0),
     )
 
-    # 3. Lighter brown feather tips / wing margins
+    # 3. Lighter brown feather tips / wing margins (muted bronze-umber)
     col_tip = np.zeros((res, res, 4), dtype=np.float32)
-    tshade = 0.76 + 0.30 * f_macro + 0.16 * barb_y
-    col_tip[..., 0] = np.clip(0.38 * tshade, 0.12, 0.72)
-    col_tip[..., 1] = np.clip(0.25 * tshade, 0.08, 0.50)
-    col_tip[..., 2] = np.clip(0.13 * tshade, 0.04, 0.26)
+    tshade = 0.64 + 0.34 * f_macro + 0.16 * barb_y
+    col_tip[..., 0] = np.clip(0.25 * tshade, 0.07, 0.46)
+    col_tip[..., 1] = np.clip(0.16 * tshade, 0.045, 0.31)
+    col_tip[..., 2] = np.clip(0.078 * tshade, 0.022, 0.16)
     col_tip[..., 3] = 1.0
     mats["feather_tip"] = make_pbr_material(
         "Feather_Tip",
         base_img=_image_from_rgba("eagle_feather_tip_base", col_tip, "sRGB"),
         rough_img=rough_dark_img,
         normal_img=norm_dark_img,
-        base_color=(0.38, 0.25, 0.13, 1.0),
-        metallic=0.04,
-        roughness=0.52,
-        normal_strength=0.22,
-        specular=0.52,
-        sheen_weight=0.52,
-        sheen_roughness=0.48,
-        sheen_tint=(0.94, 0.76, 0.46, 1.0),
+        base_color=(0.25, 0.16, 0.078, 1.0),
+        metallic=0.0,
+        roughness=0.80,
+        normal_strength=0.48,
+        specular=0.24,
+        sheen_weight=0.42,
+        sheen_roughness=0.64,
+        sheen_tint=(0.82, 0.62, 0.34, 1.0),
     )
 
-    # 4. Yellowish horn beak & dark beak tip
+    # 4. Weathered horn beak & dark beak tip (desaturated amber-horn, natural keratin sheen)
     b_fbm = _periodic_fbm(res, [(4, 0.8), (12, 0.4), (24, 0.2)], seed=88)
     b_lines = 0.5 + 0.5 * np.sin((xx * 22.0 + b_fbm * 1.4) * 2.0 * math.pi)
     beak_col = np.zeros((res, res, 4), dtype=np.float32)
-    beak_col[..., 0] = np.clip(0.84 * (0.86 + 0.22 * b_fbm), 0.35, 0.96)
-    beak_col[..., 1] = np.clip(0.65 * (0.85 + 0.20 * b_fbm), 0.25, 0.80)
-    beak_col[..., 2] = np.clip(0.24 * (0.82 + 0.18 * b_fbm), 0.08, 0.38)
+    beak_col[..., 0] = np.clip(0.56 * (0.84 + 0.24 * b_fbm), 0.24, 0.72)
+    beak_col[..., 1] = np.clip(0.43 * (0.82 + 0.22 * b_fbm), 0.18, 0.56)
+    beak_col[..., 2] = np.clip(0.21 * (0.80 + 0.20 * b_fbm), 0.08, 0.30)
     beak_col[..., 3] = 1.0
     mats["beak_horn"] = make_pbr_material(
         "Beak_Horn",
         base_img=_image_from_rgba("eagle_beak_horn_base", beak_col, "sRGB"),
-        normal_img=_height_to_normal_image("eagle_beak_horn_norm", b_fbm * 0.6 + b_lines * 0.4, strength=1.5),
-        base_color=(0.85, 0.66, 0.25, 1.0),
-        metallic=0.04,
-        roughness=0.32,
-        normal_strength=0.38,
-        specular=0.62,
+        normal_img=_height_to_normal_image("eagle_beak_horn_norm", b_fbm * 0.6 + b_lines * 0.4, strength=1.7),
+        base_color=(0.56, 0.43, 0.21, 1.0),
+        metallic=0.0,
+        roughness=0.44,
+        normal_strength=0.42,
+        specular=0.42,
     )
 
     mats["beak_tip"] = make_pbr_material(
         "Beak_Tip",
-        base_color=(0.14, 0.12, 0.09, 1.0),
-        metallic=0.06,
-        roughness=0.28,
-        specular=0.65,
-    )
-
-    # 5. Scaly yellow foot skin / cere
-    s1 = np.sin(xx * 28.0 * math.pi) * np.sin(yy * 28.0 * math.pi)
-    s2 = np.sin((xx * 28.0 + 0.5) * math.pi) * np.sin((yy * 28.0 + 0.5) * math.pi)
-    scales = np.maximum(np.abs(s1), np.abs(s2))
-    scale_h = 0.72 * scales + 0.28 * _periodic_fbm(res, [(6, 0.6), (16, 0.4)], seed=93)
-    foot_col = np.zeros((res, res, 4), dtype=np.float32)
-    fsh = 0.78 + 0.32 * scales
-    foot_col[..., 0] = np.clip(0.83 * fsh, 0.38, 0.96)
-    foot_col[..., 1] = np.clip(0.64 * fsh, 0.28, 0.80)
-    foot_col[..., 2] = np.clip(0.18 * fsh, 0.06, 0.32)
-    foot_col[..., 3] = 1.0
-    mats["foot_skin"] = make_pbr_material(
-        "Foot_Skin",
-        base_img=_image_from_rgba("eagle_foot_skin_base", foot_col, "sRGB"),
-        normal_img=_height_to_normal_image("eagle_foot_skin_norm", scale_h, strength=4.2),
-        base_color=(0.82, 0.64, 0.18, 1.0),
+        base_color=(0.11, 0.095, 0.078, 1.0),
         metallic=0.02,
-        roughness=0.52,
-        normal_strength=0.82,
+        roughness=0.38,
         specular=0.48,
     )
 
-    # 6. Dark horn talons
+    # 5. Scaly weathered dark-amber / grey-brown keratin foot skin & cere (no plastic yellow!)
+    s1 = np.sin(xx * 34.0 * math.pi) * np.sin(yy * 34.0 * math.pi)
+    s2 = np.sin((xx * 34.0 + 0.5) * math.pi) * np.sin((yy * 34.0 + 0.5) * math.pi)
+    scales = np.maximum(np.abs(s1), np.abs(s2))
+    foot_grit = _periodic_fbm(res, [(6, 0.6), (16, 0.4), (32, 0.25)], seed=93)
+    scale_h = 0.68 * scales + 0.32 * foot_grit
+    foot_col = np.zeros((res, res, 4), dtype=np.float32)
+    # Dark dusty grey-brown in scale crevices, low-saturation dark amber-taupe on scale crests
+    crest = np.clip(scales, 0.0, 1.0)
+    fsh = 0.68 + 0.36 * foot_grit
+    foot_col[..., 0] = np.clip((0.20 + 0.20 * crest) * fsh, 0.10, 0.46)
+    foot_col[..., 1] = np.clip((0.165 + 0.145 * crest) * fsh, 0.08, 0.35)
+    foot_col[..., 2] = np.clip((0.115 + 0.065 * crest) * fsh, 0.05, 0.22)
+    foot_col[..., 3] = 1.0
+
+    foot_rough = np.zeros((res, res, 4), dtype=np.float32)
+    # Matte keratin roughness strictly in 0.68-0.78 range
+    frv = np.clip(0.77 - 0.08 * crest + 0.04 * (foot_grit - 0.5), 0.68, 0.78)
+    foot_rough[..., 0] = foot_rough[..., 1] = foot_rough[..., 2] = frv
+    foot_rough[..., 3] = 1.0
+
+    mats["foot_skin"] = make_pbr_material(
+        "Foot_Skin",
+        base_img=_image_from_rgba("eagle_foot_skin_base", foot_col, "sRGB"),
+        rough_img=_image_from_rgba("eagle_foot_skin_rough", foot_rough, "Non-Color"),
+        normal_img=_height_to_normal_image("eagle_foot_skin_norm", scale_h, strength=5.0),
+        base_color=(0.32, 0.25, 0.16, 1.0),
+        metallic=0.0,
+        roughness=0.73,
+        normal_strength=0.92,
+        specular=0.26,
+    )
+
+    # 6. Weathered dark horn talons (deep charcoal-black keratin, low specular so never chalky)
     mats["talon_horn"] = make_pbr_material(
         "Talon_Horn",
-        normal_img=_height_to_normal_image("eagle_talon_norm", b_fbm * 0.5 + b_lines * 0.5, strength=1.4),
-        base_color=(0.11, 0.095, 0.075, 1.0),
-        metallic=0.06,
-        roughness=0.30,
-        normal_strength=0.35,
-        specular=0.68,
+        normal_img=_height_to_normal_image("eagle_talon_norm", b_fbm * 0.5 + b_lines * 0.5, strength=1.8),
+        base_color=(0.032, 0.028, 0.024, 1.0),
+        metallic=0.0,
+        roughness=0.52,
+        normal_strength=0.45,
+        specular=0.22,
     )
 
     # 7. Amber eagle eye (slight emission so piercing gaze reads cleanly) + dark pupil
@@ -472,28 +505,31 @@ def build_materials():
         specular=0.90,
     )
 
-    # 8. Weathered crag rock (multi-octave strata + crevice grit + lichen hint)
-    r_macro = _periodic_fbm(res, [(2, 1.0), (4, 0.65), (9, 0.42), (18, 0.25)], seed=311)
-    r_fine = _periodic_fbm(res, [(20, 0.7), (38, 0.5)], seed=419)
-    strata = 0.5 + 0.5 * np.sin((yy * 9.0 + r_macro * 1.8) * 2.0 * math.pi)
-    rock_h = 0.52 * r_macro + 0.28 * strata + 0.20 * r_fine
-    crevice = np.clip((r_macro - 0.35) / 0.65, 0.0, 1.0)
+    # 8. Sharp dark slate/granite crag rock (crisp strata cracks + mineral bump + subtle edge moss)
+    r_macro = _periodic_fbm(res, [(2, 1.0), (5, 0.72), (11, 0.48), (22, 0.30)], seed=311)
+    r_fine = _periodic_fbm(res, [(24, 0.75), (48, 0.55)], seed=419)
+    # Ridged fracture lines + sharp sedimentary/metamorphic bedding planes
+    ridge = 1.0 - np.abs(r_macro * 2.0 - 1.0)
+    strata_raw = np.abs(np.sin((yy * 11.0 + r_macro * 2.2) * math.pi))
+    strata_crack = np.power(strata_raw, 0.38)
+    rock_h = 0.40 * r_macro + 0.24 * ridge + 0.20 * strata_crack + 0.16 * r_fine
+    crevice = np.clip((strata_crack * 0.6 + r_macro * 0.4 - 0.22) / 0.78, 0.0, 1.0)
 
-    # Blend subtle natural moss/lichen mottling directly into rock albedo (no sharp green quads)
-    lich_fbm = _periodic_fbm(res, [(4, 0.9), (9, 0.55), (18, 0.35)], seed=521)
-    moss_mask = np.clip((lich_fbm - 0.62) / 0.28, 0.0, 0.55)
+    # Subtle weathered olive-grey alpine moss tucked into rock strata seams
+    lich_fbm = _periodic_fbm(res, [(4, 0.9), (10, 0.55), (22, 0.35)], seed=521)
+    moss_mask = np.clip((lich_fbm - 0.68) / 0.24, 0.0, 0.42) * np.clip(1.0 - strata_crack * 0.55, 0.25, 1.0)
     rock_col = np.zeros((res, res, 4), dtype=np.float32)
-    rsh = 0.56 + 0.58 * rock_h
-    base_r = np.clip((0.36 + 0.08 * strata) * rsh, 0.12, 0.68)
-    base_g = np.clip((0.33 + 0.05 * strata) * rsh, 0.11, 0.62)
-    base_b = np.clip((0.30 + 0.02 * (1.0 - strata)) * rsh, 0.10, 0.56)
-    rock_col[..., 0] = base_r * (1.0 - moss_mask) + 0.28 * rsh * moss_mask
-    rock_col[..., 1] = base_g * (1.0 - moss_mask) + 0.31 * rsh * moss_mask
-    rock_col[..., 2] = base_b * (1.0 - moss_mask) + 0.20 * rsh * moss_mask
+    rsh = 0.40 + 0.76 * rock_h
+    base_r = np.clip((0.225 + 0.045 * ridge) * rsh * (0.62 + 0.38 * crevice), 0.06, 0.42)
+    base_g = np.clip((0.225 + 0.040 * ridge) * rsh * (0.62 + 0.38 * crevice), 0.06, 0.41)
+    base_b = np.clip((0.235 + 0.035 * (1.0 - strata_crack)) * rsh * (0.64 + 0.36 * crevice), 0.065, 0.43)
+    rock_col[..., 0] = base_r * (1.0 - moss_mask) + 0.17 * rsh * moss_mask
+    rock_col[..., 1] = base_g * (1.0 - moss_mask) + 0.215 * rsh * moss_mask
+    rock_col[..., 2] = base_b * (1.0 - moss_mask) + 0.125 * rsh * moss_mask
     rock_col[..., 3] = 1.0
 
     rock_rough = np.zeros((res, res, 4), dtype=np.float32)
-    rrv = np.clip(0.84 + 0.14 * (1.0 - crevice) + 0.06 * (r_fine - 0.5), 0.74, 0.98)
+    rrv = np.clip(0.86 + 0.12 * (1.0 - crevice) + 0.06 * (r_fine - 0.5), 0.76, 0.98)
     rock_rough[..., 0] = rock_rough[..., 1] = rock_rough[..., 2] = rrv
     rock_rough[..., 3] = 1.0
 
@@ -501,31 +537,30 @@ def build_materials():
         "Rock_Weathered",
         base_img=_image_from_rgba("crag_rock_base", rock_col, "sRGB"),
         rough_img=_image_from_rgba("crag_rock_rough", rock_rough, "Non-Color"),
-        normal_img=_height_to_normal_image("crag_rock_norm", rock_h, strength=4.8),
-        base_color=(0.36, 0.33, 0.30, 1.0),
+        normal_img=_height_to_normal_image("crag_rock_norm", rock_h, strength=7.2),
+        base_color=(0.22, 0.22, 0.23, 1.0),
         metallic=0.0,
         roughness=0.92,
-        normal_strength=0.95,
-        specular=0.28,
+        normal_strength=1.12,
+        specular=0.22,
     )
 
-    # 9. Lichen patches (muted olive-ochre weathered moss)
-    lich_fbm = _periodic_fbm(res, [(5, 0.9), (11, 0.55), (22, 0.35)], seed=521)
+    # 9. Edge moss / lichen patches (deep muted olive-slate alpine moss)
     lich_col = np.zeros((res, res, 4), dtype=np.float32)
-    lsh = 0.72 + 0.44 * lich_fbm
-    lich_col[..., 0] = np.clip(0.32 * lsh, 0.12, 0.55)
-    lich_col[..., 1] = np.clip(0.35 * lsh, 0.14, 0.58)
-    lich_col[..., 2] = np.clip(0.20 * lsh, 0.07, 0.38)
+    lsh = 0.56 + 0.48 * lich_fbm
+    lich_col[..., 0] = np.clip(0.20 * lsh, 0.07, 0.36)
+    lich_col[..., 1] = np.clip(0.255 * lsh, 0.09, 0.42)
+    lich_col[..., 2] = np.clip(0.145 * lsh, 0.05, 0.25)
     lich_col[..., 3] = 1.0
     mats["lichen"] = make_pbr_material(
         "Rock_Lichen",
         base_img=_image_from_rgba("crag_lichen_base", lich_col, "sRGB"),
-        normal_img=_height_to_normal_image("crag_lichen_norm", lich_fbm, strength=3.2),
-        base_color=(0.32, 0.35, 0.20, 1.0),
+        normal_img=_height_to_normal_image("crag_lichen_norm", lich_fbm * 0.65 + r_fine * 0.35, strength=4.2),
+        base_color=(0.20, 0.255, 0.145, 1.0),
         metallic=0.0,
-        roughness=0.95,
-        normal_strength=0.70,
-        specular=0.20,
+        roughness=0.96,
+        normal_strength=0.82,
+        specular=0.14,
     )
 
     return mats
@@ -783,33 +818,57 @@ def add_uv_ellipsoid(bm, center, radii, rot_euler=None, segments=20, rings=14, n
 # Crag Builder (layered jagged weathered summit ledge with carved talon fissures)
 # ---------------------------------------------------------------------------
 
-def build_crag(mats, subsurf_level=1):
+def _cleave_rock_bmesh(bm, center, planes):
+    """Slice a rock bmesh along tilted cleavage planes to create crisp geological facets."""
+    for normal_dir, offset in planes:
+        nrm = Vector(normal_dir).normalized()
+        plane_co = center + nrm * offset
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        res = bmesh.ops.bisect_plane(
+            bm,
+            geom=geom,
+            plane_co=plane_co,
+            plane_no=nrm,
+            clear_outer=True,
+            clear_inner=False,
+        )
+        cut_edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if cut_edges:
+            bmesh.ops.contextual_create(bm, geom=cut_edges)
+
+
+def build_crag(mats, subsurf_level=0):
     """
-    Construct a weathered alpine crag peaking around Z = 1.60 m with a bold
-    forward-jutting promontory ledge along -Y where the eagle clasps with both feet.
+    Construct a sharp, steep, cleaved alpine crag peaking around Z = 1.60 m with
+    stepped geological strata, razor-edged ridges, deep fissures, and a sheer
+    forward-jutting promontory ledge along -Y where the eagle's talons bite in.
     Returns (list_of_mesh_objects, foot_ledge_anchors).
     """
     objs = []
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.verify()
 
-    n_layers = 15
-    n_segs = 38
+    n_layers = 22
+    n_segs = 44
     base_z = 0.0
     top_z = 1.60
+
+    # Dominant angular facet directions for bold planar rock cleavage (not a round cylinder)
+    facet_angles = [i * (2.0 * math.pi / 9.0) + 0.18 * math.sin(i * 2.3) for i in range(9)]
 
     rings = []
     for li in range(n_layers):
         t = li / float(n_layers - 1)  # 0 at bottom, 1 at top lip
-        # Taper from wide dramatic cliff shoulder to tight jagged pinnacle
-        base_r = 1.65 * (1.0 - t) ** 0.72 + 0.44
-        if t > 0.75:
-            # Slight rocky overhang flare right under the summit ledge
-            flare = math.sin((t - 0.75) / 0.25 * math.pi) * 0.14
+        # Wide monolithic cliff base skirt cleanly enveloping the procedural cliff pillar, tapering sharply to summit
+        base_r = 2.48 * (1.0 - t) ** 1.42 + 0.35
+        if t > 0.72:
+            # Crisp overhanging shelf jutting out just beneath the summit ledge
+            flare = math.sin((t - 0.72) / 0.28 * math.pi) * 0.13
             base_r += flare
 
-        # Stratified weathered horizontal steps
-        strata_step = math.sin(t * 7.5 * math.pi) * 0.065
+        # Sharp stepped horizontal geological strata (sawtooth fracture ledges, not smooth sine)
+        strata_phase = (t * 6.5) % 1.0
+        strata_step = (0.095 if strata_phase < 0.32 else -0.055 * ((strata_phase - 0.32) / 0.68)) * (1.0 - 0.35 * t)
         z = base_z + t * top_z
 
         ring = []
@@ -817,48 +876,67 @@ def build_crag(mats, subsurf_level=1):
             ang = 2.0 * math.pi * si / n_segs
             ca = math.cos(ang)
             sa = math.sin(ang)
-            dir_xy = Vector((ca, sa, 0.0))
 
-            # Irregular angular mountain outline + bold forward (-Y) rocky nose/corner
+            # Planar rock-face faceting: pull vertices toward nearest flat cleavage plane
+            min_da = min(abs(math.atan2(math.sin(ang - fa), math.cos(ang - fa))) for fa in facet_angles)
+            facet_scale = 1.0 / max(0.84, math.cos(min_da * 0.85))
+            # Sharp vertical dihedral ridges along cleavage seams
+            ridge_spike = max(0.0, 1.0 - abs(min_da - 0.32) / 0.10) * 0.085 * (1.0 - 0.25 * t)
+
+            # Bold angular forward (-Y) cliff prow/nose + jagged rear spine
             ang_front = math.atan2(sa, ca)
             dist_to_front = abs(math.atan2(math.sin(ang_front + math.pi * 0.5), math.cos(ang_front + math.pi * 0.5)))
-            promontory = math.exp(-(dist_to_front / 0.62) ** 2) * (0.36 * t + 0.10)
-            # Rear spine rises behind eagle for dramatic composition
+            promontory = max(0.0, 1.0 - dist_to_front / 0.68) ** 1.35 * (0.20 * t + 0.06)
             dist_to_back = abs(math.atan2(math.sin(ang_front - math.pi * 0.5), math.cos(ang_front - math.pi * 0.5)))
-            back_ridge = math.exp(-(dist_to_back / 0.75) ** 2) * (0.28 * (1.0 - 0.35 * t))
+            back_ridge = max(0.0, 1.0 - dist_to_back / 0.80) ** 1.25 * (0.30 * (1.0 - 0.28 * t))
 
-            # Multi-scale rock angularity via fractal & voronoi fissures
-            sample_p = Vector((ca * 1.45, sa * 1.45, t * 2.6)) + Vector((3.1, -2.4, 1.8))
-            fn = noise.fractal(sample_p, 0.62, 2.05, 4)
-            dists, _ = noise.voronoi(sample_p * 1.35)
+            # Multi-scale ridged fracture noise & deep Voronoi vertical/oblique fissures
+            sample_p = Vector((ca * 1.65, sa * 1.65, t * 3.1)) + Vector((3.1, -2.4, 1.8))
+            fn = noise.fractal(sample_p, 0.70, 2.15, 4)
+            ridged = (1.0 - abs(fn)) * 2.0 - 1.0
+            dists, _ = noise.voronoi(sample_p * 1.55)
             fissure_gap = dists[1] - dists[0]
-            fissure_carve = -0.11 * max(0.0, 1.0 - fissure_gap / 0.16)
+            fissure_carve = -0.175 * max(0.0, 1.0 - fissure_gap / 0.18) ** 1.2
 
-            r = base_r + promontory + back_ridge + strata_step + fn * (0.24 - 0.08 * t) + fissure_carve
-            r = max(0.28, r)
+            r = (base_r + promontory + back_ridge) * (0.92 + 0.08 * facet_scale)
+            r += strata_step + ridge_spike + ridged * (0.14 - 0.04 * t) + fn * (0.16 - 0.05 * t) + fissure_carve
+            # Ensure bottom skirt never pinches inside the procedural cliff pillar (no poke-through holes)
+            min_skirt_r = 2.28 * (1.0 - t / 0.32) if t < 0.32 else 0.24
+            r = max(min_skirt_r, r)
 
-            # Offset summit slightly back (+Y) so forward promontory forms a cliff lip over -Y abyss
+            # Undercut sheer cliff face directly under the front (-Y) perch lip
+            if sa < -0.58 and 0.62 < t < 0.94:
+                undercut = math.sin((t - 0.62) / 0.32 * math.pi) * 0.12 * ((-sa - 0.58) / 0.42)
+                r -= undercut
+
+            # Offset summit slightly back (+Y) so forward promontory forms a sharp cliff lip over -Y abyss
             x = ca * r
             y = sa * r + 0.18 * t
 
-            # Gentle stepped height variation along rim; flatten slightly right under eagle perch
-            z_off = noise.noise(sample_p * 1.1) * 0.085 * (0.4 + 0.6 * t)
-            if li == n_layers - 1:
-                if sa < -0.55 and abs(ca) < 0.62:
-                    # Crisp cliff lip platform where talons clasp
-                    z_off = 0.015 * math.sin(x * 7.0)
-                elif sa > 0.35:
-                    # Craggy elevated shoulder behind the eagle
-                    z_off += 0.14 * (sa - 0.35)
+            # Keep summit front (-Y) rock behind the sculpted perch corner lip (y >= -0.455) so talons never clip
+            if li >= n_layers - 4 and sa < -0.55 and abs(x) < 0.30:
+                y = max(y, -0.445)
 
-            # Carve 2 narrow talon-grip crevices near each foot on the front rim (-Y)
-            if li >= n_layers - 3 and sa < -0.60:
+            # Crisp stepped height breaks along rim; flat cleaved perch right under eagle
+            z_off = (noise.noise(sample_p * 1.35) * 0.095 + fissure_carve * 0.35) * (0.35 + 0.65 * t)
+            if li >= n_layers - 2:
+                if sa < -0.55 and abs(ca) < 0.62:
+                    # Crisp angular cliff lip where talons clasp
+                    z_off = 0.012 * math.sin(x * 9.0) if li == n_layers - 1 else -0.025
+                elif sa > 0.30:
+                    # Sharp jagged rear crag tooth rising behind eagle
+                    tooth = max(0.0, (sa - 0.30) / 0.70)
+                    z_off += 0.24 * tooth + 0.06 * abs(math.sin(x * 5.2))
+
+            # Carve sharp V-notched talon crevices on the front rim (-Y)
+            if li >= n_layers - 3 and sa < -0.58:
                 for fx_center in (-0.095, 0.095):
-                    for dx in (-0.028, 0.028):
+                    for dx in (-0.036, 0.0, 0.036):
                         gdist = abs(x - (fx_center + dx))
-                        if gdist < 0.022:
-                            z_off -= 0.042 * (1.0 - gdist / 0.022)
-                            y += 0.032 * (1.0 - gdist / 0.022)
+                        if gdist < 0.018:
+                            notch = 1.0 - gdist / 0.018
+                            z_off -= 0.038 * notch
+                            y += 0.026 * notch
 
             v = bm.verts.new(Vector((x, y, z + z_off)))
             ring.append(v)
@@ -866,31 +944,32 @@ def build_crag(mats, subsurf_level=1):
 
     # Connect cliff side walls
     for li in range(n_layers - 1):
-        v0 = li / float(n_layers - 1) * 2.0
-        v1 = (li + 1) / float(n_layers - 1) * 2.0
+        v0 = li / float(n_layers - 1) * 2.2
+        v1 = (li + 1) / float(n_layers - 1) * 2.2
         for si in range(n_segs):
             sn = (si + 1) % n_segs
-            u0 = si / float(n_segs) * 2.0
-            u1 = (si + 1) / float(n_segs) * 2.0
+            u0 = si / float(n_segs) * 2.2
+            u1 = (si + 1) / float(n_segs) * 2.2
             f = bm.faces.new((rings[li][si], rings[li][sn], rings[li + 1][sn], rings[li + 1][si]))
             f.material_index = 0
             for lp, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 lp[uv_layer].uv = uv
 
-    # Close crag top with concentric intermediate ring so top ledge has rich sculpted variation
+    # Close crag top with fractured stepped rock slabs (no smooth dome)
     top_ring = rings[-1]
-    center_xy = Vector((0.0, 0.16, 0.0))
+    center_xy = Vector((0.0, 0.18, 0.0))
     mid_ring = []
     for si in range(n_segs):
         tv = top_ring[si].co
-        mp = tv.lerp(Vector((center_xy.x, center_xy.y, top_z + 0.06)), 0.48)
-        mp.z += noise.fractal(mp * 2.2, 0.6, 2.0, 3) * 0.055
-        if mp.y < -0.15 and abs(mp.x) < 0.28:
-            # Keep eagle perch pad flat & sturdy right at z ~ 1.60
-            mp.z = 1.605 + 0.01 * math.sin(mp.x * 8.0)
+        mp = tv.lerp(Vector((center_xy.x, center_xy.y, top_z + 0.12)), 0.46)
+        fn_top = noise.fractal(mp * 2.6 + Vector((2.1, -1.4, 0.7)), 0.68, 2.1, 3)
+        mp.z += fn_top * 0.075
+        if mp.y < -0.14 and abs(mp.x) < 0.28:
+            # Keep eagle perch pad solid and level right at z ~ 1.60
+            mp.z = 1.602 + 0.008 * math.sin(mp.x * 11.0)
         mid_ring.append(bm.verts.new(mp))
 
-    apex_v = bm.verts.new(Vector((0.0, 0.20, top_z + 0.08)))
+    apex_v = bm.verts.new(Vector((0.03, 0.24, top_z + 0.18)))
     for si in range(n_segs):
         sn = (si + 1) % n_segs
         f1 = bm.faces.new((top_ring[si], top_ring[sn], mid_ring[sn], mid_ring[si]))
@@ -899,7 +978,7 @@ def build_crag(mats, subsurf_level=1):
             f.material_index = 0
             for lp in f.loops:
                 co = lp.vert.co
-                lp[uv_layer].uv = (co.x * 0.7 + 0.5, co.y * 0.7 + 0.5)
+                lp[uv_layer].uv = (co.x * 0.85 + 0.5, co.y * 0.85 + 0.5)
 
     # Close bottom cleanly so mesh is watertight
     bot_c = bm.verts.new(Vector((0.0, 0.0, 0.0)))
@@ -909,23 +988,34 @@ def build_crag(mats, subsurf_level=1):
         for lp in f.loops:
             lp[uv_layer].uv = (0.5, 0.5)
 
-    # Keep rock material blended cleanly (avoid jarring blocky lichen quads on summit cap)
+    # Assign subtle alpine moss ONLY to a few upward-facing rock ledge crevices away from bare claw edge
     bm.normal_update()
     for f in bm.faces:
-        f.material_index = 0
+        fc = f.calc_center_median()
+        if (
+            f.normal.z > 0.64
+            and fc.z > 0.85
+            and not (fc.y < -0.18 and abs(fc.x) < 0.26)
+        ):
+            m_noise = noise.fractal(fc * 3.4 + Vector((5.2, -3.1, 1.9)), 0.6, 2.0, 3)
+            if m_noise > 0.28:
+                f.material_index = 1
+            else:
+                f.material_index = 0
+        else:
+            f.material_index = 0
 
-    crag_obj = make_mesh_object("Crag_Summit", bm, material=mats["rock"], smooth=True)
+    # Flat-shaded sharp rock facets (no Subsurf rounding!)
+    crag_obj = make_mesh_object("Crag_Summit", bm, material=mats["rock"], smooth=False)
     crag_obj.data.materials.append(mats["lichen"])
-    if subsurf_level > 0:
-        add_subsurf(crag_obj, levels=subsurf_level)
     objs.append(crag_obj)
 
-    # Scatter 4 angular weathered talus boulders wedged on crag flanks
+    # Scatter 4 sharp cleaved granite talus slabs wedged tightly into upper crag shoulders
     boulder_specs = [
-        (Vector((0.46, 0.22, 1.42)), (0.20, 0.16, 0.14), (0.2, 0.4, 0.8), 11),
-        (Vector((-0.52, 0.30, 1.32)), (0.24, 0.18, 0.17), (-0.3, 0.2, 1.4), 23),
-        (Vector((0.68, -0.28, 0.96)), (0.26, 0.21, 0.20), (0.5, -0.2, 0.4), 37),
-        (Vector((-0.78, -0.22, 0.82)), (0.30, 0.22, 0.24), (0.1, 0.6, -0.5), 51),
+        (Vector((0.44, 0.18, 1.38)), (0.21, 0.16, 0.15), (0.25, 0.42, 0.85), 11),
+        (Vector((-0.48, 0.24, 1.32)), (0.25, 0.18, 0.19), (-0.32, 0.22, 1.42), 23),
+        (Vector((0.56, -0.06, 1.18)), (0.22, 0.18, 0.20), (0.42, -0.24, 0.42), 37),
+        (Vector((0.26, 0.40, 1.56)), (0.19, 0.15, 0.18), (-0.18, 0.35, 0.62), 67),
     ]
     for idx, (pos, rad, rot, bseed) in enumerate(boulder_specs):
         bbm = bmesh.new()
@@ -933,41 +1023,52 @@ def build_crag(mats, subsurf_level=1):
         bmesh.ops.create_icosphere(bbm, subdivisions=2, radius=1.0)
         rot_m = Euler(rot, "XYZ").to_matrix()
         for v in bbm.verts:
-            nv = noise.fractal(v.co * 1.9 + Vector((bseed, bseed * 0.4, 1.2)), 0.62, 2.0, 3)
-            scaled = Vector((v.co.x * rad[0], v.co.y * rad[1], v.co.z * rad[2])) * (0.85 + 0.36 * nv)
+            nv = noise.fractal(v.co * 2.1 + Vector((bseed, bseed * 0.4, 1.2)), 0.68, 2.1, 3)
+            scaled = Vector((v.co.x * rad[0], v.co.y * rad[1], v.co.z * rad[2])) * (0.82 + 0.38 * nv)
             v.co = pos + (rot_m @ scaled)
+        # Cleave 3 crisp fracture planes onto each boulder for authentic angular granite silhouette
+        _cleave_rock_bmesh(bbm, pos, [
+            ((0.7, -0.5, 0.6), min(rad) * 0.72),
+            ((-0.8, -0.3, 0.4), min(rad) * 0.78),
+            ((0.1, 0.8, 0.55), min(rad) * 0.74),
+        ])
+        bbm.normal_update()
         for f in bbm.faces:
+            f.material_index = 1 if (f.normal.z > 0.76 and idx in (0, 1, 3)) else 0
             for lp in f.loops:
-                lp[uv_l].uv = (lp.vert.co.x * 1.5, lp.vert.co.y * 1.5 + lp.vert.co.z)
-        bobj = make_mesh_object(f"Crag_Boulder_{idx+1}", bbm, material=mats["rock"], smooth=True)
+                lp[uv_l].uv = (lp.vert.co.x * 1.6, lp.vert.co.y * 1.6 + lp.vert.co.z)
+        bobj = make_mesh_object(f"Crag_Boulder_{idx+1}", bbm, material=mats["rock"], smooth=False)
+        bobj.data.materials.append(mats["lichen"])
         objs.append(bobj)
 
-    # Organic jagged rocky lip shelf seamlessly hugging the promontory cliff wall (-Y edge)
-    p_lip = Vector((0.0, -0.34, 1.545))
+    # Sharp cleaved rocky promontory ledge directly under the eagle's talons (-Y lip at y = -0.470)
+    p_lip = Vector((0.0, -0.33, 1.525))
     bm_lip = bmesh.new()
     uv_l = bm_lip.loops.layers.uv.verify()
     bmesh.ops.create_icosphere(bm_lip, subdivisions=2, radius=1.0)
     for v in bm_lip.verts:
-        p = Vector((v.co.x * 0.34, v.co.y * 0.24, v.co.z * 0.17))
-        # Flatten upper perch plane gently right where talons stand
-        if p.z > 0.048:
-            p.z = 0.048 + (p.z - 0.048) * 0.18
-        # Sheer overhanging drop along front -Y face so claws hook boldly into air/crevice
-        if p.y < -0.06:
-            p.y *= 0.88
-            p.z -= 0.015 * max(0.0, -p.y / 0.18)
-        nv = noise.fractal(v.co * 2.1 + Vector((8.1, -3.2, 2.5)), 0.62, 2.0, 3)
-        p += Vector((nv * 0.048, nv * 0.040, nv * 0.022))
+        p = Vector((v.co.x * 0.33, v.co.y * 0.22, v.co.z * 0.165))
+        nv = noise.fractal(v.co * 2.5 + Vector((8.1, -3.2, 2.5)), 0.68, 2.1, 3)
+        p += Vector((nv * 0.036, nv * 0.026, nv * 0.018))
         v.co = p_lip + p
+    # Cleave crisp upper perch plane (z = 1.600) and sheer slightly undercut front cliff edge (y = -0.470 at top)
+    _cleave_rock_bmesh(bm_lip, p_lip, [
+        ((0.0, 0.0, 1.0), 0.075),           # crisp top perch shelf at z = 1.600
+        ((0.0, -0.96, -0.28), 0.114),       # front cliff lip at y = -0.470 (z=1.600), undercut to y = -0.435 (z=1.48)
+        ((0.86, -0.46, 0.22), 0.255),       # angular right cleavage bevel
+        ((-0.86, -0.46, 0.22), 0.255),      # angular left cleavage bevel
+    ])
+    bm_lip.normal_update()
     for f in bm_lip.faces:
+        f.material_index = 0
         for lp in f.loops:
-            lp[uv_l].uv = (lp.vert.co.x * 1.4 + 0.5, lp.vert.co.y * 1.4 + lp.vert.co.z)
-    lip_obj = make_mesh_object("Crag_Perch_Corner", bm_lip, material=mats["rock"], smooth=True)
+            lp[uv_l].uv = (lp.vert.co.x * 1.6 + 0.5, lp.vert.co.y * 1.6 + lp.vert.co.z)
+    lip_obj = make_mesh_object("Crag_Perch_Corner", bm_lip, material=mats["rock"], smooth=False)
     objs.append(lip_obj)
 
     perch_info = {
-        "left_foot": Vector((-0.095, -0.36, 1.608)),
-        "right_foot": Vector((0.095, -0.36, 1.608)),
+        "left_foot": Vector((-0.092, -0.398, 1.602)),
+        "right_foot": Vector((0.092, -0.398, 1.602)),
     }
     return objs, perch_info
 
@@ -998,86 +1099,95 @@ def _feather_matrix(origin, direction, dorsal_normal, roll=0.0):
     return m
 
 
-def _build_eagle_foot(bm_skin, bm_talon, foot_anchor, side=1.0, perch_y_edge=-0.52):
+def _build_eagle_foot(bm_skin, bm_talon, foot_anchor, side=1.0, perch_y_edge=-0.470):
     """
-    Build yellow scaly tarsus + 4 crooked toes (3 front clasping over cliff edge, 1 rear hallux)
-    with knuckle bulges and sharp curved dark horn talon claws gripping rock fissures.
+    Build weathered scaly tarsus + 4 slender, articulated crooked toes (3 front arching
+    cleanly OVER the sharp y=-0.470 cliff lip and curling down the outside face, 1 rear hallux)
+    with distinct rounded knuckle joints and hooked dark-horn talons biting into the rock face.
     side = -1 for left foot (-X), +1 for right foot (+X).
     """
     uv_skin = bm_skin.loops.layers.uv.verify()
     uv_talon = bm_talon.loops.layers.uv.verify()
 
-    ankle = foot_anchor + Vector((0.0, 0.02, 0.14))
-    pad = foot_anchor + Vector((0.0, 0.0, 0.024))
+    ankle = foot_anchor + Vector((0.0, 0.024, 0.148))
+    pad = foot_anchor + Vector((0.0, 0.0, 0.015))
 
-    # Scaly tarsus curving slightly down & forward into foot pad
+    # Slender sinewy tarsus with subtle ankle/metatarsal contour
     tarsus_pts = [
         ankle + Vector((0.0, 0.02, 0.03)),
-        ankle.lerp(pad, 0.45) + Vector((side * 0.004, 0.008, 0.0)),
-        pad + Vector((0.0, 0.0, 0.012)),
+        ankle.lerp(pad, 0.35) + Vector((side * 0.003, 0.010, 0.0)),
+        ankle.lerp(pad, 0.72) + Vector((side * 0.002, 0.004, 0.0)),
+        pad + Vector((0.0, 0.0, 0.008)),
     ]
-    tarsus_rad = [0.028, 0.022, 0.025]
+    tarsus_rad = [0.023, 0.0175, 0.0165, 0.019]
     tube_along_path(bm_skin, tarsus_pts, tarsus_rad, segs=10, uv_layer=uv_skin)
 
-    # 3 forward toes fanning slightly and bending sharply down over the rock corner lip
+    # 3 slender forward toes arching cleanly OVER the y=-0.470 crag lip (no rock clipping!)
+    # foot_anchor.y = -0.398 -> lip is 0.072m ahead; toes clear y=-0.482..-0.506 then curl down & inward
     front_specs = [
-        # (x_splay, forward_len, drop_depth, base_r, claw_len)
-        (-side * 0.052, 0.145, 0.095, 0.0135, 0.056),  # inner
-        (0.0,           0.172, 0.112, 0.0155, 0.064),  # middle (longest)
-        (side * 0.058,  0.148, 0.098, 0.0138, 0.056),  # outer
+        # (x_splay, over_len, drop_depth, base_r, claw_len)
+        (-side * 0.046, 0.092, 0.082, 0.0086, 0.052),  # inner
+        (0.0,           0.112, 0.096, 0.0098, 0.060),  # middle (longest)
+        (side * 0.050,  0.095, 0.084, 0.0088, 0.052),  # outer
     ]
     for dx, fwd, drop, r0, claw_len in front_specs:
-        # 6-point crooked arc wrapping from pad across ledge and curling downward
+        # 8-point crooked articulated arc: arches up slightly over top shelf, clears the -0.470 lip,
+        # then bends sharply downward down the outer cliff face and curls back toward the rock
         pts = [
-            pad + Vector((dx * 0.18, -0.005, 0.008)),
-            pad + Vector((dx * 0.45, -fwd * 0.34, 0.012)),
-            pad + Vector((dx * 0.72, -fwd * 0.68, -0.004)),  # knuckle over edge
-            pad + Vector((dx * 0.90, -fwd * 0.90, -drop * 0.36)),
-            pad + Vector((dx * 1.00, -fwd * 0.96, -drop * 0.72)),
-            pad + Vector((dx * 1.02, -fwd * 0.90, -drop * 0.98)),
+            pad + Vector((dx * 0.15, -0.004, 0.004)),
+            pad + Vector((dx * 0.36, -fwd * 0.34, 0.014)),   # high proximal arch above shelf
+            pad + Vector((dx * 0.56, -fwd * 0.64, 0.015)),   # 1st knuckle just before lip
+            pad + Vector((dx * 0.72, -fwd * 0.88, 0.004)),   # clears sharp cliff edge cleanly!
+            pad + Vector((dx * 0.84, -fwd * 1.02, -drop * 0.28)),  # 2nd knuckle outside rock face
+            pad + Vector((dx * 0.92, -fwd * 1.00, -drop * 0.60)),  # curling down sheer cliff wall
+            pad + Vector((dx * 0.95, -fwd * 0.88, -drop * 0.86)),  # 3rd knuckle tucking inward
+            pad + Vector((dx * 0.94, -fwd * 0.72, -drop * 1.02)),  # distal toe tip pressing rock
         ]
-        # Periodic knuckle/scale bulges along the toe
+        # Pronounced rounded phalangeal knuckle bulges alternating with slender shafts
         rads = [
-            r0 * 1.08,
-            r0 * 0.92,
-            r0 * 1.10,
-            r0 * 0.84,
-            r0 * 0.96,
-            r0 * 0.68,
+            r0 * 1.04,
+            r0 * 0.80,
+            r0 * 1.22,  # 1st knuckle
+            r0 * 0.76,
+            r0 * 1.18,  # 2nd knuckle
+            r0 * 0.74,
+            r0 * 1.06,  # 3rd knuckle
+            r0 * 0.64,
         ]
-        tube_along_path(bm_skin, pts, rads, segs=8, uv_layer=uv_skin)
+        tube_along_path(bm_skin, pts, rads, segs=10, uv_layer=uv_skin)
 
-    # Curved sharp dark-horn talon claw continuing boldly down & inward over rock edge
+        # Curved needle-sharp dark-horn talon continuing cleanly inward (+Y) to bite into the rock face
         p_end = pts[-1]
         t_dir = (pts[-1] - pts[-2]).normalized()
         c_pts = [
             p_end,
-            p_end + t_dir * (claw_len * 0.45) + Vector((0.0, -0.008, -claw_len * 0.08)),
-            p_end + t_dir * (claw_len * 0.80) + Vector((0.0, 0.010, -claw_len * 0.36)),
-            p_end + Vector((0.0, 0.024, -claw_len * 1.02)),
+            p_end + t_dir * (claw_len * 0.34) + Vector((0.0, 0.008, -claw_len * 0.10)),
+            p_end + t_dir * (claw_len * 0.60) + Vector((0.0, 0.024, -claw_len * 0.28)),
+            p_end + Vector((0.0, 0.042, -claw_len * 0.62)),
         ]
-        c_rads = [r0 * 0.85, r0 * 0.60, r0 * 0.34, 0.0022]
-        tube_along_path(bm_talon, c_pts, c_rads, segs=7, cap_start=False, cap_end=True, uv_layer=uv_talon)
+        c_rads = [r0 * 0.74, r0 * 0.52, r0 * 0.28, 0.0016]
+        tube_along_path(bm_talon, c_pts, c_rads, segs=8, cap_start=False, cap_end=True, uv_layer=uv_talon)
 
-    # 1 strong rear hallux clamping backward against the rock top
+    # 1 strong articulated rear hallux clamping backward & gripping down into the rock top
     h_pts = [
-        pad + Vector((0.0, 0.015, 0.010)),
-        pad + Vector((-side * 0.008, 0.058, 0.012)),
-        pad + Vector((-side * 0.014, 0.098, -0.008)),
-        pad + Vector((-side * 0.016, 0.122, -0.036)),
+        pad + Vector((0.0, 0.012, 0.006)),
+        pad + Vector((-side * 0.006, 0.042, 0.014)),
+        pad + Vector((-side * 0.010, 0.072, 0.012)),
+        pad + Vector((-side * 0.013, 0.098, -0.002)),
+        pad + Vector((-side * 0.015, 0.112, -0.018)),
     ]
-    h_rads = [0.016, 0.014, 0.015, 0.010]
-    tube_along_path(bm_skin, h_pts, h_rads, segs=8, uv_layer=uv_skin)
+    h_rads = [0.0115, 0.0086, 0.0118, 0.0080, 0.0068]
+    tube_along_path(bm_skin, h_pts, h_rads, segs=10, uv_layer=uv_skin)
 
     hp = h_pts[-1]
     hc_pts = [
         hp,
-        hp + Vector((0.0, 0.018, -0.028)),
-        hp + Vector((0.0, 0.012, -0.056)),
-        hp + Vector((0.0, -0.004, -0.072)),
+        hp + Vector((0.0, 0.012, -0.018)),
+        hp + Vector((0.0, 0.004, -0.040)),
+        hp + Vector((0.0, -0.012, -0.050)),
     ]
-    hc_rads = [0.011, 0.008, 0.0045, 0.0018]
-    tube_along_path(bm_talon, hc_pts, hc_rads, segs=7, cap_start=False, cap_end=True, uv_layer=uv_talon)
+    hc_rads = [0.0078, 0.0056, 0.0032, 0.0015]
+    tube_along_path(bm_talon, hc_pts, hc_rads, segs=8, cap_start=False, cap_end=True, uv_layer=uv_talon)
 
 
 def _build_wing_feathers(bm_wing, bm_bone, shoulder, side=1.0):
@@ -1223,23 +1333,23 @@ def build_eagle(mats, perch_info):
 
     # --- 1. Body, Neck, Feathered Thighs & Wing Bones ---
     bm_body = bmesh.new()
-    # Main torso ellipsoid tilted forward ~35 deg
+    # Main torso ellipsoid tilted forward (-34 deg around X: -Y head tilts UP, +Y tail tilts DOWN)
     add_uv_ellipsoid(
-        bm_body, torso_center, (0.165, 0.285, 0.175),
-        rot_euler=(math.radians(36.0), 0.0, 0.0),
-        segments=24, rings=16, noise_amp=0.007, noise_freq=5.2,
+        bm_body, torso_center, (0.158, 0.275, 0.148),
+        rot_euler=(math.radians(-34.0), 0.0, 0.0),
+        segments=24, rings=16, noise_amp=0.006, noise_freq=5.2,
     )
     # Fuller breast keel
     add_uv_ellipsoid(
-        bm_body, torso_center + Vector((0.0, -0.09, 0.04)), (0.145, 0.185, 0.155),
-        rot_euler=(math.radians(30.0), 0.0, 0.0),
-        segments=18, rings=12, noise_amp=0.006, noise_freq=6.0,
+        bm_body, torso_center + Vector((0.0, -0.09, 0.03)), (0.142, 0.175, 0.142),
+        rot_euler=(math.radians(-28.0), 0.0, 0.0),
+        segments=18, rings=12, noise_amp=0.005, noise_freq=6.0,
     )
-    # Feathered rump tapering into tail root
+    # Streamlined rump tapering cleanly into tail root (no bulbous separate lobe)
     add_uv_ellipsoid(
-        bm_body, torso_center + Vector((0.0, 0.20, -0.10)), (0.115, 0.18, 0.095),
-        rot_euler=(math.radians(26.0), 0.0, 0.0),
-        segments=16, rings=10, noise_amp=0.005, noise_freq=5.5,
+        bm_body, torso_center + Vector((0.0, 0.19, -0.11)), (0.105, 0.155, 0.082),
+        rot_euler=(math.radians(-32.0), 0.0, 0.0),
+        segments=16, rings=10, noise_amp=0.004, noise_freq=5.5,
     )
     # Muscular neck tube
     neck_pts = [
@@ -1278,48 +1388,89 @@ def build_eagle(mats, perch_info):
             segments=12, rings=8,
         )
 
-    # Layered golden nape hackle feathers overlapping neck back and shoulders
-    for row in range(3):
-        count = 8 + row * 2
+    # Sleek, thin, tightly shingled golden nape hackles flowing seamlessly into the dorsal mantle
+    nape_rows = [
+        # (z_off, y_off, rx, ry, count, length, width, arc_deg)
+        (0.116, -0.044, 0.060, 0.062, 11, 0.085, 0.026, 84.0),
+        (0.080, -0.024, 0.070, 0.072, 13, 0.098, 0.028, 90.0),
+        (0.044, -0.002, 0.082, 0.082, 14, 0.110, 0.030, 96.0),
+        (0.008,  0.024, 0.094, 0.092, 15, 0.120, 0.032, 100.0),
+        (-0.028, 0.054, 0.106, 0.102, 15, 0.128, 0.034, 96.0),
+    ]
+    for r_idx, (z_off, y_off, rx, ry, count, flen, fwid, arc_deg) in enumerate(nape_rows):
         for i in range(count):
             t = (i / float(count - 1)) * 2.0 - 1.0
-            ang = t * math.radians(92.0)
+            stagger = (0.5 / count) if (r_idx % 2 == 1) else 0.0
+            ang = max(-1.0, min(1.0, t + stagger)) * math.radians(arc_deg)
             origin = neck_base + Vector((
-                math.sin(ang) * (0.072 + 0.016 * row),
-                math.cos(ang) * (0.068 + 0.015 * row) - 0.018,
-                0.105 - 0.052 * row,
+                math.sin(ang) * rx,
+                y_off + math.cos(ang) * ry,
+                z_off - 0.008 * abs(t),
             ))
-            dir_v = Vector((
-                math.sin(ang) * 0.42,
-                0.70 + 0.14 * math.cos(ang),
-                -0.66,
-            )).normalized()
-            nrm = Vector((math.sin(ang), math.cos(ang), 0.28)).normalized()
-            m = _feather_matrix(origin, dir_v, nrm)
+            # Lie flush along the curved neck-to-back streamline
+            prog = r_idx / 4.0
+            stream_y = 0.80 + 0.08 * math.cos(ang) + 0.06 * prog
+            stream_z = -0.60 + 0.10 * prog
+            stream_x = math.sin(ang) * (0.20 + 0.08 * prog)
+            dir_v = Vector((stream_x, stream_y, stream_z)).normalized()
+            nrm = Vector((math.sin(ang) * 0.88, math.cos(ang) * 0.65, 0.52 + 0.18 * prog)).normalized()
+            roll_jitter = -math.sin(ang) * math.radians(5.0)
+            m = _feather_matrix(origin, dir_v, nrm, roll=roll_jitter)
             add_feather_blade(
                 bm_head, m,
-                length=0.125 + 0.022 * row, width=0.046, camber=0.012, thickness=0.0048,
-                segs_len=4, segs_w=2, asym=0.0, tip_droop=0.008, mat_index=0,
+                length=flen, width=fwid, camber=0.0042, thickness=0.0018,
+                segs_len=4, segs_w=2, asym=0.0, tip_droop=0.003, mat_index=0,
             )
 
-    # Breast plumage overlapping tuft blades (subtle dimensional silhouette)
-    for row in range(2):
-        count = 6
+    # Flush dorsal mantle, back & rump feather shingles seated right ON the -34 deg torso surface
+    # Local spine points rotated by -34 deg around X: y' = 0.829*y + 0.559*z, z' = -0.559*y + 0.829*z
+    dorsal_rows = [
+        # (y_off, z_off, half_w, count, flen, fwid, pitch_deg)
+        (-0.02,  0.192, 0.115, 9,  0.145, 0.048, -32.0),
+        ( 0.04,  0.150, 0.126, 10, 0.155, 0.050, -34.0),
+        ( 0.10,  0.105, 0.124, 9,  0.160, 0.050, -34.0),
+        ( 0.16,  0.056, 0.110, 8,  0.160, 0.048, -34.0),
+        ( 0.22,  0.005, 0.094, 7,  0.155, 0.046, -32.0),
+        ( 0.27, -0.045, 0.076, 6,  0.145, 0.044, -30.0),
+    ]
+    for r_idx, (dy, dz, hw, count, flen, fwid, p_deg) in enumerate(dorsal_rows):
         for i in range(count):
             t = (i / float(count - 1)) * 2.0 - 1.0
-            ang = t * math.radians(52.0)
+            arch_z = -0.042 * (t * t)
+            origin = torso_center + Vector((t * hw, dy + 0.016 * abs(t), dz + arch_z))
+            pitch = math.radians(p_deg)
+            yaw = t * math.radians(10.0)
+            dir_v = Vector((
+                math.sin(yaw) * math.cos(pitch),
+                math.cos(yaw) * math.cos(pitch),
+                math.sin(pitch),
+            )).normalized()
+            nrm = Vector((t * 0.42, 0.48, 0.80)).normalized()
+            m = _feather_matrix(origin, dir_v, nrm, roll=-t * math.radians(12.0))
+            add_feather_blade(
+                bm_body, m,
+                length=flen, width=fwid, camber=0.005, thickness=0.0020,
+                segs_len=4, segs_w=2, asym=0.0, tip_droop=0.004, mat_index=0,
+            )
+
+    # Sleek, flush breast feather layers breaking up chest silhouette
+    for row in range(3):
+        count = 7 + row
+        for i in range(count):
+            t = (i / float(count - 1)) * 2.0 - 1.0
+            ang = t * math.radians(56.0)
             origin = torso_center + Vector((
-                math.sin(ang) * (0.11 + 0.015 * row),
-                -0.19 - 0.035 * (1 - row) + 0.035 * abs(t),
-                0.13 - 0.11 * row,
+                math.sin(ang) * (0.112 + 0.012 * row),
+                -0.195 - 0.020 * (2 - row) + 0.042 * abs(t),
+                0.145 - 0.078 * row,
             ))
-            dir_v = Vector((math.sin(ang) * 0.22, -0.32, -0.92)).normalized()
-            nrm = Vector((math.sin(ang) * 0.6, -0.82, 0.22)).normalized()
+            dir_v = Vector((math.sin(ang) * 0.16, -0.22 + 0.10 * row, -0.94)).normalized()
+            nrm = Vector((math.sin(ang) * 0.58, -0.82, 0.24)).normalized()
             m = _feather_matrix(origin, dir_v, nrm)
             add_feather_blade(
                 bm_body, m,
-                length=0.12, width=0.044, camber=0.012, thickness=0.0048,
-                segs_len=4, segs_w=2, asym=0.0, tip_droop=0.010, mat_index=0,
+                length=0.105, width=0.036, camber=0.006, thickness=0.0024,
+                segs_len=4, segs_w=2, asym=0.0, tip_droop=0.005, mat_index=0,
             )
 
     # --- 3. Eyes (Amber Iris + Black Pupil) ---
@@ -1550,23 +1701,19 @@ def main():
     random.seed(7)
     print(f"[build_eagle] Blender {bpy.app.version_string} | Output dir: {MODELS_DIR}")
 
-    for subsurf_lvl in (1, 0):
-        clear_scene()
-        mats = build_materials()
-        crag_objs, perch_info = build_crag(mats, subsurf_level=subsurf_lvl)
-        eagle_objs = build_eagle(mats, perch_info)
-        all_objs = crag_objs + eagle_objs
+    # Sharp faceted crag uses subsurf_lvl=0 (no rounding)
+    subsurf_lvl = 0
+    clear_scene()
+    mats = build_materials()
+    crag_objs, perch_info = build_crag(mats, subsurf_level=subsurf_lvl)
+    eagle_objs = build_eagle(mats, perch_info)
+    all_objs = crag_objs + eagle_objs
 
-        total_tris = finalize_and_check_objects(all_objs, "eagle_on_crag")
-        total_polys = sum(len(o.data.polygons) for o in all_objs if o.type == "MESH")
-        print(f"[stats] subsurf={subsurf_lvl}: polys={total_polys:,}, tris={total_tris:,}")
-
-        if total_polys <= 35000 and total_tris <= 35000:
-            break
-        if subsurf_lvl == 1:
-            print("[warn] Exceeded 35k budget with subsurf=1, retrying with subsurf=0...")
-        else:
-            raise RuntimeError(f"Unable to fit under 35k budget: polys={total_polys}, tris={total_tris}")
+    total_tris = finalize_and_check_objects(all_objs, "eagle_on_crag")
+    total_polys = sum(len(o.data.polygons) for o in all_objs if o.type == "MESH")
+    print(f"[stats] subsurf={subsurf_lvl}: polys={total_polys:,}, tris={total_tris:,}")
+    if total_polys > 35000 or total_tris > 35000:
+        raise RuntimeError(f"Unable to fit under 35k budget: polys={total_polys}, tris={total_tris}")
 
     out_path = os.path.join(MODELS_DIR, "eagle_on_crag.glb")
     export_glb(all_objs, out_path)
