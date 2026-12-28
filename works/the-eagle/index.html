@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>The Eagle · Alfred, Lord Tennyson · 鹰 3D 数字展厅</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2310203a'/%3E%3Cpath d='M7 20 C11 12 16 9 23 11 L27 13 L21 15 C18 19 13 21 7 20 Z' fill='%23f2c478'/%3E%3Ccircle cx='21' cy='13' r='1.1' fill='%2310203a'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --drawer-w: 374px;
+    --glass: rgba(12, 20, 34, 0.64);
+    --glass-hi: rgba(20, 32, 52, 0.88);
+    --line: rgba(218, 190, 132, 0.30);
+    --line-on: rgba(246, 194, 96, 0.92);
+    --text: #f6f1e7;
+    --muted: rgba(226, 224, 218, 0.86);
+    --gold: #f2be68;
+    --azure: #5ea2e0;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #102038;
+    color: var(--text);
+    font-family: var(--serif);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none;
+  }
+  #c {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    display: block; touch-action: none; outline: none;
+  }
+
+  .hud { transition: opacity 0.42s var(--ease), transform 0.42s var(--ease); }
+  body.pure .hud { opacity: 0; pointer-events: none; }
+  body.pure #topbar { transform: translateY(-16px); }
+  body.pure #bottom { transform: translate(-50%, 16px); }
+
+  /* 顶部极简导航栏 */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: max(13px, env(safe-area-inset-top)) 18px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(180deg, rgba(9, 17, 30, 0.78) 0%, rgba(10, 20, 34, 0.34) 62%, rgba(10, 20, 34, 0) 100%);
+    z-index: 14; pointer-events: none;
+  }
+  .top-left, .top-actions {
+    display: flex; align-items: center; gap: 10px; pointer-events: auto; min-width: 0;
+  }
+  .btn-short { display: none; }
+  #title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #title h1 {
+    font-size: 18px; font-weight: 600; letter-spacing: 0.05em; color: #fff8ea;
+    text-shadow: 0 2px 14px rgba(5, 10, 18, 0.85), 0 0 18px rgba(242, 190, 104, 0.25);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #title span {
+    font-size: 12px; color: #dae4f2; letter-spacing: 0.11em;
+    text-shadow: 0 1px 10px rgba(5, 10, 18, 0.88);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .btn {
+    appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--glass); color: var(--text);
+    font-family: var(--serif); font-size: 13px; letter-spacing: 0.06em;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: all 0.25s var(--ease); text-decoration: none; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(4, 9, 18, 0.34);
+  }
+  .btn:hover {
+    border-color: var(--line-on); color: #fffdf6;
+    background: var(--glass-hi);
+    box-shadow: 0 0 18px rgba(242, 190, 104, 0.30);
+  }
+  .btn.active, .btn.on {
+    border-color: var(--line-on); color: #fffaf0;
+    background: linear-gradient(135deg, rgba(196, 128, 42, 0.88), rgba(44, 88, 138, 0.90));
+    box-shadow: 0 0 20px rgba(242, 190, 104, 0.36);
+  }
+
+  .audio-bars {
+    display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; width: 13px; justify-content: center;
+  }
+  .audio-bars span {
+    display: block; width: 2.2px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.72;
+  }
+  #audioBtn.on .audio-bars span { animation: soundPulse 0.95s ease-in-out infinite alternate; }
+  #audioBtn.on .audio-bars span:nth-child(2) { animation-delay: 0.22s; }
+  #audioBtn.on .audio-bars span:nth-child(3) { animation-delay: 0.44s; }
+  @keyframes soundPulse { from { height: 3px; opacity: 0.6; } to { height: 11px; opacity: 1; } }
+
+  #restoreBtn {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); right: 20px; z-index: 26;
+    font-size: 12.5px; padding: 7px 14px; opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+  body.pure #restoreBtn { opacity: 0.90; pointer-events: auto; transform: translateY(0); }
+  body.pure #restoreBtn:hover { opacity: 1; }
+
+  #toast {
+    position: fixed; left: 50%; top: 68px; transform: translateX(-50%) translateY(-6px); z-index: 42;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(14, 24, 40, 0.92); border: 1px solid rgba(242, 190, 104, 0.56);
+    color: #fff7ea; font-size: 12.5px; letter-spacing: 0.08em; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 悬浮「双语研习卡片」 */
+  #study-card {
+    position: fixed; top: 66px; right: 16px; bottom: 20px; width: var(--drawer-w); max-width: calc(100vw - 28px);
+    display: flex; flex-direction: column; border-radius: 14px;
+    border: 1px solid rgba(224, 192, 128, 0.34);
+    background:
+      radial-gradient(circle at 18% 8%, rgba(242, 190, 104, 0.12), transparent 46%),
+      radial-gradient(circle at 86% 88%, rgba(74, 134, 206, 0.12), transparent 48%),
+      linear-gradient(164deg, rgba(16, 26, 44, 0.88), rgba(11, 18, 32, 0.92));
+    box-shadow: 0 18px 44px rgba(3, 7, 16, 0.62), inset 0 1px 0 rgba(248, 224, 178, 0.14);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    overflow: hidden; z-index: 22; color: #f2ece0; font-family: var(--serif); user-select: text;
+    transition: transform 0.36s var(--ease), opacity 0.28s ease;
+  }
+  #study-card.is-collapsed, body.pure #study-card {
+    opacity: 0; pointer-events: none; transform: translateX(28px);
+  }
+  .drawer-handle {
+    display: none; width: 38px; height: 4px; border-radius: 99px;
+    background: rgba(242, 206, 146, 0.38); margin: 8px auto 2px; flex-shrink: 0;
+  }
+  .study-head {
+    flex-shrink: 0; padding: 12px 14px 10px;
+    border-bottom: 1px solid rgba(224, 192, 128, 0.22);
+    background: rgba(12, 22, 38, 0.72);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .study-title { font-size: 14.8px; font-weight: 700; color: #ffe2ad; line-height: 1.35; }
+  .study-sub { margin-top: 2px; font-size: 11px; font-family: var(--sans); color: #bdcde0; line-height: 1.42; }
+  .study-close {
+    flex-shrink: 0; border: 1px solid rgba(226, 192, 130, 0.36);
+    background: rgba(24, 38, 60, 0.84); color: #f8ecd4; border-radius: 6px;
+    padding: 4px 9px; font-size: 11.5px; font-family: var(--sans); cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .study-close:hover { background: rgba(196, 128, 42, 0.34); border-color: rgba(246, 198, 108, 0.70); }
+
+  .study-body {
+    flex: 1; overflow-y: auto; padding: 11px 12px 14px;
+    display: flex; flex-direction: column; gap: 11px;
+    scrollbar-width: thin; scrollbar-color: rgba(224, 192, 128, 0.34) transparent;
+    touch-action: pan-y;
+  }
+  .stanza-block {
+    padding: 11px 13px; border-radius: 10px;
+    border: 1px solid rgba(212, 188, 138, 0.20);
+    background: rgba(20, 34, 56, 0.62);
+    transition: border-color 0.22s ease, background 0.22s ease;
+  }
+  .stanza-block:hover { border-color: rgba(242, 190, 104, 0.56); background: rgba(26, 42, 68, 0.76); }
+  .stanza-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 7px; padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(212, 188, 138, 0.24);
+  }
+  .stanza-label { font-size: 11.8px; font-weight: 700; color: #f4cb7e; letter-spacing: 0.04em; }
+  .stanza-note { font-size: 10.2px; font-family: var(--sans); color: #9db7d6; }
+  .poem-en {
+    font-size: 13.4px; line-height: 1.82; color: #fff8ee;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .poem-en .line { display: block; }
+  .poem-zh {
+    margin-top: 8px; padding-top: 7px;
+    border-top: 1px dotted rgba(212, 188, 138, 0.26);
+    font-size: 12.2px; line-height: 1.78; color: #cfd8e4; letter-spacing: 0.04em;
+  }
+  .trans-ref {
+    font-size: 10.5px; font-family: var(--sans); color: #9ab0c8; text-align: right; margin-top: 2px;
+  }
+
+  .hl-term {
+    display: inline; font: inherit; color: #ffe09a;
+    background: rgba(242, 184, 78, 0.18);
+    border: none; border-bottom: 1.8px solid rgba(246, 196, 98, 0.88);
+    border-radius: 3px; padding: 0 3px; margin: 0 0.5px; cursor: pointer;
+    transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+  .hl-term:hover, .hl-term.is-selected {
+    background: rgba(218, 146, 48, 0.40); color: #fffaf0;
+    box-shadow: 0 0 0 2px rgba(246, 196, 98, 0.28);
+  }
+
+  .term-index {
+    display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px;
+  }
+  .term-chip {
+    font-family: Georgia, serif; font-size: 11px; color: #f6d89c;
+    border: 1px solid rgba(226, 188, 120, 0.34); background: rgba(22, 36, 58, 0.72);
+    border-radius: 999px; padding: 3px 9px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .term-chip:hover, .term-chip.is-selected {
+    background: rgba(196, 130, 44, 0.45); border-color: #f6c462; color: #fffaf0;
+  }
+
+  #term-popover {
+    flex-shrink: 0; margin: 0 12px 12px; padding: 11px 13px; border-radius: 10px;
+    border: 1px solid rgba(242, 190, 104, 0.58);
+    background: rgba(10, 18, 32, 0.96);
+    box-shadow: 0 10px 26px rgba(3, 6, 14, 0.58);
+    animation: popRise 0.2s ease;
+  }
+  @keyframes popRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .pop-word { font-size: 14px; font-weight: 700; color: #ffe2a4; font-family: Georgia, "Times New Roman", serif; }
+  .pop-tag {
+    display: inline-block; margin-bottom: 5px; font-size: 10.5px; font-family: var(--sans); font-weight: 600;
+    padding: 2px 8px; border-radius: 4px; background: linear-gradient(135deg, #2d5c94, #b57a28); color: #fff9ef;
+  }
+  .pop-close {
+    border: none; background: rgba(242, 204, 138, 0.18); color: #fff2dc;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1;
+  }
+  .pop-close:hover { background: rgba(242, 204, 138, 0.36); }
+  .pop-body { font-size: 12px; line-height: 1.68; font-family: var(--sans); color: #e2e8f0; }
+
+  /* 底部诗句与镜头条 */
+  #bottom {
+    position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 14;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(760px, calc(100vw - 28px)); pointer-events: none;
+    transition: opacity 0.42s var(--ease), transform 0.42s var(--ease), left 0.36s var(--ease), width 0.36s var(--ease);
+  }
+  @media (min-width: 721px) {
+    body.study-open:not(.pure) #bottom {
+      left: calc((100vw - var(--drawer-w) - 16px) / 2);
+      width: min(680px, calc(100vw - var(--drawer-w) - 40px));
+    }
+  }
+  @media (max-width: 1120px) and (min-width: 721px) {
+    :root { --drawer-w: 320px; }
+    #title h1 { font-size: 16px; }
+    #title span { font-size: 11px; }
+    .btn { font-size: 12px; padding: 6px 11px; }
+  }
+  .bottom-row {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px;
+  }
+  #quote {
+    text-align: center; padding: 7px 16px; border-radius: 14px;
+    background: rgba(11, 20, 34, 0.68);
+    border: 1px solid rgba(224, 192, 128, 0.30);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.72);
+    max-width: 100%; width: fit-content;
+  }
+  #quote .en { display: block; font-style: italic; font-size: 12.8px; color: #fff8ee; line-height: 1.44; }
+  #quote .zh { display: block; font-size: 11.6px; color: rgba(230, 232, 238, 0.88); letter-spacing: 0.06em; margin-top: 2px; line-height: 1.42; }
+  .cam-bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    padding: 5px 6px; border-radius: 999px;
+    background: rgba(11, 20, 34, 0.68);
+    border: 1px solid rgba(224, 192, 128, 0.30);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(3, 8, 18, 0.46);
+  }
+
+  /* 开场加载遮罩 */
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(circle at 50% 42%, #203c62 0%, #10203a 55%, #070e1a 100%);
+    transition: opacity 0.72s var(--ease), visibility 0.72s var(--ease);
+  }
+  #loader b {
+    font-size: 30px; font-weight: 500; font-style: italic; letter-spacing: 0.08em;
+    color: #ffe8ba; text-shadow: 0 2px 24px rgba(242, 188, 96, 0.45);
+  }
+  #loader i {
+    font-style: normal; font-size: 13px; letter-spacing: 0.18em;
+    color: rgba(222, 232, 246, 0.88);
+  }
+  #loader .sub-status {
+    font-size: 12px; font-family: var(--sans); color: #f6ce82;
+    letter-spacing: 0.06em; margin-top: 6px; text-align: center; padding: 0 24px;
+  }
+  #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    #topbar {
+      padding: max(10px, env(safe-area-inset-top)) 10px 12px;
+      flex-wrap: wrap; row-gap: 6px; column-gap: 6px;
+    }
+    .top-left { display: contents; }
+    .top-left > a.btn { order: 1; }
+    .top-actions { order: 2; gap: 5px; margin-left: auto; }
+    #title { order: 3; flex: 0 0 100%; width: 100%; padding-left: 2px; }
+    #title h1 { font-size: 13.5px; letter-spacing: 0.02em; }
+    #title span { display: none; }
+    .btn-full { display: none; }
+    .btn-short { display: inline; }
+    .btn { font-size: 11.2px; padding: 5px 9px; letter-spacing: 0.02em; }
+    #quote { padding: 6px 11px; }
+    #quote .en { font-size: 11.2px; }
+    #quote .zh { font-size: 10.5px; }
+    .cam-bar { gap: 4px; padding: 4px 5px; }
+    #study-card {
+      top: auto; left: 0; right: 0; bottom: 0;
+      width: 100%; max-width: none; height: min(62vh, 500px);
+      border-radius: 18px 18px 0 0;
+      border-left: none; border-right: none; border-bottom: none;
+      z-index: 35; padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #study-card.is-collapsed, body.pure #study-card { transform: translateY(105%); }
+    .drawer-handle { display: block; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="The Eagle 鹰 3D 孤峰沧海交互展厅"></canvas>
+<div id="loader">
+  <b>The Eagle</b>
+  <i>Alfred, Lord Tennyson · 孤峰苍鹰 · 万仞苍海</i>
+  <span class="sub-status" id="loadStatus">正在载入 Blender 精雕模型 eagle_on_crag.glb…</span>
+</div>
+
+<header id="topbar" class="hud">
+  <div class="top-left">
+    <a class="btn" href="../../index.html"><span class="btn-full">← 返回博物馆首页</span><span class="btn-short">← 首页</span></a>
+    <div id="title">
+      <h1>The Eagle · Alfred, Lord Tennyson</h1>
+      <span>鹰 · 丁尼生 · 绝壁苍鹰与万仞鳞浪</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="weatherBtn" class="btn" title="切换天时：极目金曦 / 孤峰雷雨"><span class="btn-full" id="weatherLabel">极目金曦</span><span class="btn-short" id="weatherLabelShort">金曦</span></button>
+    <button type="button" id="studyBtn" class="btn on" aria-pressed="true" title="展开或收起双语研习卡片"><span class="btn-full">研习卡片</span><span class="btn-short">研习</span></button>
+    <button type="button" id="audioBtn" class="btn" aria-pressed="false" title="高空风声、远海波涛与长空鹰鸣（M）">
+      <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="audioLabel" class="btn-full">声景开关</span><span id="audioLabelShort" class="btn-short">声景</span>
+    </button>
+    <button type="button" id="pureBtn" class="btn" aria-pressed="false" title="隐藏全部界面（H）"><span class="btn-full">纯净视角</span><span class="btn-short">纯净</span></button>
+  </div>
+</header>
+<button type="button" id="restoreBtn" class="btn" title="恢复界面（H）">恢复界面（H）</button>
+
+<aside id="study-card" class="hud" aria-label="《The Eagle》双语研习卡片">
+  <div class="drawer-handle" aria-hidden="true"></div>
+  <div class="study-head">
+    <div>
+      <div class="study-title">《The Eagle》（鹰）</div>
+      <div class="study-sub">Alfred, Lord Tennyson (1851) · 点击高亮词条弹出释义与对应镜头</div>
+    </div>
+    <button type="button" class="study-close" id="studyCloseBtn" title="收起研习卡片">收起</button>
+  </div>
+  <div class="study-body" id="study-body"></div>
+  <div id="term-popover" hidden></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer id="bottom" class="hud">
+  <div id="quote">
+    <span class="en">“He clasps the crag with crooked hands; … And like a thunderbolt he falls.”</span>
+    <span class="zh">他用弯曲的钩爪紧扣着峭岩……随即如一道霹雳，疾落而下。</span>
+  </div>
+  <div class="bottom-row">
+    <nav class="cam-bar" id="camBar" role="group" aria-label="镜头切换">
+      <button type="button" class="btn active" data-cam="0">孤峰全景</button>
+      <button type="button" class="btn" data-cam="1">鹰击俯瞰</button>
+      <button type="button" class="btn" data-cam="2">利爪岩角</button>
+      <button type="button" class="btn" data-cam="3">碧海苍穹</button>
+    </nav>
+  </div>
+</footer>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+/* =========================================================================
+   1. 常量与确定性工具
+   ========================================================================= */
+const E = new THREE.Vector3(0, 320, 0); // 孤峰顶台世界基准坐标（海面在 y=0）
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+let _seed = 18510601;
+function rnd() {
+  _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function hash2(x, z) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function valueNoise2(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm2(x, z, oct = 4) {
+  let v = 0, amp = 0.5, freq = 1;
+  for (let i = 0; i < oct; i++) {
+    v += amp * valueNoise2(x * freq, z * freq);
+    freq *= 2.07; amp *= 0.5;
+  }
+  return v;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/* =========================================================================
+   2. 渲染器、后处理管线与严格视口同步
+   ========================================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.96;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x9fb8d4, 0.00105);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 22000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 0.65;
+controls.maxDistance = 160;
+controls.maxPolarAngle = Math.PI * 0.90;
+controls.rotateSpeed = 0.72;
+controls.zoomSpeed = 0.85;
+controls.panSpeed = 0.55;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.22, 0.42, 0.84
+);
+const outputPass = new OutputPass();
+composer.addPass(renderPass);
+composer.addPass(bloomPass);
+composer.addPass(outputPass);
+
+function syncViewportSize() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+}
+syncViewportSize();
+window.addEventListener('resize', syncViewportSize);
+
+/* =========================================================================
+   3. 天空、防死黑布光与 PMREM 环境反射
+   ========================================================================= */
+const sky = new Sky();
+sky.scale.setScalar(18000);
+scene.add(sky);
+const skyUniforms = sky.material.uniforms;
+
+const hemiLight = new THREE.HemisphereLight(0xcfe2ff, 0x7a6248, 1.25);
+scene.add(hemiLight);
+
+// 强烈侧逆光：勾勒鹰翼羽缘与绝壁轮廓
+const sunLight = new THREE.DirectionalLight(0xffdfb0, 3.25);
+sunLight.position.set(E.x - 42, E.y + 30, E.z - 64);
+sunLight.target.position.copy(E).add(new THREE.Vector3(0, 1.4, 0));
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 25;
+sunLight.shadow.camera.far = 140;
+sunLight.shadow.camera.left = -4.8;
+sunLight.shadow.camera.right = 4.8;
+sunLight.shadow.camera.top = 4.8;
+sunLight.shadow.camera.bottom = -4.8;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.02;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// 暖白前侧补光：确保苍鹰胸羽、利爪与岩壁暗部层次清晰无死黑
+const fillLight = new THREE.DirectionalLight(0xffe9cf, 0.82);
+fillLight.position.set(E.x + 28, E.y + 16, E.z + 36);
+scene.add(fillLight);
+
+const ambientLight = new THREE.AmbientLight(0xbcd0e8, 0.18);
+scene.add(ambientLight);
+
+// 闪电冷白补光（孤峰雷雨模式下触发）
+const lightningLight = new THREE.DirectionalLight(0xd8ecff, 0);
+lightningLight.position.set(E.x - 50, E.y + 85, E.z - 40);
+scene.add(lightningLight);
+
+// PMREM 双色天穹环境贴图：赋予暗褐金羽毛微弱多角度高光
+(function buildEnvMap() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(20, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vP; void main(){
+        vec3 base = mix(vec3(0.20, 0.30, 0.44), vec3(0.32, 0.56, 0.88), smoothstep(-0.2, 0.75, vP.y));
+        float sunGlow = pow(max(dot(vP, normalize(vec3(-0.52, 0.26, -0.81))), 0.0), 4.0);
+        base += vec3(1.0, 0.80, 0.48) * sunGlow * 0.95;
+        float warmBounce = smoothstep(0.0, -0.8, vP.y);
+        base += vec3(0.24, 0.20, 0.15) * warmBounce * 0.45;
+        gl_FragColor = vec4(base, 1.0);
+      }`,
+    })
+  ));
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+})();
+
+/* =========================================================================
+   4. 程序化绝壁岩柱 + 远景海中石柱群 + 礁石
+   ========================================================================= */
+function buildCliffPillar({ topR = 1.52, botR = 68, height = 325.6, segR = 84, segH = 110, seedOff = 0, yTop = E.y + 0.62, isPeak = false }) {
+  // openEnded = true 防止出现平坦白色圆盘顶盖
+  const geo = new THREE.CylinderGeometry(topR, botR, height, segR, segH, true);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const t = (y + height * 0.5) / height; // 0 bottom -> 1 top
+    const r = Math.hypot(x, z);
+
+    if (r > 0.01) {
+      const ang = Math.atan2(z, x);
+      const n1 = fbm2(Math.cos(ang) * 2.8 + seedOff, t * 5.8 + Math.sin(ang) * 2.8, 4) - 0.5;
+      const n2 = fbm2(Math.cos(ang) * 6.8 + 3.1, t * 16.0 + Math.sin(ang) * 6.8 + seedOff, 3) - 0.5;
+      const strata = Math.sin(t * 48.0 + n1 * 6.0) * 0.06;
+      const ridge = Math.abs(Math.sin(ang * 3.0 + seedOff + t * 2.2)) * 0.25;
+      // 越靠顶部保持峭拔褶皱，并让顶部自然收束隐藏在 GLB 岩帽内部
+      const taperScale = Math.pow(Math.max(0.0, 1.0 - t), 0.42);
+      const disp = n1 * (22.0 * taperScale + 0.35) + n2 * (7.5 * taperScale + 0.16) + strata * (9.5 * taperScale + 0.10) + ridge * (12.0 * taperScale);
+      const newR = Math.max(isPeak ? 0.35 : 0.65, r + (Number.isFinite(disp) ? disp : 0));
+      x = Math.cos(ang) * newR;
+      z = Math.sin(ang) * newR;
+      if (isPeak && t > 0.96) {
+        y += n1 * 18.0; // 远山顶峰自然嶙峋锯齿化
+      }
+      pos.setXYZ(i, x, y, z);
+
+      // 与 Blender Crag_Summit 统一的风化深灰褐花岗岩色系（乘以 0.78 压暗防泛白）
+      const damp = THREE.MathUtils.smoothstep(t, 0.0, 0.18);
+      const lum = clamp(0.11 + 0.19 * (n1 + 0.5) + 0.08 * strata + 0.07 * t, 0.06, 0.34) * 0.78;
+      c.setRGB(
+        lerp(0.05, lum * 1.12, damp),
+        lerp(0.06, lum * 1.00, damp),
+        lerp(0.075, lum * 0.88, damp)
+      );
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.97,
+    metalness: 0.02,
+    envMapIntensity: 0.22,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, yTop - height * 0.5, 0);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+const mainPillar = buildCliffPillar({ topR: 2.05, botR: 76, height: 325.6, segR: 96, segH: 140, seedOff: 1.2, yTop: E.y + 0.35 });
+mainPillar.position.z = -0.18; // Blender +Y 偏移经 export_yup 变为 Three.js -Z
+scene.add(mainPillar);
+
+// 5 座远处嶙峋海中孤岩与海角（锯齿尖峰），拉出壮阔景深
+const distantStacks = [
+  { x: -420, z: -560, topR: 3.5, botR: 112, h: 165, s: 4.1 },
+  { x: 540, z: -790, topR: 4.5, botR: 145, h: 225, s: 7.3 },
+  { x: -780, z: -1150, topR: 6.0, botR: 195, h: 270, s: 11.4 },
+  { x: 260, z: -1440, topR: 7.5, botR: 225, h: 295, s: 15.8 },
+  { x: 860, z: -430, topR: 3.0, botR: 88, h: 115, s: 2.9 },
+];
+for (const st of distantStacks) {
+  const m = buildCliffPillar({
+    topR: st.topR, botR: st.botR, height: st.h + 12,
+    segR: 42, segH: 38, seedOff: st.s, yTop: st.h, isPeak: true,
+  });
+  m.position.x = st.x;
+  m.position.z = st.z;
+  scene.add(m);
+}
+
+// 8 处低矮海面礁石，供海面 GLSL 生成白色岸礁碎浪泡沫环
+const reefList = [
+  new THREE.Vector3(0, 0, 78),
+  new THREE.Vector3(-420, 560, 108),
+  new THREE.Vector3(520, 780, 146),
+  new THREE.Vector3(-760, 1150, 200),
+  new THREE.Vector3(240, 1420, 224),
+  new THREE.Vector3(840, 420, 86),
+  new THREE.Vector3(-190, -280, 32),
+  new THREE.Vector3(260, -210, 28),
+];
+const reefMat = new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.92, envMapIntensity: 0.45 });
+for (let i = 6; i < reefList.length; i++) {
+  const rf = reefList[i];
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rf.z * 0.62, 1), reefMat);
+  rock.scale.set(1.2, 0.42, 0.95);
+  rock.position.set(rf.x, 1.5, -rf.y);
+  scene.add(rock);
+}
+// uReefs vec3(x, z, radius) 使用真实世界坐标 x, z
+const uReefsArr = reefList.map(v => new THREE.Vector3(v.x, v === reefList[0] ? 0 : -v.y, v.z));
+// 修正前6个对应柱体 z 为负值
+uReefsArr[1].set(-420, -560, 106);
+uReefsArr[2].set(520, -780, 144);
+uReefsArr[3].set(-760, -1150, 198);
+uReefsArr[4].set(240, -1420, 222);
+uReefsArr[5].set(840, -420, 84);
+uReefsArr[6].set(-190, 280, 32);
+uReefsArr[7].set(260, 210, 28);
+
+/* =========================================================================
+   5. GLSL 动态法线鳞浪海面（"The wrinkled sea beneath him crawls"）
+   ========================================================================= */
+const seaUniforms = THREE.UniformsUtils.merge([
+  THREE.UniformsLib.fog,
+  {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(-0.52, 0.24, -0.82).normalize() },
+    uDeep: { value: new THREE.Color(0x0b2a4f) },
+    uShallow: { value: new THREE.Color(0x1b5a82) },
+    uSky: { value: new THREE.Color(0x9ec0df) },
+    uSunColor: { value: new THREE.Color(0xffe1a6) },
+    uWaveAmp: { value: 1.0 },
+    uChop: { value: 1.15 },
+    uFoam: { value: 0.72 },
+    uReefs: { value: uReefsArr },
+  },
+]);
+
+const seaGeo = new THREE.PlaneGeometry(20000, 20000, 2, 2);
+const seaMat = new THREE.ShaderMaterial({
+  uniforms: seaUniforms,
+  fog: true,
+  vertexShader: `
+    #include <fog_pars_vertex>
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vec4 mvPosition = viewMatrix * wp;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }
+  `,
+  fragmentShader: `
+    #include <fog_pars_fragment>
+    uniform float uTime;
+    uniform vec3 uSunDir;
+    uniform vec3 uDeep;
+    uniform vec3 uShallow;
+    uniform vec3 uSky;
+    uniform vec3 uSunColor;
+    uniform float uWaveAmp;
+    uniform float uChop;
+    uniform float uFoam;
+    uniform vec3 uReefs[8];
+    varying vec3 vWorldPos;
+
+    float h21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = h21(i);
+      float b = h21(i + vec2(1.0, 0.0));
+      float c = h21(i + vec2(0.0, 1.0));
+      float d = h21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+    float waveHeight(vec2 p, float t) {
+      // 多方向 Gerstner/sin 涌浪 + 高频 value-noise 细碎鳞浪
+      float h = 0.0;
+      h += sin(dot(p, vec2(0.032, 0.018)) + t * 0.92) * 0.55;
+      h += sin(dot(p, vec2(-0.024, 0.041)) - t * 0.78) * 0.42;
+      h += sin(dot(p, vec2(0.068, -0.052)) + t * 1.35) * 0.24 * uChop;
+      h += sin(dot(p, vec2(-0.088, -0.044)) + t * 1.62) * 0.16 * uChop;
+
+      // 6 倍频皱皮鳞浪 fbm
+      float amp = 0.34;
+      vec2 np = p * 0.028;
+      mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+      for (int i = 0; i < 6; i++) {
+        h += (vnoise(np + vec2(t * 0.26, -t * 0.18) * (1.0 + float(i) * 0.28)) - 0.5) * amp;
+        np = rot * np * 2.08 + vec2(1.7, -2.3);
+        amp *= 0.52;
+      }
+      return h * uWaveAmp;
+    }
+
+    void main() {
+      vec2 p = vWorldPos.xz;
+      float t = uTime;
+      float eps = 1.6;
+      float hC = waveHeight(p, t);
+      float hX = waveHeight(p + vec2(eps, 0.0), t);
+      float hZ = waveHeight(p + vec2(0.0, eps), t);
+
+      vec3 N = normalize(vec3((hC - hX) * 4.4, 1.0, (hC - hZ) * 4.4));
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float ndv = clamp(dot(N, V), 0.0, 1.0);
+      float fresnel = pow(1.0 - ndv, 3.8);
+
+      // 深浅水色过渡 + 天空菲涅尔反射
+      vec3 waterCol = mix(uDeep, uShallow, smoothstep(-0.5, 0.72, hC));
+      vec3 col = mix(waterCol, uSky * 0.76, fresnel * 0.52 + 0.05);
+
+      // 阳光高光碎金（Blinn-Phong）
+      vec3 L = normalize(uSunDir);
+      vec3 H = normalize(L + V);
+      float specTight = pow(max(dot(N, H), 0.0), 180.0);
+      float specBroad = pow(max(dot(N, H), 0.0), 22.0);
+      col += uSunColor * (specTight * 2.6 + specBroad * 0.28);
+
+      // 浪脊微沫
+      float crest = smoothstep(0.62, 1.18, hC) * uFoam * 0.42;
+      float microBreak = vnoise(p * 0.14 + t * 0.45);
+      float foam = crest * smoothstep(0.35, 0.85, microBreak);
+
+      // 岸礁碎浪白色泡沫环（中空细环贴合水线）
+      for (int i = 0; i < 8; i++) {
+        float d = length(p - uReefs[i].xy);
+        float rad = uReefs[i].z;
+        float band = (1.0 - smoothstep(rad * 0.92, rad * 1.22, d)) * smoothstep(rad * 0.55, rad * 0.85, d);
+        float fineBreak = vnoise(p * 0.55 + vec2(t * 0.6, -t * 0.4));
+        float waveRing = 0.5 + 0.5 * sin(d * 0.35 - t * 2.1 + fineBreak * 3.0);
+        float surf = band * smoothstep(0.32, 0.90, waveRing + band * 0.42);
+        foam = max(foam, surf * (0.45 + 0.35 * uFoam));
+      }
+
+      col = mix(col, vec3(0.92, 0.95, 0.99), clamp(foam, 0.0, 0.88));
+      gl_FragColor = vec4(col, 1.0);
+      #include <fog_fragment>
+    }
+  `,
+});
+const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+seaMesh.rotation.x = -Math.PI * 0.5;
+seaMesh.position.y = 0;
+scene.add(seaMesh);
+
+/* =========================================================================
+   6. 金边高积云、峰腰流雾、远海碎光与孤峰雷雨雨丝
+   ========================================================================= */
+function makeSoftPuffTex(innerRGBA, outerRGBA) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < 9; i++) {
+    const ox = 128 + (rnd() - 0.5) * 90;
+    const oy = 128 + (rnd() - 0.5) * 62;
+    const r = 46 + rnd() * 58;
+    const g = ctx.createRadialGradient(ox, oy, 2, ox, oy, r);
+    g.addColorStop(0, innerRGBA);
+    g.addColorStop(0.55, outerRGBA);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(ox, oy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const cloudWhiteTex = makeSoftPuffTex('rgba(255,252,248,0.82)', 'rgba(225,232,244,0.34)');
+const cloudRimTex = makeSoftPuffTex('rgba(255,212,138,0.72)', 'rgba(246,184,96,0.22)');
+const mistTex = makeSoftPuffTex('rgba(232,240,250,0.44)', 'rgba(202,216,232,0.16)');
+
+// 40 朵双层高积云（底层暖金边缘 + 顶层洁白云体）
+const clouds = [];
+const cloudGroup = new THREE.Group();
+scene.add(cloudGroup);
+for (let i = 0; i < 42; i++) {
+  const ang = rnd() * Math.PI * 2;
+  const dist = 620 + rnd() * 2400;
+  const y = 390 + rnd() * 480;
+  const w = 220 + rnd() * 340;
+  const h = 68 + rnd() * 88;
+
+  const rimMat = new THREE.SpriteMaterial({
+    map: cloudRimTex, transparent: true, opacity: 0.56, depthWrite: false, fog: true,
+  });
+  const rim = new THREE.Sprite(rimMat);
+  rim.scale.set(w * 1.12, h * 1.14, 1);
+  rim.position.set(Math.cos(ang) * dist - 22, y - 14, Math.sin(ang) * dist - 22);
+  cloudGroup.add(rim);
+
+  const topMat = new THREE.SpriteMaterial({
+    map: cloudWhiteTex, transparent: true, opacity: 0.68, depthWrite: false, fog: true,
+  });
+  const top = new THREE.Sprite(topMat);
+  top.scale.set(w, h, 1);
+  top.position.set(Math.cos(ang) * dist, y, Math.sin(ang) * dist);
+  cloudGroup.add(top);
+
+  clouds.push({ rim, top, rimMat, topMat, ang, dist, y, speed: (0.004 + rnd() * 0.008) * (rnd() < 0.5 ? 1 : -1) });
+}
+
+// 120 团峰腰流雾粒子（y: 230–300，强化万仞垂直落差感）
+const mistParticles = [];
+const mistGroup = new THREE.Group();
+scene.add(mistGroup);
+for (let i = 0; i < 120; i++) {
+  const ang = rnd() * Math.PI * 2;
+  const rad = 22 + rnd() * 240;
+  const baseY = 230 + rnd() * 72;
+  const baseOp = 0.08 + rnd() * 0.10;
+  const mMat = new THREE.SpriteMaterial({
+    map: mistTex, transparent: true, opacity: baseOp, depthWrite: false, fog: true, color: 0xe6eff8,
+  });
+  const sp = new THREE.Sprite(mMat);
+  const sz = 46 + rnd() * 98;
+  sp.scale.set(sz * 1.85, sz * 0.72, 1);
+  sp.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+  mistGroup.add(sp);
+  mistParticles.push({
+    sp, mMat, ang, rad, baseY, baseOp,
+    speed: (0.018 + rnd() * 0.032) * (i % 2 === 0 ? 1 : -1),
+    bobPhase: rnd() * Math.PI * 2,
+  });
+}
+
+// 远景飞溅海浪微光 Points（同一时刻 1~2 点闪耀）
+const GLINT_COUNT = 28;
+const glintPos = new Float32Array(GLINT_COUNT * 3);
+const glintPhase = new Float32Array(GLINT_COUNT);
+for (let i = 0; i < GLINT_COUNT; i++) {
+  const a = rnd() * Math.PI * 2;
+  const d = 140 + rnd() * 1400;
+  glintPos[i * 3] = Math.cos(a) * d;
+  glintPos[i * 3 + 1] = 0.8;
+  glintPos[i * 3 + 2] = Math.sin(a) * d;
+  glintPhase[i] = rnd() * 100.0;
+}
+const glintGeo = new THREE.BufferGeometry();
+glintGeo.setAttribute('position', new THREE.BufferAttribute(glintPos, 3));
+glintGeo.setAttribute('aPhase', new THREE.BufferAttribute(glintPhase, 1));
+const glintMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0xfff0c2) } },
+  vertexShader: `
+    attribute float aPhase;
+    uniform float uTime;
+    varying float vAlpha;
+    void main() {
+      float cyc = fract((uTime + aPhase) * 0.055);
+      vAlpha = smoothstep(0.0, 0.018, cyc) * (1.0 - smoothstep(0.018, 0.065, cyc));
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = clamp(2400.0 / max(-mv.z, 1.0), 3.0, 14.0) * vAlpha;
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - 0.5) * 2.0;
+      float glow = pow(max(1.0 - d, 0.0), 2.5) * vAlpha;
+      if (glow < 0.01) discard;
+      gl_FragColor = vec4(uColor, glow);
+    }
+  `,
+});
+const glintPoints = new THREE.Points(glintGeo, glintMat);
+scene.add(glintPoints);
+
+// 孤峰雷雨斜向雨丝（3000 条）
+const RAIN_COUNT = IS_MOBILE ? 1400 : 3000;
+const rainPos = new Float32Array(RAIN_COUNT * 6);
+const rainSeeds = new Float32Array(RAIN_COUNT * 3);
+for (let i = 0; i < RAIN_COUNT; i++) {
+  rainSeeds[i * 3] = (rnd() - 0.5) * 44;
+  rainSeeds[i * 3 + 1] = (rnd() - 0.5) * 28;
+  rainSeeds[i * 3 + 2] = (rnd() - 0.5) * 44;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({
+  color: 0xc2d6ec, transparent: true, opacity: 0.0, depthWrite: false,
+});
+const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+scene.add(rainLines);
+
+/* =========================================================================
+   7. 加载 Blender 精雕核心资产 eagle_on_crag.glb
+   ========================================================================= */
+const loadStatusEl = document.getElementById('loadStatus');
+const loaderEl = document.getElementById('loader');
+const gltfLoader = new GLTFLoader();
+let eagleRoot = null;
+
+window.__eagleGLBLoaded = false;
+
+gltfLoader.load(
+  './models/eagle_on_crag.glb',
+  (gltf) => {
+    eagleRoot = gltf.scene;
+    eagleRoot.position.copy(E);
+    eagleRoot.scale.setScalar(1.0);
+
+    let meshCount = 0;
+    let feetObj = null;
+    let talonsObj = null;
+    eagleRoot.traverse((obj) => {
+      if (obj.isMesh) {
+        meshCount++;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (obj.name.includes('Eagle_Feet_Cere')) feetObj = obj;
+        if (obj.name.includes('Eagle_Talons')) talonsObj = obj;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && 'envMapIntensity' in m) {
+            m.envMapIntensity = 0.72;
+          }
+        }
+      }
+    });
+    scene.add(eagleRoot);
+
+    // 依据 GLB 实际脚爪与鹰体包围盒精确标定「利爪岩角」「鹰击俯瞰」「孤峰全景」镜头
+    eagleRoot.updateMatrixWorld(true);
+    const talonsBox = new THREE.Box3();
+    if (talonsObj) talonsBox.expandByObject(talonsObj);
+    if (feetObj) talonsBox.expandByObject(feetObj);
+    if (!talonsBox.isEmpty()) {
+      const fc = talonsBox.getCenter(new THREE.Vector3());
+      // 注意：Eagle_Feet_Cere 包含喙部蜡膜，取最低部分即脚爪中心（用 y < fc.y 的点更精确）
+      const clawPos = new THREE.Vector3(0, E.y + 1.62, E.z + 0.38);
+      if (talonsObj) {
+        const tb = new THREE.Box3().setFromObject(talonsObj);
+        tb.getCenter(clawPos);
+      }
+      CAMS[2].target.copy(clawPos).add(new THREE.Vector3(0.0, 0.09, -0.02));
+      CAMS[2].pos.copy(clawPos).add(new THREE.Vector3(0.46, 0.24, 0.68));
+      CAMS[1].pos.copy(clawPos).add(new THREE.Vector3(0.85, 2.7, -3.3));
+      CAMS[1].target.set(E.x, E.y - 70, E.z + 80);
+      console.info('[CamCalib] clawCenter=', clawPos.toArray().map(n => n.toFixed(2)));
+    }
+    if (currentCamIdx === 2 || currentCamIdx === 1) goToCam(currentCamIdx, true);
+
+    window.__eagleGLBLoaded = true;
+    console.info('[GLTFLoader] eagle_on_crag.glb loaded', meshCount);
+    setTimeout(() => loaderEl.classList.add('done'), 260);
+  },
+  (xhr) => {
+    if (xhr.total > 0) {
+      const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+      loadStatusEl.textContent = `正在载入苍鹰与险峰资产 eagle_on_crag.glb… ${pct}%`;
+    }
+  },
+  (err) => {
+    console.error('[GLTFLoader] Failed to load eagle_on_crag.glb:', err);
+    loadStatusEl.textContent = '模型加载失败，请通过 http 服务访问（file:// 下浏览器拦截 fetch）';
+    loadStatusEl.style.color = '#ffb09c';
+  }
+);
+/* =========================================================================
+   8. 双天时预设与平滑过渡（「极目金曦」/「孤峰雷雨」）
+   ========================================================================= */
+const WEATHER = {
+  dawn: {
+    name: '极目金曦', short: '金曦',
+    elev: 13.5, azim: -146,
+    turbidity: 3.1, rayleigh: 2.55, mie: 0.0045, mieDir: 0.82,
+    sunCol: new THREE.Color(0xffdfa2), sunInt: 3.15,
+    hemiSky: new THREE.Color(0xa6ccf6), hemiGnd: new THREE.Color(0x6c543c), hemiInt: 1.15,
+    fillCol: new THREE.Color(0xffe7c8), fillInt: 0.78,
+    ambInt: 0.16,
+    fogCol: new THREE.Color(0x6f98c4), fogDens: 0.00055,
+    seaDeep: new THREE.Color(0x051e42), seaShallow: new THREE.Color(0x114f84), seaSky: new THREE.Color(0x5b8fc4),
+    waveAmp: 1.15, chop: 1.35, foam: 0.88,
+    cloudTopCol: new THREE.Color(0xfffaf2), cloudTopOp: 0.80,
+    cloudRimCol: new THREE.Color(0xffc872), cloudRimOp: 0.68,
+    mistCol: new THREE.Color(0xdbe8f6), mistMult: 1.05,
+    rainOp: 0.0, exposure: 0.80,
+    audioWindFreq: 380, audioWindGain: 0.22, audioSeaGain: 0.16, audioSeaLp: 380,
+  },
+  storm: {
+    name: '孤峰雷雨', short: '雷雨',
+    elev: 20, azim: -120,
+    turbidity: 14.5, rayleigh: 0.55, mie: 0.003, mieDir: 0.65,
+    sunCol: new THREE.Color(0x9cb4cc), sunInt: 1.45,
+    hemiSky: new THREE.Color(0x8fa6c2), hemiGnd: new THREE.Color(0x4f5a68), hemiInt: 0.92,
+    fillCol: new THREE.Color(0x9cb2ca), fillInt: 0.62,
+    ambInt: 0.24,
+    fogCol: new THREE.Color(0x3b4a5e), fogDens: 0.00145,
+    seaDeep: new THREE.Color(0x081626), seaShallow: new THREE.Color(0x172d44), seaSky: new THREE.Color(0x46586d),
+    waveAmp: 2.05, chop: 1.85, foam: 1.35,
+    cloudTopCol: new THREE.Color(0x566478), cloudTopOp: 0.92,
+    cloudRimCol: new THREE.Color(0x3f4e62), cloudRimOp: 0.78,
+    mistCol: new THREE.Color(0x708296), mistMult: 1.40,
+    rainOp: 0.44, exposure: 0.84,
+    audioWindFreq: 680, audioWindGain: 0.42, audioSeaGain: 0.30, audioSeaLp: 520,
+  },
+};
+
+let currentWeatherKey = 'dawn';
+let weatherBlend = 0; // 0 = dawn, 1 = storm
+let weatherTarget = 0;
+let nextLightningTimer = 7.0;
+let lightningFlash = 0;
+let lightningStage = 0;
+
+function applyWeather(b, flashBoost = 0) {
+  const A = WEATHER.dawn;
+  const B = WEATHER.storm;
+
+  const elev = lerp(A.elev, B.elev, b);
+  const azim = lerp(A.azim, B.azim, b);
+  const phi = THREE.MathUtils.degToRad(90 - elev);
+  const theta = THREE.MathUtils.degToRad(azim);
+  const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta).normalize();
+
+  skyUniforms.turbidity.value = lerp(A.turbidity, B.turbidity, b);
+  skyUniforms.rayleigh.value = lerp(A.rayleigh, B.rayleigh, b);
+  skyUniforms.mieCoefficient.value = lerp(A.mie, B.mie, b);
+  skyUniforms.mieDirectionalG.value = lerp(A.mieDir, B.mieDir, b);
+  skyUniforms.sunPosition.value.copy(sunDir);
+
+  sunLight.position.copy(E).addScaledVector(sunDir, 76);
+  sunLight.color.copy(A.sunCol).lerp(B.sunCol, b);
+  sunLight.intensity = lerp(A.sunInt, B.sunInt, b);
+
+  hemiLight.color.copy(A.hemiSky).lerp(B.hemiSky, b);
+  hemiLight.groundColor.copy(A.hemiGnd).lerp(B.hemiGnd, b);
+  hemiLight.intensity = lerp(A.hemiInt, B.hemiInt, b) + flashBoost * 0.65;
+
+  fillLight.color.copy(A.fillCol).lerp(B.fillCol, b);
+  fillLight.intensity = lerp(A.fillInt, B.fillInt, b);
+  ambientLight.intensity = lerp(A.ambInt, B.ambInt, b);
+
+  lightningLight.intensity = flashBoost * 4.5;
+
+  scene.fog.color.copy(A.fogCol).lerp(B.fogCol, b);
+  if (flashBoost > 0.01) {
+    scene.fog.color.lerp(new THREE.Color(0xc8dcf4), flashBoost * 0.45);
+  }
+  scene.fog.density = lerp(A.fogDens, B.fogDens, b);
+
+  seaUniforms.uSunDir.value.copy(sunDir);
+  seaUniforms.uSunColor.value.copy(sunLight.color);
+  seaUniforms.uDeep.value.copy(A.seaDeep).lerp(B.seaDeep, b);
+  seaUniforms.uShallow.value.copy(A.seaShallow).lerp(B.seaShallow, b);
+  seaUniforms.uSky.value.copy(A.seaSky).lerp(B.seaSky, b);
+  seaUniforms.uWaveAmp.value = lerp(A.waveAmp, B.waveAmp, b);
+  seaUniforms.uChop.value = lerp(A.chop, B.chop, b);
+  seaUniforms.uFoam.value = lerp(A.foam, B.foam, b);
+
+  glintMat.uniforms.uColor.value.copy(A.sunCol).lerp(new THREE.Color(0xb8d4f0), b);
+
+  const cTop = A.cloudTopCol.clone().lerp(B.cloudTopCol, b);
+  const cRim = A.cloudRimCol.clone().lerp(B.cloudRimCol, b);
+  if (flashBoost > 0.01) {
+    cTop.lerp(new THREE.Color(0xeef6ff), flashBoost * 0.85);
+    cRim.lerp(new THREE.Color(0xc8e2ff), flashBoost * 0.65);
+  }
+  const cTopOp = lerp(A.cloudTopOp, B.cloudTopOp, b);
+  const cRimOp = lerp(A.cloudRimOp, B.cloudRimOp, b);
+  for (const cl of clouds) {
+    cl.topMat.color.copy(cTop);
+    cl.topMat.opacity = cTopOp;
+    cl.rimMat.color.copy(cRim);
+    cl.rimMat.opacity = cRimOp;
+  }
+
+  const mCol = A.mistCol.clone().lerp(B.mistCol, b);
+  const mMult = lerp(A.mistMult, B.mistMult, b);
+  for (const mp of mistParticles) {
+    mp.mMat.color.copy(mCol);
+    mp.mMat.opacity = mp.baseOp * mMult;
+  }
+
+  rainMat.opacity = lerp(A.rainOp, B.rainOp, b);
+  renderer.toneMappingExposure = lerp(A.exposure, B.exposure, b) + flashBoost * 0.25;
+}
+applyWeather(0, 0);
+
+/* =========================================================================
+   9. 4 组电影感镜头预设与平滑补间
+   ========================================================================= */
+const CAMS = [
+  {
+    name: '孤峰全景',
+    // 苍鹰岩峰位于前景右上方，下方露出蔚蓝鳞浪苍海与峰腰流雾
+    pos: E.clone().add(new THREE.Vector3(-4.0, 2.55, 6.0)),
+    target: E.clone().add(new THREE.Vector3(-0.75, 1.35, -0.25)),
+    fov: 46,
+    quoteEn: '“He clasps the crag with crooked hands; Close to the sun in lonely lands.”',
+    quoteZh: '他用弯曲的钩爪紧扣着峭岩；在孤寂之境，紧挨着太阳。',
+  },
+  {
+    name: '鹰击俯瞰',
+    // 越过苍鹰双肩俯视下方蠕动苍海
+    pos: E.clone().add(new THREE.Vector3(0.85, 4.25, -3.0)),
+    target: E.clone().add(new THREE.Vector3(0.0, -70, 80)),
+    fov: 50,
+    quoteEn: '“The wrinkled sea beneath him crawls; And like a thunderbolt he falls.”',
+    quoteZh: '起皱的大海在他脚下蠕动；随即如一道霹雳，疾落而下。',
+  },
+  {
+    name: '利爪岩角',
+    // 紧贴岩角前缘特写弯曲钩爪紧扣风化岩缝
+    pos: E.clone().add(new THREE.Vector3(0.68, 1.88, 1.05)),
+    target: E.clone().add(new THREE.Vector3(0.0, 1.66, 0.34)),
+    fov: 42,
+    quoteEn: '“He clasps the crag with crooked hands;”',
+    quoteZh: '他用弯曲的钩爪紧扣着峭岩，力贯石骨，屹然不动。',
+  },
+  {
+    name: '碧海苍穹',
+    // 广角海天与孤峰雄峙全景
+    pos: E.clone().add(new THREE.Vector3(-24, -6, 36)),
+    target: E.clone().add(new THREE.Vector3(18, -32, -190)),
+    fov: 60,
+    quoteEn: '“Ring’d with the azure world, he stands. He watches from his mountain walls.”',
+    quoteZh: '蔚蓝的世界环绕，他屹然挺立；他从山岩的城墙上凝神俯望。',
+  },
+];
+
+let camTween = null;
+let currentCamIdx = 0;
+camera.position.copy(CAMS[0].pos);
+controls.target.copy(CAMS[0].target);
+camera.fov = CAMS[0].fov;
+camera.updateProjectionMatrix();
+controls.update();
+
+const quoteEl = document.getElementById('quote');
+const camButtons = Array.from(document.querySelectorAll('#camBar .btn'));
+
+function goToCam(idx, instant = false) {
+  currentCamIdx = idx;
+  const preset = CAMS[idx];
+  camButtons.forEach((b, i) => b.classList.toggle('active', i === idx));
+  quoteEl.querySelector('.en').textContent = preset.quoteEn;
+  quoteEl.querySelector('.zh').textContent = preset.quoteZh;
+
+  if (instant) {
+    camera.position.copy(preset.pos);
+    controls.target.copy(preset.target);
+    camera.fov = preset.fov;
+    camera.updateProjectionMatrix();
+    controls.update();
+    camTween = null;
+    return;
+  }
+  camTween = {
+    t: 0,
+    dur: 1.85,
+    fromPos: camera.position.clone(),
+    toPos: preset.pos.clone(),
+    fromTgt: controls.target.clone(),
+    toTgt: preset.target.clone(),
+    fromFov: camera.fov,
+    toFov: preset.fov,
+  };
+}
+camButtons.forEach((btn) => {
+  btn.addEventListener('click', () => goToCam(Number(btn.dataset.cam)));
+});
+controls.addEventListener('start', () => { camTween = null; });
+
+/* =========================================================================
+   10. 双语研习卡片与 5 处高亮词条释义
+   ========================================================================= */
+const TERMS = {
+  clasps_crag: {
+    word: 'clasps the crag',
+    tag: '头韵 · 动词张力',
+    desc: 'clasp 意为紧握、紧扣，crag 是险峻突兀的岩峰。clasps / crag / crooked 连用硬辅音 /k/ 头韵，声音上模拟利爪扣石的力度。',
+    cam: 2,
+  },
+  crooked_hands: {
+    word: 'crooked hands',
+    tag: '拟人 · 形象刻画',
+    desc: '拟人。把鹰爪称作“手”，crooked 写出钩爪弯曲的形状，让鹰带上人一般的意志和王者气度。',
+    cam: 2,
+  },
+  close_sun: {
+    word: 'Close to the sun',
+    tag: '夸张 · 孤绝意境',
+    desc: '夸张。写高度，也写孤高近神的地位；和 lonely lands 构成 /l/ 头韵，突出孤绝。',
+    cam: 3,
+  },
+  wrinkled_sea: {
+    word: 'wrinkled sea',
+    tag: '视角反转 · 隐喻',
+    desc: '从万仞高处俯视，汹涌的海缩成一张起皱的皮面；crawls（蠕动）进一步反转大小，海反而显得渺小。',
+    cam: 1,
+  },
+  thunderbolt: {
+    word: 'like a thunderbolt',
+    tag: '明喻 · 动静骤转',
+    desc: '明喻。迅疾、致命，带雷霆般的力量（也暗合宙斯之鹰执掌雷霆的意象）；全诗从静态的 stands 骤然转为动态的 falls。',
+    cam: 1,
+  },
+};
+
+const studyBody = document.getElementById('study-body');
+const termPop = document.getElementById('term-popover');
+
+studyBody.innerHTML = `
+  <div class="stanza-block">
+    <div class="stanza-head">
+      <span class="stanza-label">Stanza I · 孤峰峙立</span>
+      <span class="stanza-note">AAA 三行叠韵</span>
+    </div>
+    <div class="poem-en">
+      <span class="line">He <button type="button" class="hl-term" data-term="clasps_crag">clasps the crag</button> with <button type="button" class="hl-term" data-term="crooked_hands">crooked hands</button>;</span>
+      <span class="line"><button type="button" class="hl-term" data-term="close_sun">Close to the sun</button> in lonely lands,</span>
+      <span class="line">Ring’d with the azure world, he stands.</span>
+    </div>
+    <div class="poem-zh">
+      他用弯曲的钩爪紧扣着峭岩，<br/>
+      在孤寂之境，紧挨着太阳，<br/>
+      蔚蓝的世界环绕，他屹然挺立。
+    </div>
+  </div>
+  <div class="stanza-block">
+    <div class="stanza-head">
+      <span class="stanza-label">Stanza II · 雷霆俯冲</span>
+      <span class="stanza-note">BBB 三行叠韵</span>
+    </div>
+    <div class="poem-en">
+      <span class="line">The <button type="button" class="hl-term" data-term="wrinkled_sea">wrinkled sea</button> beneath him crawls;</span>
+      <span class="line">He watches from his mountain walls,</span>
+      <span class="line">And <button type="button" class="hl-term" data-term="thunderbolt">like a thunderbolt</button> he falls.</span>
+    </div>
+    <div class="poem-zh">
+      起皱的大海在他脚下蠕动；<br/>
+      他从山岩的城墙上凝神俯望，<br/>
+      随即如一道霹雳，疾落而下。
+    </div>
+    <div class="trans-ref">※ 中文译文参考通行译本</div>
+  </div>
+  <div class="term-index">
+    ${Object.entries(TERMS).map(([k, v]) => `<button type="button" class="term-chip" data-term="${k}">${v.word}</button>`).join('')}
+  </div>
+`;
+
+function selectTerm(key) {
+  const info = TERMS[key];
+  if (!info) return;
+  document.querySelectorAll('[data-term]').forEach(el => el.classList.toggle('is-selected', el.dataset.term === key));
+  termPop.hidden = false;
+  termPop.innerHTML = `
+    <div class="pop-head">
+      <span class="pop-word">${info.word}</span>
+      <button type="button" class="pop-close" aria-label="关闭释义">×</button>
+    </div>
+    <span class="pop-tag">${info.tag}</span>
+    <div class="pop-body">${info.desc}</div>
+  `;
+  termPop.querySelector('.pop-close').addEventListener('click', () => {
+    termPop.hidden = true;
+    document.querySelectorAll('[data-term]').forEach(el => el.classList.remove('is-selected'));
+  });
+  if (typeof info.cam === 'number') goToCam(info.cam);
+}
+studyBody.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-term]');
+  if (btn) selectTerm(btn.dataset.term);
+});
+
+/* =========================================================================
+   11. Web Audio 空间风声、远海波涛、长空鹰鸣与雷声
+   ========================================================================= */
+let audioCtx = null;
+let audioOn = false;
+let masterGain = null;
+let windGain1 = null, windFilter1 = null, windPan1 = null;
+let windGain2 = null, windFilter2 = null, windPan2 = null;
+let seaGain = null, seaFilter = null, seaLfoGain = null;
+let nextEagleTimer = 14;
+let eagleCryActive = false;
+
+function createNoiseBuffer(ctx, type = 'white', secs = 3) {
+  const len = Math.floor(ctx.sampleRate * secs);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  if (type === 'brown') {
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.02 * w) / 1.02;
+      data[i] = last * 3.2;
+    }
+  } else {
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return buf;
+}
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0001;
+  masterGain.connect(audioCtx.destination);
+
+  const whiteBuf = createNoiseBuffer(audioCtx, 'white', 4);
+  const brownBuf = createNoiseBuffer(audioCtx, 'brown', 6);
+
+  // 两路空间环绕高空风声
+  const mkWind = (freq, q, panX) => {
+    const src = audioCtx.createBufferSource();
+    src.buffer = whiteBuf; src.loop = true;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = q;
+    const g = audioCtx.createGain(); g.gain.value = 0.14;
+    const pan = audioCtx.createPanner();
+    pan.panningModel = 'HRTF';
+    pan.positionX.value = panX; pan.positionY.value = 0.5; pan.positionZ.value = -2.0;
+    src.connect(flt); flt.connect(g); g.connect(pan); pan.connect(masterGain);
+    src.start();
+    return { flt, g, pan };
+  };
+  const w1 = mkWind(380, 0.85, -2.5);
+  const w2 = mkWind(540, 0.78, 2.5);
+  windFilter1 = w1.flt; windGain1 = w1.g; windPan1 = w1.pan;
+  windFilter2 = w2.flt; windGain2 = w2.g; windPan2 = w2.pan;
+
+  // 远海低沉拍击波涛（棕噪声 + lowpass + 慢速潮汐包络）
+  const seaSrc = audioCtx.createBufferSource();
+  seaSrc.buffer = brownBuf; seaSrc.loop = true;
+  seaFilter = audioCtx.createBiquadFilter();
+  seaFilter.type = 'lowpass'; seaFilter.frequency.value = 380;
+  seaGain = audioCtx.createGain(); seaGain.gain.value = 0.16;
+  const seaLfo = audioCtx.createOscillator();
+  seaLfo.frequency.value = 0.12; // ~8.3s 浪涌周期
+  seaLfoGain = audioCtx.createGain();
+  seaLfoGain.gain.value = 0.08;
+  seaLfo.connect(seaLfoGain); seaLfoGain.connect(seaGain.gain);
+  seaSrc.connect(seaFilter); seaFilter.connect(seaGain); seaGain.connect(masterGain);
+  seaSrc.start(); seaLfo.start();
+}
+
+function playEagleCry() {
+  if (!audioCtx || !audioOn || eagleCryActive) return;
+  eagleCryActive = true;
+  const now = audioCtx.currentTime;
+  const pan = audioCtx.createStereoPanner();
+  pan.pan.value = (Math.random() - 0.5) * 1.4;
+  // 简单回声延迟
+  const delay = audioCtx.createDelay(); delay.delayTime.value = 0.36;
+  const fb = audioCtx.createGain(); fb.gain.value = 0.28;
+  const wet = audioCtx.createGain(); wet.gain.value = 0.24;
+  pan.connect(masterGain);
+  pan.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(masterGain);
+
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 2.6;
+  bp.connect(pan);
+
+  const syllables = [
+    { off: 0.00, dur: 0.28, f0: 2720, f1: 2150, amp: 0.16 },
+    { off: 0.36, dur: 0.26, f0: 2620, f1: 2040, amp: 0.14 },
+    { off: 0.72, dur: 0.78, f0: 2560, f1: 1620, amp: 0.18 },
+  ];
+  for (const s of syllables) {
+    const osc1 = audioCtx.createOscillator(); osc1.type = 'sawtooth';
+    const osc2 = audioCtx.createOscillator(); osc2.type = 'sine';
+    const vib = audioCtx.createOscillator(); vib.frequency.value = 28;
+    const vibG = audioCtx.createGain(); vibG.gain.value = 42;
+    vib.connect(vibG); vibG.connect(osc1.frequency); vibG.connect(osc2.frequency);
+    const g = audioCtx.createGain();
+    const t0 = now + s.off;
+    osc1.frequency.setValueAtTime(s.f0, t0);
+    osc1.frequency.exponentialRampToValueAtTime(s.f1, t0 + s.dur);
+    osc2.frequency.setValueAtTime(s.f0 * 1.005, t0);
+    osc2.frequency.exponentialRampToValueAtTime(s.f1 * 1.005, t0 + s.dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(s.amp, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + s.dur);
+    const g2 = audioCtx.createGain(); g2.gain.value = 0.55;
+    osc1.connect(g); osc2.connect(g2); g2.connect(g); g.connect(bp);
+    osc1.start(t0); osc2.start(t0); vib.start(t0);
+    osc1.stop(t0 + s.dur + 0.05); osc2.stop(t0 + s.dur + 0.05); vib.stop(t0 + s.dur + 0.05);
+  }
+  setTimeout(() => { eagleCryActive = false; }, 2200);
+}
+
+function playThunder() {
+  if (!audioCtx || !audioOn) return;
+  const now = audioCtx.currentTime;
+  const buf = createNoiseBuffer(audioCtx, 'brown', 4);
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(240, now);
+  lp.frequency.exponentialRampToValueAtTime(65, now + 3.4);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.62, now + 0.14);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 3.6);
+  src.connect(lp); lp.connect(g); g.connect(masterGain);
+  src.start(now); src.stop(now + 3.8);
+}
+
+/* =========================================================================
+   12. UI 交互、键盘快捷键与主循环
+   ========================================================================= */
+const toastEl = document.getElementById('toast');
+let toastT = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+const weatherBtn = document.getElementById('weatherBtn');
+const weatherLabel = document.getElementById('weatherLabel');
+const weatherLabelShort = document.getElementById('weatherLabelShort');
+weatherBtn.addEventListener('click', () => {
+  currentWeatherKey = currentWeatherKey === 'dawn' ? 'storm' : 'dawn';
+  weatherTarget = currentWeatherKey === 'storm' ? 1 : 0;
+  const w = WEATHER[currentWeatherKey];
+  weatherLabel.textContent = w.name;
+  weatherLabelShort.textContent = w.short;
+  weatherBtn.classList.toggle('on', currentWeatherKey === 'storm');
+  showToast(`已切换至「${w.name}」`);
+});
+
+const studyCard = document.getElementById('study-card');
+const studyBtn = document.getElementById('studyBtn');
+const studyCloseBtn = document.getElementById('studyCloseBtn');
+function setStudyOpen(open) {
+  studyCard.classList.toggle('is-collapsed', !open);
+  studyBtn.classList.toggle('on', open);
+  studyBtn.setAttribute('aria-pressed', String(open));
+  document.body.classList.toggle('study-open', open);
+}
+setStudyOpen(!IS_MOBILE);
+studyBtn.addEventListener('click', () => setStudyOpen(studyCard.classList.contains('is-collapsed')));
+studyCloseBtn.addEventListener('click', () => setStudyOpen(false));
+
+const audioBtn = document.getElementById('audioBtn');
+async function toggleAudio() {
+  initAudio();
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  audioOn = !audioOn;
+  audioBtn.classList.toggle('on', audioOn);
+  audioBtn.setAttribute('aria-pressed', String(audioOn));
+  const t = audioCtx.currentTime;
+  masterGain.gain.cancelScheduledValues(t);
+  masterGain.gain.setTargetAtTime(audioOn ? 0.85 : 0.0001, t, 0.25);
+  showToast(audioOn ? '声景已开启（高空风声 / 海浪 / 鹰鸣）' : '声景已静音');
+  if (audioOn) {
+    nextEagleTimer = 4.0 + Math.random() * 6.0;
+  }
+}
+audioBtn.addEventListener('click', toggleAudio);
+
+const pureBtn = document.getElementById('pureBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+function togglePure() {
+  const on = document.body.classList.toggle('pure');
+  pureBtn.classList.toggle('on', on);
+  pureBtn.setAttribute('aria-pressed', String(on));
+}
+pureBtn.addEventListener('click', togglePure);
+restoreBtn.addEventListener('click', togglePure);
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') togglePure();
+  else if (k === 'm') toggleAudio();
+  else if (k >= '1' && k <= '4') goToCam(Number(k) - 1);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!audioCtx) return;
+  if (document.hidden && audioOn) audioCtx.suspend();
+  else if (!document.hidden && audioOn) audioCtx.resume();
+});
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // 天时 2.5s 平滑插值
+  if (Math.abs(weatherBlend - weatherTarget) > 0.0005) {
+    const step = dt / 2.5;
+    weatherBlend = weatherTarget > weatherBlend
+      ? Math.min(weatherTarget, weatherBlend + step)
+      : Math.max(weatherTarget, weatherBlend - step);
+  }
+
+  // 孤峰雷雨随机闪电脉冲
+  let flashBoost = 0;
+  if (weatherBlend > 0.55) {
+    nextLightningTimer -= dt;
+    if (nextLightningTimer <= 0 && lightningStage === 0) {
+      lightningStage = 1;
+      lightningFlash = 0.36;
+      playThunder();
+      nextLightningTimer = 6.5 + Math.random() * 7.5;
+    }
+    if (lightningStage > 0) {
+      lightningFlash -= dt;
+      if (lightningFlash > 0.24) flashBoost = 1.0;
+      else if (lightningFlash > 0.16) flashBoost = 0.2;
+      else if (lightningFlash > 0.05) flashBoost = 0.85;
+      else if (lightningFlash > 0) flashBoost = (lightningFlash / 0.05) * 0.4;
+      else lightningStage = 0;
+    }
+  } else {
+    lightningStage = 0;
+  }
+  applyWeather(weatherBlend, flashBoost);
+
+  // 更新海面与远景海浪微光
+  seaUniforms.uTime.value = elapsed;
+  glintMat.uniforms.uTime.value = elapsed;
+
+  // 云海缓缓漂移
+  for (const cl of clouds) {
+    cl.ang += cl.speed * dt;
+    const cx = Math.cos(cl.ang) * cl.dist;
+    const cz = Math.sin(cl.ang) * cl.dist;
+    cl.top.position.set(cx, cl.y, cz);
+    cl.rim.position.set(cx - 22, cl.y - 14, cz - 22);
+  }
+
+  // 峰腰流雾环绕飘浮
+  for (const mp of mistParticles) {
+    mp.ang += mp.speed * dt;
+    const y = mp.baseY + Math.sin(elapsed * 0.45 + mp.bobPhase) * 6.5;
+    mp.sp.position.set(Math.cos(mp.ang) * mp.rad, y, Math.sin(mp.ang) * mp.rad);
+  }
+
+  // 雷雨斜向雨丝围绕相机下落
+  if (rainMat.opacity > 0.01) {
+    const arr = rainGeo.attributes.position.array;
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      let rx = rainSeeds[i * 3];
+      let ry = rainSeeds[i * 3 + 1] - dt * 34.0;
+      let rz = rainSeeds[i * 3 + 2];
+      rx -= dt * 8.5;
+      if (ry < -14) ry += 28;
+      if (rx < -22) rx += 44;
+      rainSeeds[i * 3] = rx;
+      rainSeeds[i * 3 + 1] = ry;
+      rainSeeds[i * 3 + 2] = rz;
+      const b = i * 6;
+      arr[b] = cx + rx; arr[b + 1] = cy + ry; arr[b + 2] = cz + rz;
+      arr[b + 3] = cx + rx - 0.35; arr[b + 4] = cy + ry - 1.45; arr[b + 5] = cz + rz;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  // 音频动态调制（风向环绕 + 随机鹰鸣）
+  if (audioOn && audioCtx && audioCtx.state === 'running') {
+    const A = WEATHER.dawn, B = WEATHER.storm;
+    const wf = lerp(A.audioWindFreq, B.audioWindFreq, weatherBlend);
+    const wg = lerp(A.audioWindGain, B.audioWindGain, weatherBlend);
+    windFilter1.frequency.value = wf + Math.sin(elapsed * 0.21) * 140;
+    windFilter2.frequency.value = wf * 1.35 + Math.cos(elapsed * 0.17) * 160;
+    windGain1.gain.value = wg * (0.65 + 0.35 * Math.sin(elapsed * 0.31));
+    windGain2.gain.value = wg * (0.65 + 0.35 * Math.cos(elapsed * 0.27));
+    windPan1.positionX.value = Math.sin(elapsed * 0.18) * 3.5;
+    windPan1.positionZ.value = Math.cos(elapsed * 0.18) * 3.5;
+    windPan2.positionX.value = Math.cos(elapsed * 0.14) * 3.5;
+    windPan2.positionZ.value = Math.sin(elapsed * 0.14) * 3.5;
+    seaGain.gain.value = lerp(A.audioSeaGain, B.audioSeaGain, weatherBlend);
+    seaFilter.frequency.value = lerp(A.audioSeaLp, B.audioSeaLp, weatherBlend);
+
+    nextEagleTimer -= dt;
+    if (nextEagleTimer <= 0) {
+      playEagleCry();
+      nextEagleTimer = 18 + Math.random() * 22;
+    }
+  }
+
+  // 镜头补间
+  if (camTween) {
+    camTween.t += dt / camTween.dur;
+    const u = easeInOutCubic(Math.min(1, camTween.t));
+    camera.position.lerpVectors(camTween.fromPos, camTween.toPos, u);
+    controls.target.lerpVectors(camTween.fromTgt, camTween.toTgt, u);
+    camera.fov = lerp(camTween.fromFov, camTween.toFov, u);
+    camera.updateProjectionMatrix();
+    if (camTween.t >= 1) camTween = null;
+  }
+
+  controls.update();
+  composer.render();
+}
+animate();
+</script>
+</body>
+</html>
