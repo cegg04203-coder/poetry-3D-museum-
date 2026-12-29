@@ -600,13 +600,13 @@ function terrainNormal(x, z) {
 }
 
 /* =========================================================================
-   4. 高分辨率 Canvas PBR 回退贴图 + Nano Banana 无缝贴图异步升级
-      路径：./textures/daffodils/{grass,pebble,bark}_albedo.png
+   4. 高分辨率 Canvas 程序化 PBR 贴图（BaseColor / Roughness / 微弱凹凸）
+      100% 本地自包含，无任何外部图片路径依赖，file:// 协议双击零 CORS 报错
    ========================================================================= */
 const TEXTURE_STATUS = {
-  grass: 'canvas-fallback',
-  pebble: 'canvas-fallback',
-  bark: 'canvas-fallback',
+  grass: 'canvas-pbr',
+  pebble: 'canvas-pbr',
+  bark: 'canvas-pbr',
 };
 
 function makeCanvasTex(w, h, draw, rep = [1, 1], srgb = true) {
@@ -641,7 +641,7 @@ function derivePBRMaps(source, rep, roughMin = 0.74, roughMax = 0.92, dim = 384)
     const k = i * 4;
     const lum = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
     const bv = clamp(Math.round(lum * 255), 0, 255);
-    const rv = clamp(Math.round(lerp(roughMax, roughMin, clamp(lum * 1.1, 0, 1)) * 255), 184, 242);
+    const rv = clamp(Math.round(lerp(roughMax, roughMin, clamp(lum * 1.1, 0, 1)) * 255), 184, 246);
     bImg.data[k] = bImg.data[k + 1] = bImg.data[k + 2] = bv; bImg.data[k + 3] = 255;
     rImg.data[k] = rImg.data[k + 1] = rImg.data[k + 2] = rv; rImg.data[k + 3] = 255;
   }
@@ -659,30 +659,52 @@ function derivePBRMaps(source, rep, roughMin = 0.74, roughMax = 0.92, dim = 384)
 }
 
 seed(1802);
-// 回退 1：湖区微润春草地（grass_albedo.png）
+// 程序化 PBR 1：英格兰湖区无缝翠绿春草坪（BaseColor + 派生 Roughness 0.88–0.94 + 微弱凹凸）
 const FB_GRASS = makeCanvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#5e7e40';
+  g.fillStyle = '#5a7f3b';
   g.fillRect(0, 0, w, h);
-  // 柔和土壤与苔绿斑块
-  for (let i = 0; i < 160; i++) {
-    const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 44;
-    const grad = g.createRadialGradient(x, y, 2, x, y, r);
-    const col = rnd() < 0.25 ? 'rgba(98,86,62,0.22)' : rnd() < 0.62 ? 'rgba(116,148,68,0.24)' : 'rgba(66,98,44,0.24)';
-    grad.addColorStop(0, col);
-    grad.addColorStop(1, 'rgba(94,126,64,0)');
-    g.fillStyle = grad;
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  // 无缝环绕柔和土壤、嫩草与苔绿斑块
+  for (let i = 0; i < 200; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 16 + rnd() * 48;
+    const col = rnd() < 0.18
+      ? 'rgba(92,84,56,0.18)'
+      : rnd() < 0.62
+        ? 'rgba(116,154,64,0.26)'
+        : 'rgba(62,102,42,0.24)';
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const px = x + ox * w, py = y + oy * h;
+        if (px + r < 0 || px - r > w || py + r < 0 || py - r > h) continue;
+        const grad = g.createRadialGradient(px, py, 2, px, py, r);
+        grad.addColorStop(0, col);
+        grad.addColorStop(1, 'rgba(90,127,59,0)');
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+      }
+    }
   }
-  // 细腻草叶纹理与零星三叶草点缀
-  for (let i = 0; i < 4200; i++) {
+  // 细腻无缝春草叶脉与三叶草嫩绿质感
+  for (let i = 0; i < 5200; i++) {
     const x = rnd() * w, y = rnd() * h;
-    const len = 5 + rnd() * 11, ang = (rnd() - 0.5) * 1.4 - Math.PI * 0.5;
-    g.strokeStyle = rnd() < 0.45 ? 'rgba(132,164,74,0.42)' : rnd() < 0.8 ? 'rgba(78,112,48,0.44)' : 'rgba(156,178,90,0.34)';
-    g.lineWidth = 0.8 + rnd() * 1.2;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-    g.stroke();
+    const len = 5 + rnd() * 12, ang = (rnd() - 0.5) * 1.45 - Math.PI * 0.5;
+    const dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+    g.strokeStyle = rnd() < 0.44
+      ? 'rgba(134,172,72,0.44)'
+      : rnd() < 0.80
+        ? 'rgba(72,114,44,0.44)'
+        : 'rgba(162,188,88,0.34)';
+    g.lineWidth = 0.85 + rnd() * 1.25;
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        const sx = x + ox * w, sy = y + oy * h;
+        const ex = sx + dx, ey = sy + dy;
+        if (Math.max(sx, ex) < 0 || Math.min(sx, ex) > w || Math.max(sy, ey) < 0 || Math.min(sy, ey) > h) continue;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(ex, ey);
+        g.stroke();
+      }
+    }
   }
 }, [22, 22], true);
 
@@ -799,9 +821,9 @@ const TEX_OAK_LEAF = makeCanvasTex(512, 512, (g, w, h) => {
 }, [1, 1], true);
 TEX_OAK_LEAF.tex.wrapS = TEX_OAK_LEAF.tex.wrapT = THREE.ClampToEdgeWrapping;
 
-const grassPBR = derivePBRMaps(FB_GRASS.canvas, [22, 22], 0.78, 0.92, 384);
-const pebblePBR = derivePBRMaps(FB_PEBBLE.canvas, [3.2, 3.2], 0.74, 0.90, 384);
-const barkPBR = derivePBRMaps(FB_BARK.canvas, [2.2, 3.6], 0.82, 0.92, 384);
+const grassPBR = derivePBRMaps(FB_GRASS.canvas, [22, 22], 0.88, 0.94, 512);
+const pebblePBR = derivePBRMaps(FB_PEBBLE.canvas, [3.2, 3.2], 0.78, 0.92, 384);
+const barkPBR = derivePBRMaps(FB_BARK.canvas, [2.2, 3.6], 0.84, 0.94, 384);
 
 /* =========================================================================
    5. 地形网格（平滑草坡 + 鹅卵石水岸 + 清澈水底湖床与动态 GLSL 焦散）
@@ -824,10 +846,10 @@ float lakeCaustics(vec2 p, float t) {
            + cos(uv1.y * 2.05 + cos(uv1.x * 1.75 - t * 0.74));
   float w2 = sin(uv2.x * 2.35 - cos(uv2.y * 2.15 + t * 1.08))
            + cos(uv2.y * 2.25 + sin(uv2.x * 1.85 + t * 0.70));
-  float r1 = pow(clamp(1.0 - abs(w1 * 0.46), 0.0, 1.0), 3.1);
-  float r2 = pow(clamp(1.0 - abs(w2 * 0.46), 0.0, 1.0), 3.1);
+  float r1 = pow(clamp(1.0 - abs(w1 * 0.46), 0.0001, 1.0), 3.1);
+  float r2 = pow(clamp(1.0 - abs(w2 * 0.46), 0.0001, 1.0), 3.1);
   float fine = pow(clamp(1.0 - abs(sin(p.x * 1.35 + p.y * 0.98 - t * 0.95)
-               * cos(p.x * 0.88 - p.y * 1.45 + t * 0.82)), 0.0, 1.0), 4.0);
+               * cos(p.x * 0.88 - p.y * 1.45 + t * 0.82)), 0.0001, 1.0), 4.0);
   return clamp(r1 * 0.62 + r2 * 0.62 + r1 * r2 * 1.35 + fine * 0.28, 0.0, 1.85);
 }
 `;
@@ -840,11 +862,11 @@ const terrainUniforms = {
 const terrainMat = new THREE.MeshStandardMaterial({
   map: FB_GRASS.tex,
   bumpMap: grassPBR?.bumpMap || null,
-  bumpScale: 0.16,
+  bumpScale: 0.14,
   roughnessMap: grassPBR?.roughnessMap || null,
-  roughness: 0.86,
+  roughness: 1.0,
   metalness: 0.0,
-  color: 0xeaf0dc,
+  color: 0xeef4e0,
 });
 
 terrainMat.onBeforeCompile = (shader) => {
@@ -898,18 +920,19 @@ terrainMat.onBeforeCompile = (shader) => {
         vec3 pebbleCol = texture2D(uPebbleMap, vWPos.xz * 0.24).rgb;
         vec3 pebbleFine = texture2D(uPebbleMap, vWPos.xz * 0.58 + vec2(4.2, 1.7)).rgb;
 
+        vec3 wNorm = normalize(vWNorm);
         float nBlend = (tNoise(vWPos.xz * 0.28) - 0.5) * 0.34 + (tNoise(vWPos.xz * 0.72) - 0.5) * 0.14;
         float hRel = vWPos.y - uWaterY;
         // 水下与岸线 0~0.75m 鹅卵石自然过渡至湿润春草坡
         float grassMask = smoothstep(0.16, 0.88, hRel + nBlend);
-        // 较陡坡面隐约露苔岩质感
-        float steepRock = smoothstep(0.84, 0.62, vWNorm.y) * 0.45;
+        // 较陡坡面隐约露苔岩质感（严格遵守 smoothstep edge0 < edge1 防止 ANGLE NaN/翻转）
+        float steepRock = (1.0 - smoothstep(0.62, 0.84, wNorm.y)) * 0.45;
         vec3 surf = mix(pebbleCol * vec3(0.98, 0.99, 0.96), grassCol, grassMask * (1.0 - steepRock));
 
         // 水底河床清润青灰/暖褐砂石与鹅卵石自然过渡（仅作用于水面以下，绝不改动陆地）
         if (hRel < 0.08) {
           float uwDepth = max(-hRel, 0.0);
-          float uwMask = smoothstep(0.08, -0.25, hRel);
+          float uwMask = 1.0 - smoothstep(-0.25, 0.08, hRel);
           float siltPatch = tNoise(vWPos.xz * 0.16 + vec2(2.4, -3.1));
           float ripple = sin(vWPos.x * 2.15 + vWPos.z * 0.75 + nBlend * 4.2) * 0.5 + 0.5;
           vec3 warmSand = mix(vec3(0.46, 0.43, 0.35), vec3(0.35, 0.41, 0.39), siltPatch);
@@ -938,14 +961,14 @@ terrainMat.onBeforeCompile = (shader) => {
       #include <roughnessmap_fragment>
       float hWet = vWPos.y - uWaterY;
       float wetR = 1.0 - smoothstep(-0.08, 0.26, hWet);
-      roughnessFactor = mix(clamp(roughnessFactor, 0.76, 0.92), 0.56, wetR * 0.65);
+      roughnessFactor = mix(clamp(roughnessFactor, 0.88, 0.94), 0.66, wetR * 0.55);
     `)
     .replace('#include <opaque_fragment>', `
       // 水底河床动态 GLSL 碎金焦散光网（暗纹微压 + 亮网提亮，层次清晰自然）
       if (vWPos.y < uWaterY + 0.04) {
         float cDepth = max(uWaterY - vWPos.y, 0.0);
         float cFade = smoothstep(-0.02, 0.20, cDepth) * exp(-cDepth * 0.16);
-        float upFac = smoothstep(0.08, 0.85, vWNorm.y);
+        float upFac = smoothstep(0.08, 0.85, normalize(vWNorm).y);
         float caust = lakeCaustics(vWPos.xz + vWPos.y * vec2(0.18, -0.22), uTime);
         outgoingLight *= mix(1.0, 0.80, cFade * upFac * mix(0.45, 0.85, uUnderwaterMix));
         vec3 caustCol = mix(vec3(0.72, 0.98, 0.90), vec3(1.0, 0.91, 0.64), 0.48 + uMoodMix * 0.34);
@@ -955,7 +978,7 @@ terrainMat.onBeforeCompile = (shader) => {
       #include <opaque_fragment>
     `);
 };
-terrainMat.customProgramCacheKey = () => 'daffodils_lake_terrain_v2';
+terrainMat.customProgramCacheKey = () => 'daffodils_lake_terrain_v3';
 
 const TERRAIN_W = 220;
 const TERRAIN_D = 220;
@@ -1032,8 +1055,9 @@ MAT_ROCK.onBeforeCompile = (shader) => {
       varying vec3 vRWPos;
       ${CAUSTIC_GLSL}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float moss = smoothstep(0.42, 0.84, vRNorm.y);
-      float isSub = smoothstep(0.06, -0.22, vRWPos.y - uWaterY);
+      vec3 rNorm = normalize(vRNorm);
+      float moss = smoothstep(0.42, 0.84, rNorm.y);
+      float isSub = 1.0 - smoothstep(-0.22, 0.06, vRWPos.y - uWaterY);
       vec3 mossTint = mix(vec3(0.76, 0.94, 0.64), vec3(0.56, 0.86, 0.62), isSub);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mossTint + vec3(0.04, 0.09, 0.03), moss * (0.62 + isSub * 0.16));
       diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.95, 0.94), isSub * 0.45);`)
@@ -1041,7 +1065,7 @@ MAT_ROCK.onBeforeCompile = (shader) => {
       if (vRWPos.y < uWaterY + 0.04) {
         float cDepth = max(uWaterY - vRWPos.y, 0.0);
         float cFade = smoothstep(-0.02, 0.20, cDepth) * exp(-cDepth * 0.20);
-        float upFac = smoothstep(0.05, 0.85, vRNorm.y);
+        float upFac = smoothstep(0.05, 0.85, normalize(vRNorm).y);
         float caust = lakeCaustics(vRWPos.xz + vRWPos.y * vec2(0.18, -0.22), uTime);
         vec3 caustCol = mix(vec3(0.76, 0.98, 0.90), vec3(1.0, 0.88, 0.64), 0.42 + uMoodMix * 0.38);
         float cBoost = mix(0.38, 0.62, uUnderwaterMix) * mix(1.0, 0.68, uMoodMix);
@@ -1855,7 +1879,7 @@ for (let i = 0; i < dfCount; i++) {
 
   const gMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.85,
+    roughness: 0.91,
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
@@ -3264,71 +3288,11 @@ const soaringBirds = [];
 })();
 
 /* =========================================================================
-   10. 异步加载 Nano Banana 无缝贴图并派生 bumpMap / roughnessMap
-       路径：./textures/daffodils/{grass,pebble,bark}_albedo.png
-       若任一张加载失败，自动保持高分辨率 Canvas PBR 贴图
+   10. 贴图自包含策略说明
+       草地、湖岸鹅卵石与橡树树皮已完全由第 4 节高分辨率 Canvas 程序化 PBR 贴图
+       （BaseColor / Roughness / 微弱凹凸）驱动，杜绝 file:// 协议下外部本地图片
+       引发的 WebGL CORS texImage2D 报错与材质发黑问题。
    ========================================================================= */
-function loadImg(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    if (location.protocol !== 'file:') img.crossOrigin = 'anonymous';
-    img.onload = () => (img.naturalWidth > 0 ? resolve(img) : reject(new Error('empty')));
-    img.onerror = () => reject(new Error('load failed'));
-    img.src = url;
-  });
-}
-function mkAlbedoTex(img, rep) {
-  const t = new THREE.Texture(img);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(rep[0], rep[1]);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = MAX_ANISO;
-  t.needsUpdate = true;
-  return t;
-}
-function applyNanoBananaPBR() {
-  const base = './textures/daffodils/';
-
-  loadImg(base + 'grass_albedo.png').then((img) => {
-    terrainMat.map = mkAlbedoTex(img, [22, 22]);
-    const pbr = derivePBRMaps(img, [22, 22], 0.78, 0.92, 384);
-    if (pbr) {
-      terrainMat.bumpMap = pbr.bumpMap;
-      terrainMat.bumpScale = 0.16;
-      terrainMat.roughnessMap = pbr.roughnessMap;
-    }
-    terrainMat.needsUpdate = true;
-    TEXTURE_STATUS.grass = 'nano-banana';
-  }).catch(() => {});
-
-  loadImg(base + 'pebble_albedo.png').then((img) => {
-    const shoreTex = mkAlbedoTex(img, [1, 1]);
-    terrainUniforms.uPebbleMap.value = shoreTex;
-
-    MAT_ROCK.map = mkAlbedoTex(img, [3.2, 3.2]);
-    const pbr = derivePBRMaps(img, [3.2, 3.2], 0.74, 0.90, 384);
-    if (pbr) {
-      MAT_ROCK.bumpMap = pbr.bumpMap;
-      MAT_ROCK.bumpScale = 0.24;
-      MAT_ROCK.roughnessMap = pbr.roughnessMap;
-    }
-    MAT_ROCK.needsUpdate = true;
-    TEXTURE_STATUS.pebble = 'nano-banana';
-  }).catch(() => {});
-
-  loadImg(base + 'bark_albedo.png').then((img) => {
-    MAT_BARK.map = mkAlbedoTex(img, [2.2, 3.6]);
-    const pbr = derivePBRMaps(img, [2.2, 3.6], 0.82, 0.92, 384);
-    if (pbr) {
-      MAT_BARK.bumpMap = pbr.bumpMap;
-      MAT_BARK.bumpScale = 0.28;
-      MAT_BARK.roughnessMap = pbr.roughnessMap;
-    }
-    MAT_BARK.needsUpdate = true;
-    TEXTURE_STATUS.bark = 'nano-banana';
-  }).catch(() => {});
-}
-applyNanoBananaPBR();
 
 /* =========================================================================
    11. 4 个平滑切换镜头与诗歌意象字幕
